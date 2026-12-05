@@ -1,0 +1,302 @@
+import {
+  Bell,
+  Boxes,
+  BriefcaseBusiness,
+  ChartColumn,
+  CreditCard,
+  FileText,
+  Landmark,
+  LayoutDashboard,
+  Package,
+  PiggyBank,
+  Receipt,
+  Settings,
+  ShieldCheck,
+  ShoppingCart,
+  Sparkles,
+  Tags,
+  TrendingDown,
+  TrendingUp,
+  Truck,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+export type ModuleGroupKey = "pilotage" | "commerce" | "finances" | "entreprise" | "compte";
+export type PhaseNumber = 1 | 2 | 3 | 4 | 5 | 6;
+
+export type ModuleDef = {
+  /** Segment d'URL (ex. « sales » pour /sales). */
+  slug: string;
+  label: string;
+  /** Libellé court pour la barre de navigation mobile. */
+  shortLabel?: string;
+  icon: LucideIcon;
+  group: ModuleGroupKey;
+  /** Phase du plan de développement dans laquelle le module est construit. */
+  phase: PhaseNumber;
+  description: string;
+  /** Fonctionnalités prévues (décrites dans le cahier des charges). */
+  features: string[];
+};
+
+export const MODULE_GROUPS: { key: ModuleGroupKey; label: string }[] = [
+  { key: "pilotage", label: "Pilotage" },
+  { key: "commerce", label: "Commerce" },
+  { key: "finances", label: "Finances" },
+  { key: "entreprise", label: "Entreprise" },
+  { key: "compte", label: "Compte" },
+];
+
+export const PHASE_LABELS: Record<PhaseNumber, string> = {
+  1: "Phase 1 — Fondations",
+  2: "Phase 2 — Commerce",
+  3: "Phase 3 — Finances",
+  4: "Phase 4 — Entreprise",
+  5: "Phase 5 — Intelligence",
+  6: "Phase 6 — Monétisation",
+};
+
+export const MODULES: ModuleDef[] = [
+  {
+    slug: "dashboard",
+    label: "Tableau de bord",
+    shortLabel: "Accueil",
+    icon: LayoutDashboard,
+    group: "pilotage",
+    phase: 1,
+    description: "Vue d'ensemble de votre activité.",
+    features: ["Indicateurs clés calculés sur vos données réelles", "Graphiques interactifs"],
+  },
+  {
+    slug: "reports",
+    label: "Rapports",
+    icon: ChartColumn,
+    group: "pilotage",
+    phase: 3,
+    description: "Rapports de ventes, de finances et de stock.",
+    features: ["Rapports financiers", "Analyse des ventes", "Export des rapports"],
+  },
+  {
+    slug: "assistant",
+    label: "Assistant IA",
+    icon: Sparkles,
+    group: "pilotage",
+    phase: 5,
+    description: "DailyFlow AI : analyses à partir des données de votre entreprise.",
+    features: [
+      "Analyse des ventes et résumé des dépenses",
+      "Produits performants et tendances",
+      "Préparation de rapports",
+      "Confirmation avant toute action sensible",
+    ],
+  },
+  {
+    slug: "sales",
+    label: "Ventes",
+    shortLabel: "Ventes",
+    icon: ShoppingCart,
+    group: "commerce",
+    phase: 2,
+    description: "Ventes, remises, taxes, retours et historique.",
+    features: [
+      "Calcul automatique des totaux",
+      "Remises et taxes configurables",
+      "Historique des ventes",
+      "Retours et annulations",
+    ],
+  },
+  {
+    slug: "products",
+    label: "Produits",
+    icon: Package,
+    group: "commerce",
+    phase: 2,
+    description: "Catalogue produits et tarification.",
+    features: ["Fiches produits et prix", "Rattachement aux catégories", "Seuils de stock"],
+  },
+  {
+    slug: "categories",
+    label: "Catégories",
+    icon: Tags,
+    group: "commerce",
+    phase: 2,
+    description: "Organisation du catalogue par catégories.",
+    features: ["Création et classement des catégories", "Rattachement des produits"],
+  },
+  {
+    slug: "stock",
+    label: "Stocks",
+    shortLabel: "Stocks",
+    icon: Boxes,
+    group: "commerce",
+    phase: 2,
+    description: "Niveaux de stock, mouvements et alertes.",
+    features: [
+      "Décrémentation après validation d'une vente",
+      "Réintégration après retour validé",
+      "Historique des mouvements",
+      "Alertes de stock faible",
+    ],
+  },
+  {
+    slug: "customers",
+    label: "Clients",
+    icon: Users,
+    group: "commerce",
+    phase: 2,
+    description: "Fiches clients et historique des échanges.",
+    features: ["Fiches clients", "Historique des ventes par client"],
+  },
+  {
+    slug: "suppliers",
+    label: "Fournisseurs",
+    icon: Truck,
+    group: "commerce",
+    phase: 2,
+    description: "Fournisseurs et approvisionnements.",
+    features: ["Fiches fournisseurs", "Suivi des approvisionnements"],
+  },
+  {
+    slug: "invoices",
+    label: "Factures",
+    icon: Receipt,
+    group: "finances",
+    phase: 3,
+    description: "Facturation, paiements partiels et impayés.",
+    features: [
+      "Création et numérotation",
+      "Modification contrôlée",
+      "Export PDF",
+      "Paiements partiels et complets",
+      "Suivi des impayés",
+    ],
+  },
+  {
+    slug: "quotes",
+    label: "Devis",
+    icon: FileText,
+    group: "finances",
+    phase: 3,
+    description: "Devis destinés à vos clients.",
+    features: ["Création de devis", "Suivi de leur statut"],
+  },
+  {
+    slug: "finances",
+    label: "Finances",
+    shortLabel: "Finances",
+    icon: Landmark,
+    group: "finances",
+    phase: 3,
+    description: "Trésorerie, dettes, créances et rapports financiers.",
+    features: [
+      "Trésorerie",
+      "Dettes et créances",
+      "Rapports financiers",
+      "Distinction entre chiffre d'affaires, trésorerie et résultat",
+    ],
+  },
+  {
+    slug: "expenses",
+    label: "Dépenses",
+    icon: TrendingDown,
+    group: "finances",
+    phase: 3,
+    description: "Suivi des dépenses de l'entreprise.",
+    features: ["Enregistrement des dépenses", "Classement par catégorie"],
+  },
+  {
+    slug: "revenues",
+    label: "Revenus",
+    icon: TrendingUp,
+    group: "finances",
+    phase: 3,
+    description: "Suivi des revenus de l'entreprise.",
+    features: ["Enregistrement des revenus", "Rapprochement avec les factures"],
+  },
+  {
+    slug: "budgets",
+    label: "Budgets",
+    icon: PiggyBank,
+    group: "finances",
+    phase: 3,
+    description: "Budgets et suivi des écarts.",
+    features: ["Budgets par catégorie", "Suivi des dépenses par rapport au budget"],
+  },
+  {
+    slug: "employees",
+    label: "Employés",
+    icon: BriefcaseBusiness,
+    group: "entreprise",
+    phase: 4,
+    description: "Équipe et fiches employés.",
+    features: ["Fiches employés", "Rattachement aux rôles"],
+  },
+  {
+    slug: "permissions",
+    label: "Permissions",
+    icon: ShieldCheck,
+    group: "entreprise",
+    phase: 4,
+    description: "Rôles et permissions par membre.",
+    features: ["Rôles et permissions", "Contrôle d'accès appliqué côté serveur"],
+  },
+  {
+    slug: "notifications",
+    label: "Notifications",
+    icon: Bell,
+    group: "entreprise",
+    phase: 4,
+    description: "Alertes et rappels de l'entreprise.",
+    features: ["Alertes de stock faible", "Rappels d'impayés"],
+  },
+  {
+    slug: "settings",
+    label: "Paramètres",
+    icon: Settings,
+    group: "compte",
+    phase: 1,
+    description: "Paramètres de l'entreprise, devise, taxes et langue.",
+    features: ["Informations de l'entreprise", "Devise de référence et fuseau horaire", "Langue"],
+  },
+  {
+    slug: "subscription",
+    label: "Abonnements",
+    icon: CreditCard,
+    group: "compte",
+    phase: 6,
+    description: "Forfait, facturation et utilisation.",
+    features: [
+      "Choix du forfait",
+      "Paiement vérifié côté serveur",
+      "Historique des transactions",
+      "Gestion des échecs de paiement et des périodes de grâce",
+    ],
+  },
+];
+
+/** Modules sans page dédiée : ils utilisent la page « module en préparation ». */
+export const PLACEHOLDER_MODULES = MODULES.filter((m) => m.slug !== "dashboard");
+
+export function getModuleBySlug(slug: string): ModuleDef | undefined {
+  return MODULES.find((m) => m.slug === slug);
+}
+
+/** Retourne le module ou lève une erreur : un slug inconnu est une erreur de programmation. */
+export function requireModule(slug: string): ModuleDef {
+  const found = getModuleBySlug(slug);
+  if (!found) throw new Error(`Module inconnu : ${slug}`);
+  return found;
+}
+
+export function modulesInGroup(group: ModuleGroupKey): ModuleDef[] {
+  return MODULES.filter((m) => m.group === group);
+}
+
+export function moduleHref(m: ModuleDef): string {
+  return `/${m.slug}`;
+}
+
+export function isActivePath(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
