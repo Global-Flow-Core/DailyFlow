@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DailyFlow
 
-## Getting Started
+> Run your business. Master your flow.
 
-First, run the development server:
+Plateforme SaaS de gestion d'entreprise (ventes, stocks, factures, finances, assistant IA), multi-entreprises,
+conçue d'abord pour l'Afrique francophone (lancement en Côte d'Ivoire) puis l'international.
+
+**État : en construction.** Seule la Phase 1A (design system et structure de l'application) est réalisée.
+Aucune fonctionnalité métier n'existe encore : les modules affichent une page « en préparation » et le
+tableau de bord n'affiche aucune donnée. Voir [`TASKS.md`](./TASKS.md) pour le suivi détaillé.
+
+## Stack
+
+Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind CSS 4 · composants shadcn/ui (écrits à la main,
+voir « Notes ») · Lucide · Supabase (PostgreSQL, Auth, Storage, RLS) · Vercel · Vitest + Testing Library.
+
+## Démarrage
+
+Prérequis : Node.js 22 (voir `engines` dans `package.json`) et npm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # puis renseigner les valeurs Supabase
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Commande | Rôle |
+| --- | --- |
+| `npm run dev` | Serveur de développement |
+| `npm run build` / `npm start` | Build et exécution en production |
+| `npm run typecheck` | Vérification TypeScript |
+| `npm run lint` | ESLint |
+| `npm test` | Tests unitaires et de composants (Vitest) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Variables d'environnement
 
-## Learn More
+Voir `.env.example`. Règles impératives :
 
-To learn more about Next.js, take a look at the following resources:
+- seules `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` sont publiques (la sécurité repose sur la RLS) ;
+- `SUPABASE_SERVICE_ROLE_KEY`, les clés Flutterwave et la clé OpenAI restent **côté serveur uniquement**, jamais
+  préfixées par `NEXT_PUBLIC_` ;
+- `.env.local` n'est jamais versionné.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+  app/
+    layout.tsx, globals.css       thème, polices, design tokens
+    page.tsx                      page d'accueil
+    (app)/                        application : sidebar, topbar, navigation mobile
+      dashboard/                  tableau de bord (aucune donnée tant que les modules n'existent pas)
+      <module>/page.tsx           une page par module (19 modules « en préparation »)
+    (dev)/design-system/          référence visuelle, 404 en production
+  components/ui/                  Button, Card, Badge, Input, Skeleton, Sheet
+  components/layout/              sidebar, topbar, navigation mobile
+  config/modules.ts               source unique des 20 modules (navigation, phase, fonctionnalités prévues)
+  lib/                            utilitaires (cn, formatage monétaire multi-devises)
+```
 
-## Deploy on Vercel
+## Design system
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Identité : **bleu nuit profond** (barre latérale, texte), **bleu électrique** (actions), blanc et gris bleutés
+(surfaces). Couleurs fonctionnelles réservées aux états : succès, avertissement, information, erreur.
+Modes clair et sombre (classe `.dark`, bascule dans l'en-tête). Tous les tokens sont définis dans
+`src/app/globals.css` ; la page `/design-system` (hors production) les présente. Les animations respectent
+`prefers-reduced-motion`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Montants et devises
+
+Chaque montant sera stocké en plus petite unité de la devise (entier) avec son code devise (`XOF`, `XAF`, `NGN`,
+`GHS`, `KES`, `USD`, `EUR`). `src/lib/money.ts` gère la conversion et l'affichage. XOF/XAF n'ont pas de décimales.
+
+## Notes
+
+- La CLI shadcn n'a pas pu être utilisée (registre inaccessible depuis l'environnement de développement) : les
+  composants de `components/ui` sont écrits à la main dans le style shadcn/ui, avec `components.json` pour
+  que la CLI puisse en ajouter d'autres depuis une machine ayant accès au registre (non vérifié).
+- `package-lock.json` n'est pas encore versionné (trop volumineux pour l'outil d'envoi utilisé) : à commiter
+  depuis une machine locale après `npm install`.

@@ -1,0 +1,69 @@
+# Suivi des tâches — DailyFlow
+
+Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ point d'attention
+
+Dernière mise à jour : 5 décembre 2026.
+
+## État de l'infrastructure
+
+| Élément | État |
+| --- | --- |
+| GitHub `Ivnx208/DailyFlow` | Branche `main`. Phase 1A poussée après approbation (voir l'historique Git). `package-lock.json` pas encore versionné. |
+| Vercel `dailyflow` | Lié à GitHub : chaque push sur `main` déclenche un déploiement de production. Variables Supabase mises à jour vers le nouveau projet. |
+| Supabase `dailyflow` | Projet recréé (Paris), vérifié : 0 table, 0 utilisateur. Aucune migration appliquée. |
+
+## Phase 0 — Audit ✅
+
+- ✅ Dépôt, Vercel et Supabase inspectés ; problèmes remontés dans le rapport d'audit du 4 décembre 2026.
+
+## Phase 1 — Fondations
+
+### 1A — Design system et structure de l'application ✅ (poussée sur GitHub)
+
+- ✅ Design tokens bleu nuit / bleu électrique, modes clair et sombre (vérifié par captures d'écran).
+- ✅ Composants shadcn-style : Button, Card, Badge, Input, Skeleton, Sheet (page `/design-system`, hors production).
+- ✅ Sidebar bleu nuit groupée (20 modules), topbar, navigation mobile (barre basse + menu latéral).
+- ✅ 20 modules routés : dashboard + 19 pages « module en préparation » sans aucune donnée.
+- ✅ États de chargement (skeleton), d'erreur et 404 réel (URL inconnue → HTTP 404, vérifié).
+- ✅ Tableau de bord sans valeur fictive (« — » et « Aucune donnée pour le moment »).
+- ✅ Utilitaire monétaire multi-devises (unités mineures) avec tests.
+- ✅ Vérifications : `tsc` sans erreur · ESLint sans erreur · 27 tests Vitest passent · build de production OK ·
+  21 routes servies en HTTP 200 (accueil + 20 modules) ; /design-system et les URL inconnues répondent bien 404 · aucune erreur console ·
+  bascule clair/sombre et menu mobile testés avec Playwright.
+- ⚠️ Fichiers locaux de l'ancienne ébauche remplacés (jamais poussés) : `lib/nav.ts`, `lib/format.ts`,
+  `nav-links.tsx`, `page-placeholder.tsx`, pages `tasks` et `calendar` (hors périmètre du nouveau prompt).
+- ⚠️ `engines.node = 22.x` : fixe la version de Node sur Vercel (le projet Vercel était réglé sur Node 26.x).
+- ⬜ Internationalisation FR/EN (structure à mettre en place avant les écrans métier).
+
+### 1A-bis — Interfaces des modules ⬜ (en cours)
+
+- ⬜ S'inspirer des références visuelles fournies (tableaux de stock, cartes KPI, graphiques, facture avec aperçu, panneau IA, abonnements) pour concevoir l'interface de chaque menu, sans aucune donnée fictive : états vides, actions non connectées désactivées et signalées.
+- ⬜ Composants réutilisables : barre d'outils, tableau de données, pastilles de statut, cartes de graphique, panneau latéral.
+
+### 1B — Schéma multi-tenant et RLS ⬜
+
+- ⬜ Préparer les migrations SQL (organizations, membres, rôles, permissions, invitations, paramètres).
+- ⬜ **Te les expliquer avant toute application sur Supabase.**
+- ⬜ Politiques RLS sur toutes les tables privées + tests d'isolation entre deux entreprises.
+
+### 1C — Authentification ⬜
+
+- ⬜ Inscription, connexion, déconnexion, confirmation e-mail, mot de passe oublié, réinitialisation.
+- ⬜ Protection des routes (actuellement **toutes les routes sont publiques**), sessions sécurisées, profil.
+- ⚠️ Configuration Auth dans le tableau de bord Supabase (URL du site, e-mails) et service d'envoi d'e-mails.
+
+### 1D — Création d'entreprise et sélecteur d'organisation ⬜
+### 1E — Dashboard alimenté par les données réelles ⬜
+
+## Phases suivantes ⬜
+
+- Phase 2 — Commerce · Phase 3 — Finances · Phase 4 — Entreprise · Phase 5 — Intelligence ·
+  Phase 6 — Monétisation · Phase 7 — Qualité et lancement.
+
+## Points ouverts (avant le lancement)
+
+- ⚠️ Vercel : protection d'authentification active sur les URL `vercel.app` ; plan Hobby (usage commercial à vérifier).
+- ⚠️ Supabase : plan gratuit (sauvegardes, fiabilité commerciale à vérifier).
+- ⚠️ `package-lock.json` non versionné.
+- ⚠️ Tests Playwright de bout en bout (auth) : à exécuter sur ta machine ou via GitHub Actions (non testé).
+- ⚠️ Flux de paiement B (paiements des clients des entreprises) : enregistrement seul ou encaissement réel ?
