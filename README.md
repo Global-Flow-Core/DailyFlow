@@ -78,5 +78,4 @@ Chaque montant sera stocké en plus petite unité de la devise (entier) avec son
 - La CLI shadcn n'a pas pu être utilisée (registre inaccessible depuis l'environnement de développement) : les
   composants de `components/ui` sont écrits à la main dans le style shadcn/ui, avec `components.json` pour
   que la CLI puisse en ajouter d'autres depuis une machine ayant accès au registre (non vérifié).
-- `package-lock.json` n'est pas encore versionné (trop volumineux pour l'outil d'envoi utilisé) : à commiter
-  depuis une machine locale après `npm install`.
+- `package-lock.json` est versionné : `npm ci` garantit des installations reproductibles (Node 22).

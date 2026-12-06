@@ -8,7 +8,7 @@ Dernière mise à jour : 5 décembre 2026.
 
 | Élément | État |
 | --- | --- |
-| GitHub `Ivnx208/DailyFlow` | Branche `main`. Phase 1A poussée après approbation (voir l'historique Git). `package-lock.json` pas encore versionné. |
+| GitHub `Ivnx208/DailyFlow` | Branche `main`. Phase 1A poussée après approbation (voir l'historique Git). |
 | Vercel `dailyflow` | Lié à GitHub : chaque push sur `main` déclenche un déploiement de production. Variables Supabase mises à jour vers le nouveau projet. |
 | Supabase `dailyflow` | Projet recréé (Paris), vérifié : 0 table, 0 utilisateur. Aucune migration appliquée. |
 
@@ -64,6 +64,15 @@ Dernière mise à jour : 5 décembre 2026.
 
 - ⚠️ Vercel : protection d'authentification active sur les URL `vercel.app` ; plan Hobby (usage commercial à vérifier).
 - ⚠️ Supabase : plan gratuit (sauvegardes, fiabilité commerciale à vérifier).
-- ⚠️ `package-lock.json` non versionné.
+- ✅ `package-lock.json` ajouté (623 paquets, un seul hôte de téléchargement, empreintes d'intégrité complètes, `npm audit` : 0 vulnérabilité ; `npm ci` et build vérifiés sur une copie propre).
 - ⚠️ Tests Playwright de bout en bout (auth) : à exécuter sur ta machine ou via GitHub Actions (non testé).
 - ⚠️ Flux de paiement B (paiements des clients des entreprises) : enregistrement seul ou encaissement réel ?
+
+## Incidents
+
+- **5 décembre 2026 — déploiement Vercel en échec sur le commit `6c0342b` (62 erreurs « Module not found »).**
+  Cause : la Phase 1A a été poussée en deux commits, et le premier ne contenait pas encore les dossiers
+  `src/components`, `src/config` et `src/lib` (24 fichiers, ajoutés par `3e766b5`). Les 62 erreurs se répartissent en
+  38 (19 pages de modules × 2 imports : `module-placeholder` et `config/modules`) et 24 (layout, accueil,
+  tableau de bord, 404, erreur, chargement, design-system). Aucun défaut de code : l'état de `3e766b5` se construit
+  sans erreur. Règle adoptée : pousser en **un seul commit atomique** et reproduire le build sur l'arbre exact avant tout push.
