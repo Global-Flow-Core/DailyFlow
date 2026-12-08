@@ -132,8 +132,8 @@ export default function DashboardPage() {
       <div className="flex items-start gap-3 rounded-lg border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
         <ArrowUpRight className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <p>
-          Le tableau de bord est une maquette fonctionnelle d'interface. Les indicateurs, graphiques et alertes seront activés
-          après la création de l'espace entreprise et la connexion des données.
+          Le tableau de bord est une maquette fonctionnelle d&apos;interface. Les indicateurs, graphiques et alertes seront activés
+          après la création de l&apos;espace entreprise et la connexion des données.
         </p>
       </div>
     </div>
