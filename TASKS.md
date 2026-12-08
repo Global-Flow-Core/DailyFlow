@@ -8,8 +8,8 @@ Dernière mise à jour : 8 décembre 2026.
 
 | Élément | État |
 | --- | --- |
-| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `fa469d7` ; PR #13 Commerce, #14 Catalogue et #16 CRM fusionnées. Phase 2D Stock en cours. |
-| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `fa469d7` en cours de vérification : https://dailyflow-plum.vercel.app |
+| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `c25c3aa` ; PR #13 Commerce, #14 Catalogue, #16 CRM et #19 Stock fusionnées. Phase 2E Ventes en cours. |
+| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `c25c3aa` en cours de vérification : https://dailyflow-plum.vercel.app |
 | Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 17 tables multi-tenant, RLS sur les 17, 8 migrations appliquées ; 17 permissions et 62 liens de rôles. |
 
 ## Phase 0 — Audit ✅
@@ -114,8 +114,9 @@ Dernière mise à jour : 8 décembre 2026.
 - ⚠️ Advisors sécurité : les deux RPC SECURITY DEFINER sont intentionnels, limités à authenticated et protégés par les contrôles d'autorisation ; la protection contre les mots de passe compromis reste désactivée dans Supabase Auth.
 - ✅ Catalogue Produits et Catégories : listes réelles et création, formulaires visibles selon `catalog.manage`, lectures selon `catalog.read` (PR #14).
 - ✅ CRM Clients et Fournisseurs : listes réelles et création selon `crm.manage` ; données partagées entre établissements (PR #16).
-- 🔄 Stock par établissement : consultation des quantités réelles et enregistrement des mouvements via le RPC sécurisé existant.
-- ⬜ Parcours de vente, validation atomique et paiements détaillés.
+- ✅ Stock par établissement : consultation des quantités réelles et enregistrement des mouvements via le RPC sécurisé existant (PR #19).
+- 🔄 Ventes : création de brouillons multi-produits et historique par établissement ; aucune sortie de stock ni aucun encaissement tant que la vente n'est pas validée.
+- ⬜ Validation atomique des ventes, mouvements de stock automatiques et paiements détaillés.
 - ⬜ Tests d'isolation avec plusieurs entreprises et plusieurs établissements ; aucune donnée métier de test n'a été créée dans la base réelle.
 
 ## Phases suivantes ⬜
