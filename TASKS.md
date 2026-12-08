@@ -8,8 +8,8 @@ Dernière mise à jour : 8 décembre 2026.
 
 | Élément | État |
 | --- | --- |
-| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `b1d8ced` (PR #4 fusionnée). CI de la PR #4 réussie ; CI post-fusion en cours de finalisation. |
-| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `b1d8ced` en état READY : https://dailyflow-c18bjl0me-ivaney413-7467.vercel.app |
+| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, Phase 1B fusionnée par PR #5, commit `b64723a`. CI post-fusion réussie. |
+| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `b64723a` en état READY : https://dailyflow-plum.vercel.app |
 | Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 9 tables multi-tenant, RLS sur les 9, 2 migrations appliquées. |
 
 ## Phase 0 — Audit ✅
@@ -48,9 +48,10 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ Ajustements responsive intégrés : en-têtes empilés sur mobile, actions flexibles, cartes de paramètres et aperçus facture/devis adaptés aux écrans étroits (PR #4).
 - ⚠️ Une revue visuelle interactive sur téléphone reste souhaitable, mais n'empêche pas la clôture de cette étape d'interface.
 - ✅ Déploiement Vercel de production depuis `Global-Flow-Core/DailyFlow` vérifié READY sur le commit `b1d8ced`.
-- ✅ Phase 1A-bis clôturée. La Phase 1B n'est pas commencée.
+- ✅ Phase 1A-bis clôturée.
 
-### 1B — Schéma multi-tenant et RLS 🔄
+
+### 1B — Schéma multi-tenant et RLS ✅
 
 - ✅ Schéma initial appliqué au projet Supabase `mimwarcjyhqfliuuzawz` : organizations, organization_members, locations, member_locations, roles, permissions, role_permissions, invitations et organization_settings.
 - ✅ 5 rôles prédéfinis, 13 permissions et 46 associations rôle/permission.
@@ -59,13 +60,17 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ Index de clés étrangères ajoutés après le contrôle des Advisors ; protection du transfert de propriété renforcée.
 - ✅ Tests d'isolation transactionnels réussis avec deux propriétaires et un employé : chaque propriétaire ne voit que son entreprise ; l'employé ne voit que son établissement assigné. Les données de test ont été annulées (ROLLBACK), aucune donnée de test conservée.
 - ✅ Advisors Supabase : contrôles sécurité, performance et santé exécutés ; aucun problème de sécurité signalé. Les seuls avis restants sont des index non utilisés dans une base encore vide.
-- ⬜ Revue finale de la PR et fusion avant de passer à l'authentification.
+- ✅ PR #5 fusionnée dans `main` (commit `b64723a`) ; CI réussie (ESLint, TypeScript, Vitest, build).
+- ✅ Déploiement Vercel de production du commit `b64723a` en état READY.
 
-### 1C — Authentification ⬜
+### 1C — Authentification 🔄 (préparation de configuration)
 
-- ⬜ Inscription, connexion, déconnexion, confirmation e-mail, mot de passe oublié, réinitialisation.
-- ⬜ Protection des routes (actuellement **toutes les routes sont publiques**), sessions sécurisées, profil.
-- ⚠️ Configuration Auth dans le tableau de bord Supabase (URL du site, e-mails) et service d'envoi d'e-mails.
+- ✅ Variables Vercel `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` configurées pour production, preview et développement.
+- ⬜ Installer `@supabase/supabase-js` et `@supabase/ssr`, puis créer les clients navigateur/serveur et le proxy de rafraîchissement de session.
+- ⬜ Inscription, connexion, déconnexion, confirmation e-mail, mot de passe oublié et réinitialisation.
+- ⬜ Protection des routes (actuellement **toutes les routes sont publiques**), sessions sécurisées et profil.
+- ⚠️ Configurer les URL de redirection Auth, les modèles e-mail et un service d'envoi fiable avant l'activation en production.
+- ⚠️ Les anciennes variables Supabase mal nommées avec le préfixe `NEXT_PUBLIC_` doivent être auditées puis nettoyées prudemment ; ne pas exposer de clé secrète ou de mot de passe de base de données au navigateur.
 
 ### 1D — Création d'entreprise et sélecteur d'organisation ⬜
 ### 1E — Dashboard alimenté par les données réelles ⬜
