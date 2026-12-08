@@ -8,8 +8,8 @@ Dernière mise à jour : 8 décembre 2026.
 
 | Élément | État |
 | --- | --- |
-| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `b74e750` ; PR #5 à #9 et #11 fusionnées. Phase 2A en cours sur `feat/phase-2-commerce-foundation`. |
-| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `d8e4f50` en état READY : https://dailyflow-plum.vercel.app |
+| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `5648688` ; fondations multi-tenant, Auth, onboarding, dashboard et catalogue produits/catégories intégrés. |
+| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `5648688` en état READY : https://dailyflow-plum.vercel.app |
 | Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 17 tables multi-tenant, RLS sur les 17, 8 migrations appliquées ; 17 permissions et 62 liens de rôles. |
 
 ## Phase 0 — Audit ✅
@@ -102,7 +102,7 @@ Dernière mise à jour : 8 décembre 2026.
 
 ## Phase 2 — Commerce 🔄
 
-### 2A — Fondation de données Commerce et RLS 🔄
+### 2A — Fondation de données Commerce et RLS ✅
 
 - ✅ 8 tables créées : catégories, produits, clients, fournisseurs, ventes, lignes de vente, niveaux de stock et mouvements de stock.
 - ✅ Isolation par entreprise via les clés étrangères composites ; ventes et stocks également limités aux établissements autorisés.
