@@ -8,8 +8,8 @@ Dernière mise à jour : 8 décembre 2026.
 
 | Élément | État |
 | --- | --- |
-| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `b74e750` ; PR #5 à #9 et #11 fusionnées. Phase 2A en cours sur `feat/phase-2-commerce-foundation`. |
-| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `d8e4f50` en état READY : https://dailyflow-plum.vercel.app |
+| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `5648688` ; PR #13 (Commerce) et #14 (Produits/Catégories) fusionnées. Phase 2C CRM en cours. |
+| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `5648688` en état READY : https://dailyflow-plum.vercel.app |
 | Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 17 tables multi-tenant, RLS sur les 17, 8 migrations appliquées ; 17 permissions et 62 liens de rôles. |
 
 ## Phase 0 — Audit ✅
@@ -112,7 +112,9 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ Privilèges minimaux : aucun accès anon ; pas d'écriture directe des soldes ni de suppression des mouvements par authenticated.
 - ✅ 7 index de clés étrangères ajoutés ; Advisors performance : aucun FK non indexé. Les 29 index non utilisés sont informatifs dans une base vide.
 - ⚠️ Advisors sécurité : les deux RPC SECURITY DEFINER sont intentionnels, limités à authenticated et protégés par les contrôles d'autorisation ; la protection contre les mots de passe compromis reste désactivée dans Supabase Auth.
-- ⬜ Écrans CRUD et parcours métier pour produits, catégories, clients, fournisseurs et ventes.
+- ✅ Catalogue Produits et Catégories : listes réelles et création, formulaires visibles selon `catalog.manage`, lectures selon `catalog.read` (PR #14).
+- 🔄 CRM Clients et Fournisseurs : listes réelles et création selon `crm.manage` ; données partagées entre établissements.
+- ⬜ Parcours de vente, paiements détaillés et écrans de stock.
 - ⬜ Tests d'isolation avec plusieurs entreprises et plusieurs établissements ; aucune donnée métier de test n'a été créée dans la base réelle.
 
 ## Phases suivantes ⬜
