@@ -8,8 +8,8 @@ Dernière mise à jour : 8 décembre 2026.
 
 | Élément | État |
 | --- | --- |
-| GitHub `Ivnx208/DailyFlow` | Branche `main`. Phase 1A poussée après approbation (voir l'historique Git). |
-| Vercel `dailyflow` | Lié à GitHub : chaque push sur `main` déclenche un déploiement de production. Variables Supabase mises à jour vers le nouveau projet. |
+| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `5b8ea01` (fusion de la PR #2). CI sur `main` réussie. |
+| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Preview du commit `d49d9fa` en état READY. La production pointe encore sur l'ancien commit `4189990` ; publication de production à valider séparément. |
 | Supabase `dailyflow` | Projet recréé (Paris), vérifié : 0 table, 0 utilisateur. Aucune migration appliquée. |
 
 ## Phase 0 — Audit ✅
@@ -41,13 +41,14 @@ Dernière mise à jour : 8 décembre 2026.
 - 🔄 Aperçus visuels dédiés : tableau de bord (graphiques et activité à l'état vide), facture/devis (aperçu du document), panneau DailyFlow AI, abonnements et paramètres.
 - 🔄 Modules couverts par le composant partagé : commerce, finance, rapports, employés, permissions, notifications, assistant, paramètres et abonnement.
 - 🔄 Ajout d'une section « Ce que vous pourrez faire » sur chaque module, alimentée par les fonctionnalités déclarées dans la configuration : le périmètre est visible sans inventer de données ni prétendre que les actions sont actives.
-- ⚠️ Preview Vercel du composant partagé passée en état READY : compilation Next.js réussie, vérification TypeScript réussie, génération des pages statiques terminée. Avertissements npm de peer-dependencies ESLint 10 / plugins ESLint attendus ; à traiter avant validation finale.
-- ⬜ Compléter les détails visuels propres à chaque module et revoir les états vides sur mobile.
-- 🔄 Workflow GitHub Actions ajouté (`.github/workflows/ci.yml`) pour exécuter `npm ci`, ESLint, TypeScript, Vitest et le build sur les PR et les branches `feature/**` ; aucun run n'est encore remonté pour cette branche, donc les contrôles ne sont pas considérés comme réussis.
-- ⬜ Vérifier lint, tests Vitest, routes HTTP et affichage responsive sur la dernière version de la branche.
-- ⚠️ La liaison Vercel consultée par l'intégration pointe toujours vers `Ivnx208/DailyFlow`. Une tentative de Preview depuis `Global-Flow-Core/DailyFlow` a été refusée par Vercel car ce dépôt n'est pas reconnu par la connexion Git de ce projet ; aucun déploiement de production n'a été lancé.
-- ⚠️ La branche de la PR est en avance de 10 commits et en retard de 2 sur `main` ; elle doit être resynchronisée avant toute fusion.
-- ⬜ Valider la Pull Request avant toute fusion.
+- ✅ Corrections JSX intégrées à `main` via la PR #2 (`d49d9fa`, merge `5b8ea01`).
+- ✅ CI de la PR et CI de `main` réussies : installation, ESLint, TypeScript, Vitest et build de production.
+- ✅ Connexion Vercel relue : le projet `dailyflow` est lié à `Global-Flow-Core/DailyFlow`.
+- ✅ Preview Vercel du commit `d49d9fa` en état READY ; la compilation Next.js est terminée.
+- ⬜ Compléter la revue visuelle des détails propres à chaque module et des états vides sur mobile. La revue interactive n'est pas encore validée.
+- ⬜ Vérifier les routes HTTP et l'affichage responsive sur la dernière version de `main`.
+- ⚠️ Le dernier déploiement Vercel de production listé utilise encore le commit `4189990` et les métadonnées de l'ancien dépôt `Ivnx208/DailyFlow`. Ne pas considérer la production comme mise à jour tant qu'un déploiement `main` depuis `Global-Flow-Core/DailyFlow` n'est pas READY.
+- ⬜ Clôturer la Phase 1A-bis après validation visuelle mobile et vérification du déploiement.
 
 ### 1B — Schéma multi-tenant et RLS ⬜
 
