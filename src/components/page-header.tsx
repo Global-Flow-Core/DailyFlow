@@ -12,7 +12,7 @@ type PageHeaderProps = {
 
 export function PageHeader({ title, description, badge, actions, className }: PageHeaderProps) {
   return (
-    <div className={cn("flex flex-wrap items-start justify-between gap-4", className)}>
+    <div className={cn("flex min-w-0 flex-col items-start justify-between gap-4 sm:flex-row", className)}>
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
@@ -20,7 +20,7 @@ export function PageHeader({ title, description, badge, actions, className }: Pa
         </div>
         {description ? <p className="text-muted-foreground">{description}</p> : null}
       </div>
-      {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">{actions}</div> : null}
     </div>
   );
 }

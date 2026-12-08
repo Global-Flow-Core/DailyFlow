@@ -244,8 +244,8 @@ function SettingsPreview() {
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
         {["Informations de l'entreprise", "Devise et fuseau horaire", "Langue de l'interface", "Taxes et préférences"].map((item) => (
-          <div key={item} className="flex items-center justify-between gap-3 rounded-lg border p-4">
-            <span className="text-sm font-medium">{item}</span>
+          <div key={item} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
+            <span className="min-w-0 flex-1 text-sm font-medium">{item}</span>
             <Badge variant="outline">À configurer</Badge>
           </div>
         ))}
@@ -258,7 +258,7 @@ function InvoiceDocumentPreview({ quote = false }: { quote?: boolean }) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <CardTitle>{quote ? "Aperçu du devis" : "Aperçu de la facture"}</CardTitle>
             <CardDescription>Structure du document — informations à compléter plus tard.</CardDescription>
@@ -276,7 +276,7 @@ function InvoiceDocumentPreview({ quote = false }: { quote?: boolean }) {
               <p className="font-semibold">Votre entreprise</p>
               <p className="mt-1 text-xs text-muted-foreground">Coordonnées et informations légales</p>
             </div>
-            <div className="text-right">
+            <div className="text-left sm:text-right">
               <p className="text-lg font-semibold uppercase tracking-wide">{quote ? "Devis" : "Facture"}</p>
               <p className="mt-1 text-xs text-muted-foreground">N° —</p>
               <p className="text-xs text-muted-foreground">Date —</p>
