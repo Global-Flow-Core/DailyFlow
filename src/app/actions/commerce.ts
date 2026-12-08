@@ -70,7 +70,7 @@ export async function createSale(formData: FormData) {
   const customerId = readText(formData, "customer_id");
   const quantity = parseQuantity(readText(formData, "quantity"));
 
-  if (!validId(productId) || quantity === null || (customerId && !validId(customerId))) {
+  if (!validId(productId) || quantity === null || quantity > 1_000_000 || (customerId && !validId(customerId))) {
     redirect("/sales?error=invalid");
   }
 
