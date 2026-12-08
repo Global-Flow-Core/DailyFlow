@@ -57,7 +57,7 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2"><Plus className="size-5 text-primary" /><CardTitle className="text-base">Nouvelle catégorie</CardTitle></div>
-            <CardDescription>Les catégories sont communes à tous les établissements de l'entreprise.</CardDescription>
+            <CardDescription>Les catégories sont communes à tous les établissements de l&apos;entreprise.</CardDescription>
           </CardHeader>
           <CardContent>
             <form action={createCategory} className="grid gap-4 sm:grid-cols-2">
