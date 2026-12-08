@@ -1,6 +1,6 @@
 import { CheckCircle2, CircleDashed } from "lucide-react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ModuleDef } from "@/config/modules";
 
 export function ModuleCapabilities({ module }: { module: ModuleDef }) {
@@ -15,7 +15,7 @@ export function ModuleCapabilities({ module }: { module: ModuleDef }) {
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {module.features.map((feature, index) => (
+        {module.features.map((feature) => (
           <Card key={feature} className="h-full">
             <CardHeader className="flex flex-row items-start gap-3 space-y-0 pb-2">
               <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
