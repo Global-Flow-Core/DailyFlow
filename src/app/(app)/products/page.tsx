@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getUserOrganizationPermissions } from "@/lib/organizations";
-import { currencyFractionDigits, formatMinorMoney } from "@/lib/money";
+import { currencyExponent, formatMoney, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Produits" };
@@ -42,7 +42,6 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       .from("product_categories")
       .select("id, name, is_active")
       .eq("organization_id", context.activeOrganization.id)
-      .eq("is_active", true)
       .order("name"),
     getUserOrganizationPermissions(
       context.supabase,
@@ -59,7 +58,8 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   const categories = categoriesResult.data ?? [];
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
   const canManage = permissions.includes("catalog.manage");
-  const digits = currencyFractionDigits(context.activeOrganization.base_currency);
+  const currency = context.activeOrganization.base_currency as CurrencyCode;
+  const digits = currencyExponent(currency);
   const step = digits === 0 ? "1" : "0." + "0".repeat(Math.max(0, digits - 1)) + "1";
 
   const stockResult = context.activeLocation
@@ -115,7 +115,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                 <label htmlFor="categoryId" className="text-sm font-medium">Catégorie</label>
                 <select id="categoryId" name="categoryId" defaultValue="" className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm">
                   <option value="">Sans catégorie</option>
-                  {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                  {categories.filter((category) => category.is_active).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
               </div>
               <div className="space-y-2">
@@ -166,7 +166,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                     <tr key={product.id} className="border-b last:border-0">
                       <td className="px-3 py-3"><p className="font-medium">{product.name}</p><p className="text-xs text-muted-foreground">{product.sku || product.barcode || "Sans référence"} · {product.unit_code}</p></td>
                       <td className="px-3 py-3 text-muted-foreground">{product.category_id ? categoryNames.get(product.category_id) ?? "Catégorie inactive" : "—"}</td>
-                      <td className="px-3 py-3 font-medium tabular-nums">{formatMinorMoney(product.price_minor, context.activeOrganization.base_currency)}</td>
+                      <td className="px-3 py-3 font-medium tabular-nums">{formatMoney(product.price_minor, currency)}</td>
                       <td className="px-3 py-3 tabular-nums">{product.track_inventory ? stockByProduct.get(product.id) ?? 0 : "Non suivi"}</td>
                       <td className="px-3 py-3"><Badge variant={product.is_active ? "success" : "secondary"}>{product.is_active ? "Actif" : "Inactif"}</Badge></td>
                       <td className="px-3 py-3">
