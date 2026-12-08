@@ -124,3 +124,65 @@ export async function getUserOrganizationRole(
 
   return role?.code ?? null;
 }
+
+export async function getUserOrganizationPermissions(
+  supabase: SupabaseClient,
+  organizationId: string,
+  userId: string,
+): Promise<string[]> {
+  const { data: ownedOrganization, error: ownerError } = await supabase
+    .from("organizations")
+    .select("id")
+    .eq("id", organizationId)
+    .eq("owner_user_id", userId)
+    .maybeSingle();
+
+  if (ownerError) {
+    throw new Error("Impossible de vérifier vos autorisations.");
+  }
+
+  if (ownedOrganization) {
+    const { data, error } = await supabase.from("permissions").select("code");
+    if (error) {
+      throw new Error("Impossible de charger vos autorisations.");
+    }
+    return (data ?? []).map((permission) => permission.code);
+  }
+
+  const { data: membership, error: membershipError } = await supabase
+    .from("organization_members")
+    .select("role_id")
+    .eq("organization_id", organizationId)
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (membershipError || !membership) {
+    return [];
+  }
+
+  const { data: links, error: linksError } = await supabase
+    .from("role_permissions")
+    .select("permission_id")
+    .eq("role_id", membership.role_id);
+
+  if (linksError) {
+    throw new Error("Impossible de charger vos autorisations.");
+  }
+
+  const permissionIds = (links ?? []).map((link) => link.permission_id);
+  if (permissionIds.length === 0) {
+    return [];
+  }
+
+  const { data: permissions, error: permissionsError } = await supabase
+    .from("permissions")
+    .select("code")
+    .in("id", permissionIds);
+
+  if (permissionsError) {
+    throw new Error("Impossible de charger vos autorisations.");
+  }
+
+  return (permissions ?? []).map((permission) => permission.code);
+}
