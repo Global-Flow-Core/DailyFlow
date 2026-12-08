@@ -8,8 +8,8 @@ Dernière mise à jour : 8 décembre 2026.
 
 | Élément | État |
 | --- | --- |
-| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `99b64f7` ; PR #5 à #9 et #11 fusionnées. Phase 1E est intégrée ; les indicateurs métier restent à connecter. |
-| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `99b64f7` en état READY : https://dailyflow-plum.vercel.app |
+| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `b74e750` ; PR #5 à #9 et #11 fusionnées. Phase 2A en préparation sur `feat/phase-2-commerce-foundation`. |
+| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `b74e750` en état READY : https://dailyflow-plum.vercel.app |
 | Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 9 tables multi-tenant, RLS sur les 9, 3 migrations appliquées. |
 
 ## Phase 0 — Audit ✅
@@ -100,7 +100,19 @@ Dernière mise à jour : 8 décembre 2026.
 
 ## Phases suivantes ⬜
 
-- Phase 2 — Commerce · Phase 3 — Finances · Phase 4 — Entreprise · Phase 5 — Intelligence ·
+## Phase 2 — Commerce 🔄
+
+### 2A — Fondation de données Commerce et RLS 🔄
+
+- 🔄 Migration SQL préparée : catégories, produits, clients, fournisseurs, ventes, lignes de vente, paiements, soldes et mouvements de stock.
+- 🔄 Autorisations basées sur les 13 permissions existantes (`catalog`, `crm`, `sales`, `inventory`) et accès par établissement.
+- 🔄 Journal de mouvements de stock append-only ; soldes calculés par déclencheur sécurisé.
+- ⚠️ Migration non appliquée à Supabase : revue et autorisation avant toute modification de la base.
+- ⬜ Écrans CRUD et tests d'isolation après validation du schéma.
+
+## Phases suivantes ⬜
+
+- Phase 3 — Finances · Phase 4 — Entreprise · Phase 5 — Intelligence ·
   Phase 6 — Monétisation · Phase 7 — Qualité et lancement.
 
 ## Points ouverts (avant le lancement)
