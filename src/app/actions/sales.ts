@@ -110,6 +110,18 @@ export async function createSale(formData: FormData) {
   }
 
   const customerId = readText(formData, "customer_id");
+  if (customerId) {
+    const { data: customer, error: customerError } = await context.supabase
+      .from("customers")
+      .select("id")
+      .eq("organization_id", context.activeOrganization.id)
+      .eq("id", customerId)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (customerError || !customer) {
+      redirect("/sales?error=customer");
+    }
+  }
   const notes = readText(formData, "notes");
   if (notes.length > 500) {
     redirect("/sales?error=invalid-items");
