@@ -21,39 +21,57 @@ export function Topbar({
   locations: LocationSummary[];
   activeLocationId?: string;
 }) {
+  const showMobileContext = organizations.length > 1 || locations.length > 1;
+
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b bg-background/80 px-4 backdrop-blur md:px-8">
-      <Brand className="md:hidden" />
-      <div className="hidden min-w-0 items-center gap-3 md:flex">
-        <OrganizationSwitcher
-          organizations={organizations}
-          activeOrganizationId={activeOrganizationId}
-        />
-        <LocationSwitcher locations={locations} activeLocationId={activeLocationId} />
-        <Link
-          href="/locations"
-          className="hidden items-center gap-1 text-xs text-muted-foreground hover:text-foreground xl:inline-flex"
-        >
-          Gérer les sites
-        </Link>
-        {userEmail ? (
-          <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground 2xl:block">
-            {userEmail}
-          </span>
-        ) : null}
+    <header className="sticky top-0 z-20 border-b bg-background/80 px-4 backdrop-blur md:px-8">
+      <div className="flex h-14 items-center justify-between gap-3">
+        <Brand className="md:hidden" />
+        <div className="hidden min-w-0 items-center gap-3 md:flex">
+          <OrganizationSwitcher
+            organizations={organizations}
+            activeOrganizationId={activeOrganizationId}
+          />
+          <LocationSwitcher locations={locations} activeLocationId={activeLocationId} />
+          <Link
+            href="/locations"
+            className="hidden items-center gap-1 text-xs text-muted-foreground hover:text-foreground xl:inline-flex"
+          >
+            Gérer les sites
+          </Link>
+          {userEmail ? (
+            <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground 2xl:block">
+              {userEmail}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <Link
+            href="/locations"
+            className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
+            aria-label="Gérer les établissements"
+            title="Gérer les établissements"
+          >
+            <MapPinned className="size-4" />
+          </Link>
+          <ThemeToggle />
+          <SignOutButton />
+        </div>
       </div>
-      <div className="flex items-center gap-1 sm:gap-2">
-        <Link
-          href="/locations"
-          className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
-          aria-label="Gérer les établissements"
-          title="Gérer les établissements"
-        >
-          <MapPinned className="size-4" />
-        </Link>
-        <ThemeToggle />
-        <SignOutButton />
-      </div>
+      {showMobileContext ? (
+        <div className="flex items-center gap-2 pb-2 md:hidden">
+          <OrganizationSwitcher
+            compact
+            organizations={organizations}
+            activeOrganizationId={activeOrganizationId}
+          />
+          <LocationSwitcher
+            compact
+            locations={locations}
+            activeLocationId={activeLocationId}
+          />
+        </div>
+      ) : null}
     </header>
   );
 }
