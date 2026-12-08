@@ -43,7 +43,7 @@ export function parseMoneyToMinor(raw: string, currency: CurrencyCode): number |
   const [whole, fraction = ""] = value.split(".");
   if (fraction.length > digits) return null;
 
-  const scale = 10n ** BigInt(digits);
+  const scale = BigInt(10) ** BigInt(digits);
   const fractional = BigInt(fraction.padEnd(digits, "0") || "0");
   const minor = BigInt(whole) * scale + fractional;
   if (minor > BigInt(Number.MAX_SAFE_INTEGER)) return null;
