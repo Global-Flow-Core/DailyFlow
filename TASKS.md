@@ -2,7 +2,7 @@
 
 Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ point d'attention
 
-Dernière mise à jour : 5 décembre 2026.
+Dernière mise à jour : 8 décembre 2026.
 
 ## État de l'infrastructure
 
