@@ -1,12 +1,228 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Package, Tags } from "lucide-react";
 
-import { ModulePlaceholder } from "@/components/module-placeholder";
-import { requireModule } from "@/config/modules";
+import { createProduct } from "@/app/actions/catalog";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { getUserPermissionCodes } from "@/lib/permissions";
+import { formatMoney, currencyExponent, type CurrencyCode } from "@/lib/money";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
-const mod = requireModule("products");
+export const metadata: Metadata = { title: "Produits" };
 
-export const metadata: Metadata = { title: mod.label };
+type PageProps = {
+  searchParams?: Promise<{ success?: string; error?: string }>;
+};
 
-export default function Page() {
-  return <ModulePlaceholder module={mod} />;
+export default async function ProductsPage({ searchParams }: PageProps) {
+  const context = await getActiveBusinessContext();
+  const currency = context.activeOrganization.base_currency as CurrencyCode;
+  const exponent = currencyExponent(currency);
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  const canManage = permissions.has("catalog.manage");
+  const params = searchParams ? await searchParams : {};
+
+  const [productsResult, categoriesResult] = await Promise.all([
+    context.supabase
+      .from("products")
+      .select("id, name, sku, barcode, category_id, unit_code, price_minor, cost_minor, track_inventory, is_active, created_at")
+      .eq("organization_id", context.activeOrganization.id)
+      .order("name"),
+    context.supabase
+      .from("product_categories")
+      .select("id, name, is_active")
+      .eq("organization_id", context.activeOrganization.id)
+      .order("name"),
+  ]);
+
+  if (productsResult.error || categoriesResult.error) {
+    throw new Error("Impossible de charger le catalogue.");
+  }
+
+  const products = productsResult.data ?? [];
+  const categories = categoriesResult.data ?? [];
+  const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+
+  const errorMessages: Record<string, string> = {
+    invalid: "Vérifiez le nom et l'unité du produit.",
+    "invalid-price": "Le prix doit être un nombre positif valide pour la devise de l'entreprise.",
+    duplicate: "Ce SKU ou ce code-barres est déjà utilisé dans votre entreprise.",
+    forbidden: "Votre rôle ne permet pas de créer un produit.",
+    save: "Le produit n'a pas pu être enregistré. Vérifiez les informations.",
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Produits"
+        description="Gérez votre catalogue, vos références et les prix partagés entre les établissements."
+        badge={<Badge variant="info">Données réelles</Badge>}
+        actions={
+          <Link
+            href="/categories"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent"
+          >
+            <Tags className="size-4" aria-hidden="true" /> Catégories
+          </Link>
+        }
+      />
+
+      {params.success === "created" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+          Le produit a été ajouté au catalogue.
+        </p>
+      ) : null}
+      {params.error ? (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {errorMessages[params.error] ?? "Une erreur est survenue."}
+        </p>
+      ) : null}
+
+      {canManage ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Ajouter un produit</CardTitle>
+            <CardDescription>
+              Les prix sont enregistrés en unités mineures dans la devise principale : {currency}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form action={createProduct} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <label className="grid gap-1.5 text-sm font-medium">
+                Nom du produit *
+                <Input name="name" required minLength={2} maxLength={160} placeholder="Ex. Eau minérale 1,5 L" />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                SKU / Référence
+                <Input name="sku" maxLength={64} placeholder="Ex. EAU-150" />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Code-barres
+                <Input name="barcode" maxLength={64} placeholder="Facultatif" />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Catégorie
+                <select
+                  name="category_id"
+                  defaultValue=""
+                  className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="">Sans catégorie</option>
+                  {categories.filter((category) => category.is_active).map((category) => (
+                    <option key={category.id} value={category.id}>{category.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Prix de vente ({currency}) *
+                <Input name="price" type="number" min="0" step={exponent === 0 ? "1" : "0.01"} required placeholder={exponent === 0 ? "2500" : "2.50"} />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Coût d&apos;achat ({currency})
+                <Input name="cost" type="number" min="0" step={exponent === 0 ? "1" : "0.01"} placeholder="Facultatif" />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Unité
+                <Input name="unit_code" maxLength={32} defaultValue="unit" placeholder="unit, kg, litre…" />
+              </label>
+              <label className="flex items-center gap-2 self-end rounded-md border border-input px-3 py-2.5 text-sm">
+                <input type="checkbox" name="track_inventory" defaultChecked className="size-4 accent-primary" />
+                Suivre le stock
+              </label>
+              <div className="sm:col-span-2 xl:col-span-4">
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Description
+                  <Input name="description" maxLength={1000} placeholder="Description facultative du produit" />
+                </label>
+              </div>
+              <div className="sm:col-span-2 xl:col-span-4">
+                <Button type="submit"><Package aria-hidden="true" /> Enregistrer le produit</Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="flex items-center gap-3 p-4">
+            <Badge variant="outline">Lecture seule</Badge>
+            <p className="text-sm text-muted-foreground">Votre rôle peut consulter le catalogue, mais pas ajouter de produits.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Catalogue produits</CardTitle>
+          <CardDescription>{products.length} produit(s) enregistré(s) dans cette entreprise.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {products.length === 0 ? (
+            <div className="flex min-h-40 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center">
+              <Package className="mb-2 size-6 text-muted-foreground" aria-hidden="true" />
+              <p className="text-sm font-medium">Le catalogue est vide</p>
+              <p className="mt-1 text-xs text-muted-foreground">Ajoutez votre premier produit pour commencer.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full min-w-[900px] text-left text-sm">
+                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-medium">Produit</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Catégorie</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Prix de vente</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Coût</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Stock</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Statut</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {products.map((product) => (
+                    <tr key={product.id} className="hover:bg-muted/20">
+                      <td className="px-4 py-3">
+                        <p className="font-medium">{product.name}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {product.sku || "Sans SKU"}{product.barcode ? " · " + product.barcode : ""}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {product.category_id ? categoryNames.get(product.category_id) ?? "—" : "—"}
+                      </td>
+                      <td className="px-4 py-3 text-right font-medium tabular-nums">
+                        {formatMoney(Number(product.price_minor), currency)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
+                        {product.cost_minor === null ? "—" : formatMoney(Number(product.cost_minor), currency)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge variant={product.track_inventory ? "outline" : "secondary"}>
+                          {product.track_inventory ? "Suivi" : "Non suivi"}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge variant={product.is_active ? "success" : "secondary"}>
+                          {product.is_active ? "Actif" : "Archivé"}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <p className="text-xs text-muted-foreground">
+        Les produits et leurs prix sont partagés entre les établissements. Les quantités de stock seront suivies séparément pour chaque établissement.
+      </p>
+    </div>
+  );
 }
