@@ -57,8 +57,9 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ RLS activée sur les 9 tables publiques ; 21 politiques installées. Les fonctions d'autorisation sont dans le schéma privé et ne sont pas exécutables par `anon`.
 - ✅ Deux migrations enregistrées dans Supabase et leurs fichiers SQL ajoutés à la branche `feat/phase-1b-multitenant-foundation`.
 - ✅ Index de clés étrangères ajoutés après le contrôle des Advisors ; protection du transfert de propriété renforcée.
-- ⬜ Tests d'isolation complets avec deux utilisateurs et deux entreprises de test.
-- ⬜ Revue finale des règles et fusion de la PR avant de passer à l'authentification.
+- ✅ Tests d'isolation transactionnels réussis avec deux propriétaires et un employé : chaque propriétaire ne voit que son entreprise ; l'employé ne voit que son établissement assigné. Les données de test ont été annulées (ROLLBACK), aucune donnée de test conservée.
+- ✅ Advisors Supabase : contrôles sécurité, performance et santé exécutés ; aucun problème de sécurité signalé. Les seuls avis restants sont des index non utilisés dans une base encore vide.
+- ⬜ Revue finale de la PR et fusion avant de passer à l'authentification.
 
 ### 1C — Authentification ⬜
 
