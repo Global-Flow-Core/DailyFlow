@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Package, Tags } from "lucide-react";
+import { Package, Tags } from "lucide-react";
 
 import { createProduct } from "@/app/actions/catalog";
 import { PageHeader } from "@/components/page-header";
@@ -126,7 +126,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                 <Input name="price" type="number" min="0" step={exponent === 0 ? "1" : "0.01"} required placeholder={exponent === 0 ? "2500" : "2.50"} />
               </label>
               <label className="grid gap-1.5 text-sm font-medium">
-                Coût d'achat ({currency})
+                Coût d&apos;achat ({currency})
                 <Input name="cost" type="number" min="0" step={exponent === 0 ? "1" : "0.01"} placeholder="Facultatif" />
               </label>
               <label className="grid gap-1.5 text-sm font-medium">
