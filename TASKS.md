@@ -2,7 +2,7 @@
 
 Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ point d'attention
 
-Dernière mise à jour : 5 décembre 2026.
+Dernière mise à jour : 8 décembre 2026.
 
 ## État de l'infrastructure
 
@@ -35,10 +35,19 @@ Dernière mise à jour : 5 décembre 2026.
 - ⚠️ `engines.node = 22.x` : fixe la version de Node sur Vercel (le projet Vercel était réglé sur Node 26.x).
 - ⬜ Internationalisation FR/EN (structure à mettre en place avant les écrans métier).
 
-### 1A-bis — Interfaces des modules ⬜ (en cours)
+### 1A-bis — Interfaces des modules 🔄 (en cours)
 
-- ⬜ S'inspirer des références visuelles fournies (tableaux de stock, cartes KPI, graphiques, facture avec aperçu, panneau IA, abonnements) pour concevoir l'interface de chaque menu, sans aucune donnée fictive : états vides, actions non connectées désactivées et signalées.
-- ⬜ Composants réutilisables : barre d'outils, tableau de données, pastilles de statut, cartes de graphique, panneau latéral.
+- 🔄 Première couche d'interfaces préparée sur une branche dédiée : tableaux vides adaptés aux modules, cartes KPI sans valeurs inventées, recherche/filtres/export/actions désactivés tant que le backend n'existe pas.
+- 🔄 Aperçus visuels dédiés : tableau de bord (graphiques et activité à l'état vide), facture/devis (aperçu du document), panneau DailyFlow AI, abonnements et paramètres.
+- 🔄 Modules couverts par le composant partagé : commerce, finance, rapports, employés, permissions, notifications, assistant, paramètres et abonnement.
+- 🔄 Ajout d'une section « Ce que vous pourrez faire » sur chaque module, alimentée par les fonctionnalités déclarées dans la configuration : le périmètre est visible sans inventer de données ni prétendre que les actions sont actives.
+- ⚠️ Preview Vercel du composant partagé passée en état READY : compilation Next.js réussie, vérification TypeScript réussie, génération des pages statiques terminée. Avertissements npm de peer-dependencies ESLint 10 / plugins ESLint attendus ; à traiter avant validation finale.
+- ⬜ Compléter les détails visuels propres à chaque module et revoir les états vides sur mobile.
+- 🔄 Workflow GitHub Actions ajouté (`.github/workflows/ci.yml`) pour exécuter `npm ci`, ESLint, TypeScript, Vitest et le build sur les PR et les branches `feature/**` ; aucun run n'est encore remonté pour cette branche, donc les contrôles ne sont pas considérés comme réussis.
+- ⬜ Vérifier lint, tests Vitest, routes HTTP et affichage responsive sur la dernière version de la branche.
+- ⚠️ La liaison Vercel consultée par l'intégration pointe toujours vers `Ivnx208/DailyFlow`. Une tentative de Preview depuis `Global-Flow-Core/DailyFlow` a été refusée par Vercel car ce dépôt n'est pas reconnu par la connexion Git de ce projet ; aucun déploiement de production n'a été lancé.
+- ⚠️ La branche de la PR est en avance de 10 commits et en retard de 2 sur `main` ; elle doit être resynchronisée avant toute fusion.
+- ⬜ Valider la Pull Request avant toute fusion.
 
 ### 1B — Schéma multi-tenant et RLS ⬜
 
