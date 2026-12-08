@@ -62,6 +62,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
     forbidden: "Votre rôle ne permet pas de créer une vente.",
     "invalid-items": "Vérifiez les produits et les quantités de la vente.",
     products: "Un ou plusieurs produits ne sont plus disponibles dans le catalogue.",
+    customer: "Le client sélectionné n'est plus disponible dans cette entreprise.",
     items: "Les lignes de vente n'ont pas pu être enregistrées ; le brouillon a été annulé.",
     currency: "La devise de l'entreprise n'est pas valide.",
     save: "La vente n'a pas pu être créée. Réessayez.",
