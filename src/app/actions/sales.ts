@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { currencyExponent, type CurrencyCode } from "@/lib/money";
 import { getUserPermissionCodes } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -164,4 +165,85 @@ export async function completeSale(formData: FormData) {
   revalidatePath("/products");
   revalidatePath("/dashboard");
   redirect("/sales?success=sale-completed");
+}
+
+
+export async function recordSalePayment(formData: FormData) {
+  const saleId = readText(formData, "sale_id");
+  const rawAmount = readText(formData, "payment_amount");
+  const paymentMethod = readText(formData, "payment_method");
+  const reference = readText(formData, "payment_reference");
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saleId)) {
+    redirect("/sales?error=invalid-items");
+  }
+
+  const amount = Number(rawAmount);
+  if (!Number.isFinite(amount) || amount <= 0 || reference.length > 160) {
+    redirect("/sales?error=invalid-payment");
+  }
+
+  if (!["cash", "mobile_money", "bank_transfer", "card", "other"].includes(paymentMethod)) {
+    redirect("/sales?error=invalid-payment");
+  }
+
+  const context = await getActiveBusinessContext();
+  if (!context.activeLocation) {
+    redirect("/sales?error=no-location");
+  }
+
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  if (!permissions.has("sales.manage")) {
+    redirect("/sales?error=forbidden");
+  }
+
+  const { data: sale, error: saleError } = await context.supabase
+    .from("sales")
+    .select("id, status, total_minor, paid_minor, currency")
+    .eq("id", saleId)
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("location_id", context.activeLocation.id)
+    .eq("status", "completed")
+    .maybeSingle();
+
+  if (saleError || !sale) {
+    redirect("/sales?error=invalid-items");
+  }
+
+  const exponent = currencyExponent(sale.currency as CurrencyCode);
+  const scaledAmount = amount * 10 ** exponent;
+  const amountMinor = Math.round(scaledAmount);
+  const balanceMinor = Number(sale.total_minor) - Number(sale.paid_minor);
+
+  if (
+    !Number.isSafeInteger(amountMinor) ||
+    amountMinor <= 0 ||
+    Math.abs(scaledAmount - amountMinor) > 0.000001 ||
+    amountMinor > balanceMinor
+  ) {
+    redirect("/sales?error=invalid-payment");
+  }
+
+  const { error } = await context.supabase.rpc("record_sale_payment", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_sale_id: sale.id,
+    p_amount_minor: amountMinor,
+    p_payment_method: paymentMethod,
+    p_payment_reference: reference || null,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/sales?error=forbidden");
+    if (error.message.includes("payment_exceeds_balance")) redirect("/sales?error=invalid-payment");
+    redirect("/sales?error=payment");
+  }
+
+  revalidatePath("/sales");
+  revalidatePath("/dashboard");
+  redirect("/sales?success=payment-recorded");
 }
