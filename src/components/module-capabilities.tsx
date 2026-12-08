@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleDashed } from "lucide-react";
+import { CircleDashed, Lightbulb } from "lucide-react";
 
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ModuleDef } from "@/config/modules";
@@ -19,7 +19,7 @@ export function ModuleCapabilities({ module }: { module: ModuleDef }) {
           <Card key={feature} className="h-full">
             <CardHeader className="flex flex-row items-start gap-3 space-y-0 pb-2">
               <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
-                <CheckCircle2 className="size-4" aria-hidden="true" />
+                <Lightbulb className="size-4" aria-hidden="true" />
               </span>
               <div className="min-w-0 space-y-1">
                 <CardTitle className="text-sm font-medium leading-5">{feature}</CardTitle>
