@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { OrganizationOnboardingForm } from "@/components/organizations/onboarding-form";
@@ -9,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Créer votre entreprise" };
 export const instant = false;
 
-export default async function OnboardingPage() {
+async function OnboardingContent() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -40,5 +41,21 @@ export default async function OnboardingPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+function OnboardingLoading() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="h-2 w-32 animate-pulse rounded-full bg-primary/20" />
+    </main>
+  );
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense fallback={<OnboardingLoading />}>
+      <OnboardingContent />
+    </Suspense>
   );
 }
