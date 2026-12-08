@@ -52,7 +52,7 @@ src/
     page.tsx                      page d'accueil
     (app)/                        application : sidebar, topbar, navigation mobile
       dashboard/                  tableau de bord (aucune donnée tant que les modules n'existent pas)
-      <module>/page.tsx           une page par module (19 modules « en préparation »)
+      <module>/page.tsx           une page par module (interfaces visuelles en préparation, sans backend métier)
     (dev)/design-system/          référence visuelle, 404 en production
   components/ui/                  Button, Card, Badge, Input, Skeleton, Sheet
   components/layout/              sidebar, topbar, navigation mobile
