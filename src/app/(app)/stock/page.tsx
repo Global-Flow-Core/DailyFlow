@@ -89,10 +89,8 @@ export default async function StockPage({ searchParams }: PageProps) {
   const [productsResult, levelsResult, movementsResult] = await Promise.all([
     context.supabase
       .from("products")
-      .select("id, name, sku, unit_code")
+      .select("id, name, sku, unit_code, track_inventory, is_active")
       .eq("organization_id", organizationId)
-      .eq("track_inventory", true)
-      .eq("is_active", true)
       .order("name"),
     context.supabase
       .from("inventory_levels")
@@ -112,12 +110,14 @@ export default async function StockPage({ searchParams }: PageProps) {
     throw new Error("Impossible de charger les informations de stock.");
   }
 
-  const products = productsResult.data ?? [];
+  const allProducts = productsResult.data ?? [];
+  const products = allProducts.filter((product) => product.track_inventory);
+  const activeProducts = products.filter((product) => product.is_active);
   const levels = levelsResult.data ?? [];
   const movements = movementsResult.data ?? [];
   const levelByProduct = new Map(levels.map((level) => [level.product_id, level]));
-  const productById = new Map(products.map((product) => [product.id, product]));
-  const outOfStockCount = products.filter((product) => {
+  const productById = new Map(allProducts.map((product) => [product.id, product]));
+  const outOfStockCount = activeProducts.filter((product) => {
     const level = levelByProduct.get(product.id);
     return Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0) <= 0;
   }).length;
@@ -154,7 +154,7 @@ export default async function StockPage({ searchParams }: PageProps) {
           <CardContent className="flex items-center justify-between gap-4 p-5">
             <div>
               <p className="text-sm text-muted-foreground">Produits suivis</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums">{products.length}</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{activeProducts.length}</p>
               <p className="mt-1 text-xs text-muted-foreground">Dans cet établissement</p>
             </div>
             <span className="flex size-10 items-center justify-center rounded-lg bg-secondary text-primary">
@@ -185,7 +185,7 @@ export default async function StockPage({ searchParams }: PageProps) {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {products.length === 0 ? (
+            {activeProducts.length === 0 ? (
               <div className="rounded-lg border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
                 Aucun produit actif avec suivi de stock. <Link href="/products" className="font-medium text-primary hover:underline">Ajouter un produit</Link>.
               </div>
@@ -194,7 +194,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                 <label className="grid gap-1.5 text-sm font-medium">
                   Produit *
                   <select name="product_id" required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
-                    {products.map((product) => (
+                    {activeProducts.map((product) => (
                       <option key={product.id} value={product.id}>
                         {product.name}{product.sku ? " · " + product.sku : ""}
                       </option>
@@ -276,8 +276,8 @@ export default async function StockPage({ searchParams }: PageProps) {
                         <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatQuantity(reserved)}</td>
                         <td className="px-4 py-3 text-right font-medium tabular-nums">{formatQuantity(available)}</td>
                         <td className="px-4 py-3">
-                          <Badge variant={available > 0 ? "success" : "secondary"}>
-                            {available > 0 ? "En stock" : "Rupture"}
+                          <Badge variant={!product.is_active ? "secondary" : available > 0 ? "success" : "secondary"}>
+                            {!product.is_active ? "Archivé" : available > 0 ? "En stock" : "Rupture"}
                           </Badge>
                         </td>
                       </tr>
