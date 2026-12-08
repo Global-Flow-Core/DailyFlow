@@ -4,6 +4,7 @@ import { ArrowUpRight, ReceiptText } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { SaleComposer } from "@/components/sales/sale-composer";
+import { completeSale } from "@/app/actions/sales";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getUserPermissionCodes } from "@/lib/permissions";
@@ -66,6 +67,9 @@ export default async function SalesPage({ searchParams }: PageProps) {
     items: "Les lignes de vente n'ont pas pu être enregistrées ; le brouillon a été annulé.",
     currency: "La devise de l'entreprise n'est pas valide.",
     save: "La vente n'a pas pu être créée. Réessayez.",
+    stock: "Stock insuffisant : le brouillon est conservé. Ajoutez du stock puis réessayez.",
+    complete: "La vente n'a pas pu être finalisée. Le brouillon est conservé.",
+    "already-completed": "Cette vente a déjà été finalisée.",
   };
 
   if (!context.activeLocation) {
@@ -158,7 +162,9 @@ export default async function SalesPage({ searchParams }: PageProps) {
         }
       />
 
-      {params.success === "draft-created" ? (
+      {params.success === "sale-completed" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La vente est validée et le stock a été mis à jour. Aucun paiement n'a été enregistré pour le moment.</p>
+      ) : params.success === "draft-created" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           Le brouillon de vente a été créé. Il n&apos;est pas encore validé ni encaissé.
         </p>
@@ -203,6 +209,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
                     <th scope="col" className="px-4 py-3 text-right font-medium">Total</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Payé</th>
                     <th scope="col" className="px-4 py-3 font-medium">Statut</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -227,6 +234,18 @@ export default async function SalesPage({ searchParams }: PageProps) {
                       <td className="px-4 py-3">
                         <Badge variant={saleStatusVariant(sale.status)}>{saleStatusLabel(sale.status)}</Badge>
                       </td>
+                      <td className="px-4 py-3">
+                        {sale.status === "draft" && canManage ? (
+                          <form action={completeSale}>
+                            <input type="hidden" name="sale_id" value={sale.id} />
+                            <button type="submit" className="text-xs font-medium text-primary hover:underline">
+                              Finaliser
+                            </button>
+                          </form>
+                        ) : sale.status === "completed" && Number(sale.paid_minor) < Number(sale.total_minor) ? (
+                          <span className="text-xs text-muted-foreground">À encaisser</span>
+                        ) : "—"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -236,7 +255,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
       <p className="text-xs text-muted-foreground">
-        Les ventes créées ici restent en brouillon. La validation, la sortie automatique du stock et l&apos;encaissement seront ajoutés après les contrôles de clôture de vente.
+        Les brouillons peuvent être finalisés depuis l’historique. La finalisation vérifie le stock et enregistre automatiquement sa sortie ; l’encaissement sera ajouté dans une prochaine étape.
       </p>
     </div>
   );
