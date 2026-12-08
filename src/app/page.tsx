@@ -29,7 +29,7 @@ export default function Home() {
           entreprises africaines.
         </p>
         <Button asChild size="lg">
-          <Link href="/dashboard">Ouvrir l&apos;application</Link>
+          <Link href="/login">Se connecter</Link>
         </Button>
       </main>
     </div>
