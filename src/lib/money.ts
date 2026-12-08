@@ -33,3 +33,19 @@ export function formatMoney(
     maximumFractionDigits: digits,
   }).format(fromMinorUnits(minor, currency));
 }
+
+/** Parse un montant décimal saisi par l'utilisateur vers l'unité mineure. */
+export function parseMoneyToMinor(raw: string, currency: CurrencyCode): number | null {
+  const value = raw.trim().replace(",", ".");
+  if (!/^\d+(?:\.\d+)?$/.test(value)) return null;
+
+  const digits = currencyExponent(currency);
+  const [whole, fraction = ""] = value.split(".");
+  if (fraction.length > digits) return null;
+
+  const scale = 10n ** BigInt(digits);
+  const fractional = BigInt(fraction.padEnd(digits, "0") || "0");
+  const minor = BigInt(whole) * scale + fractional;
+  if (minor > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  return Number(minor);
+}
