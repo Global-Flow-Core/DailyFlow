@@ -10,7 +10,7 @@ Dernière mise à jour : 8 décembre 2026.
 | --- | --- |
 | GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `c25c3aa` ; PR #13 Commerce, #14 Catalogue, #16 CRM et #19 Stock fusionnées. Phase 2E Ventes en cours. |
 | Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `c25c3aa` en cours de vérification : https://dailyflow-plum.vercel.app |
-| Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 17 tables multi-tenant, RLS sur les 17, 8 migrations appliquées ; 17 permissions et 62 liens de rôles. |
+| Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 17 tables multi-tenant, RLS sur les 17, 10 migrations appliquées ; 17 permissions et 62 liens de rôles. |
 
 ## Phase 0 — Audit ✅
 
@@ -102,7 +102,7 @@ Dernière mise à jour : 8 décembre 2026.
 
 ## Phase 2 — Commerce 🔄
 
-### 2A — Fondation de données Commerce et RLS 🔄
+### 2A — Fondation de données Commerce et RLS ✅
 
 - ✅ 8 tables créées : catégories, produits, clients, fournisseurs, ventes, lignes de vente, niveaux de stock et mouvements de stock.
 - ✅ Isolation par entreprise via les clés étrangères composites ; ventes et stocks également limités aux établissements autorisés.
@@ -111,7 +111,7 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ Journal des mouvements de stock append-only ; RPC record_inventory_movement qui met à jour le solde et écrit le mouvement dans une seule transaction.
 - ✅ Privilèges minimaux : aucun accès anon ; pas d'écriture directe des soldes ni de suppression des mouvements par authenticated.
 - ✅ 7 index de clés étrangères ajoutés ; Advisors performance : aucun FK non indexé. Les 29 index non utilisés sont informatifs dans une base vide.
-- ⚠️ Advisors sécurité : les deux RPC SECURITY DEFINER sont intentionnels, limités à authenticated et protégés par les contrôles d'autorisation ; la protection contre les mots de passe compromis reste désactivée dans Supabase Auth.
+- ⚠️ Advisors sécurité : les trois RPC SECURITY DEFINER sont intentionnels, limités à authenticated et protégés par les contrôles d'autorisation ; la protection contre les mots de passe compromis reste désactivée dans Supabase Auth.
 - ✅ Catalogue Produits et Catégories : listes réelles et création, formulaires visibles selon `catalog.manage`, lectures selon `catalog.read` (PR #14).
 - ✅ CRM Clients et Fournisseurs : listes réelles et création selon `crm.manage` ; données partagées entre établissements (PR #16).
 - ✅ Stock par établissement : consultation des quantités réelles et enregistrement des mouvements via le RPC sécurisé existant (PR #19).

@@ -177,7 +177,77 @@ export async function createSale(formData: FormData) {
     redirect("/sales?error=items");
   }
 
+  const { error: completionError } = await context.supabase.rpc("complete_sale", {
+    p_sale_id: sale.id,
+  });
+
+  if (completionError) {
+    if (completionError.code === "42501") {
+      redirect("/sales?error=forbidden");
+    }
+    if (completionError.message.includes("insufficient_stock")) {
+      redirect("/sales?error=stock");
+    }
+    if (completionError.message.includes("sale_price_or_adjustment_not_allowed")) {
+      redirect("/sales?error=price");
+    }
+    redirect("/sales?error=complete");
+  }
+
   revalidatePath("/sales");
+  revalidatePath("/stock");
+  revalidatePath("/products");
   revalidatePath("/dashboard");
-  redirect("/sales?success=draft-created");
+  redirect("/sales?success=sale-completed");
+}
+
+export async function completeSale(formData: FormData) {
+  const saleId = readText(formData, "sale_id");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saleId)) {
+    redirect("/sales?error=invalid-items");
+  }
+
+  const context = await getActiveBusinessContext();
+  if (!context.activeLocation) {
+    redirect("/sales?error=no-location");
+  }
+
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  if (!permissions.has("sales.manage")) {
+    redirect("/sales?error=forbidden");
+  }
+
+  const { data: sale, error: saleError } = await context.supabase
+    .from("sales")
+    .select("id")
+    .eq("id", saleId)
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("location_id", context.activeLocation.id)
+    .eq("status", "draft")
+    .maybeSingle();
+
+  if (saleError || !sale) {
+    redirect("/sales?error=invalid-items");
+  }
+
+  const { error } = await context.supabase.rpc("complete_sale", {
+    p_sale_id: sale.id,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/sales?error=forbidden");
+    if (error.message.includes("insufficient_stock")) redirect("/sales?error=stock");
+    if (error.message.includes("sale_price_or_adjustment_not_allowed")) redirect("/sales?error=price");
+    redirect("/sales?error=complete");
+  }
+
+  revalidatePath("/sales");
+  revalidatePath("/stock");
+  revalidatePath("/products");
+  revalidatePath("/dashboard");
+  redirect("/sales?success=sale-completed");
 }
