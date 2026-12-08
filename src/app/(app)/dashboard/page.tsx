@@ -165,7 +165,7 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">Nom de l'entreprise</p>
+              <p className="text-xs text-muted-foreground">Nom de l&apos;entreprise</p>
               <p className="text-sm font-medium">{organizationName}</p>
             </div>
             <div className="space-y-1">
@@ -221,7 +221,7 @@ export default async function DashboardPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Activity className="size-4 text-muted-foreground" aria-hidden="true" />
-              <CardTitle className="text-base">Activité de l'entreprise</CardTitle>
+              <CardTitle className="text-base">Activité de l&apos;entreprise</CardTitle>
             </div>
             <CardDescription>Les opérations seront reliées au tableau de bord avec les modules métier.</CardDescription>
           </CardHeader>
@@ -258,7 +258,7 @@ export default async function DashboardPage() {
       </div>
 
       <p className="rounded-lg border border-dashed bg-muted/20 p-4 text-xs leading-5 text-muted-foreground">
-        DailyFlow affiche ici les informations réellement enregistrées. Les chiffres de ventes, de trésorerie et de stock ne seront montrés qu'après l'activation des modules correspondants ; aucune estimation n'est inventée.
+        DailyFlow affiche ici les informations réellement enregistrées. Les chiffres de ventes, de trésorerie et de stock ne seront montrés qu&apos;après l&apos;activation des modules correspondants ; aucune estimation n'est inventée.
       </p>
     </div>
   );
