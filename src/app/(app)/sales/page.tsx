@@ -236,7 +236,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
       <p className="text-xs text-muted-foreground">
-        Les ventes créées ici restent en brouillon. La validation, la sortie automatique du stock et l'encaissement seront ajoutés après les contrôles de clôture de vente.
+        Les ventes créées ici restent en brouillon. La validation, la sortie automatique du stock et l&apos;encaissement seront ajoutés après les contrôles de clôture de vente.
       </p>
     </div>
   );
