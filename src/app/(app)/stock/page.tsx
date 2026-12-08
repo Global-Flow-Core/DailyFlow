@@ -1,12 +1,346 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowUpRight, Boxes, History, MapPin, Package } from "lucide-react";
 
-import { ModulePlaceholder } from "@/components/module-placeholder";
-import { requireModule } from "@/config/modules";
+import { recordInventoryMovement } from "@/app/actions/inventory";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { getUserPermissionCodes } from "@/lib/permissions";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
-const mod = requireModule("stock");
+export const metadata: Metadata = { title: "Stock" };
 
-export const metadata: Metadata = { title: mod.label };
+type PageProps = {
+  searchParams?: Promise<{ success?: string; error?: string }>;
+};
 
-export default function Page() {
-  return <ModulePlaceholder module={mod} />;
+function formatQuantity(value: number): string {
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(value);
+}
+
+function movementLabel(type: string): string {
+  const labels: Record<string, string> = {
+    opening: "Stock initial",
+    purchase: "Entrée achat",
+    sale: "Vente",
+    adjustment: "Ajustement",
+    transfer_in: "Transfert entrant",
+    transfer_out: "Transfert sortant",
+    return: "Retour",
+  };
+  return labels[type] ?? type;
+}
+
+export default async function StockPage({ searchParams }: PageProps) {
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  const canRead = permissions.has("inventory.read");
+  const canManage = permissions.has("inventory.manage");
+  const params = searchParams ? await searchParams : {};
+
+  if (!canRead) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <Badge variant="outline">Accès limité</Badge>
+          <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de consulter les stocks.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const errorMessages: Record<string, string> = {
+    "no-location": "Sélectionnez d'abord un établissement.",
+    forbidden: "Votre rôle ne permet pas d'enregistrer un mouvement de stock.",
+    invalid: "Vérifiez le produit, le type de mouvement et la quantité.",
+    insufficient: "Le stock disponible est insuffisant pour cette opération.",
+    save: "Le mouvement n'a pas pu être enregistré. Réessayez.",
+  };
+
+  if (!context.activeLocation) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Stock"
+          description="Consultez les quantités par établissement."
+          badge={<Badge variant="info">Données réelles</Badge>}
+        />
+        <Card>
+          <CardContent className="flex min-h-44 flex-col items-center justify-center p-6 text-center">
+            <MapPin className="mb-2 size-6 text-muted-foreground" aria-hidden="true" />
+            <p className="text-sm font-medium">Aucun établissement sélectionné</p>
+            <p className="mt-1 text-xs text-muted-foreground">Choisissez un établissement accessible pour consulter son stock.</p>
+            <Link href="/locations" className="mt-4 text-sm font-medium text-primary hover:underline">Voir les établissements</Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const organizationId = context.activeOrganization.id;
+  const locationId = context.activeLocation.id;
+  const [productsResult, levelsResult, movementsResult] = await Promise.all([
+    context.supabase
+      .from("products")
+      .select("id, name, sku, unit_code, track_inventory, is_active")
+      .eq("organization_id", organizationId)
+      .order("name"),
+    context.supabase
+      .from("inventory_levels")
+      .select("product_id, quantity_on_hand, quantity_reserved, updated_at")
+      .eq("organization_id", organizationId)
+      .eq("location_id", locationId),
+    context.supabase
+      .from("inventory_movements")
+      .select("id, product_id, movement_type, quantity_delta, note, created_at")
+      .eq("organization_id", organizationId)
+      .eq("location_id", locationId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  if (productsResult.error || levelsResult.error || movementsResult.error) {
+    throw new Error("Impossible de charger les informations de stock.");
+  }
+
+  const allProducts = productsResult.data ?? [];
+  const products = allProducts.filter((product) => product.track_inventory);
+  const activeProducts = products.filter((product) => product.is_active);
+  const levels = levelsResult.data ?? [];
+  const movements = movementsResult.data ?? [];
+  const levelByProduct = new Map(levels.map((level) => [level.product_id, level]));
+  const productById = new Map(allProducts.map((product) => [product.id, product]));
+  const outOfStockCount = activeProducts.filter((product) => {
+    const level = levelByProduct.get(product.id);
+    return Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0) <= 0;
+  }).length;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Stock"
+        description={"Établissement : " + context.activeLocation.name}
+        badge={<Badge variant="info">Données réelles</Badge>}
+        actions={
+          <Link
+            href="/products"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent"
+          >
+            Produits <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+        }
+      />
+
+      {params.success === "movement-recorded" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+          Le mouvement de stock a été enregistré.
+        </p>
+      ) : null}
+      {params.error ? (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {errorMessages[params.error] ?? "Une erreur est survenue."}
+        </p>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardContent className="flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">Produits suivis</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{activeProducts.length}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Dans cet établissement</p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-secondary text-primary">
+              <Package className="size-5" aria-hidden="true" />
+            </span>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">Produits sans stock disponible</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{outOfStockCount}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Stock disponible inférieur ou égal à zéro</p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-secondary text-primary">
+              <Boxes className="size-5" aria-hidden="true" />
+            </span>
+          </CardContent>
+        </Card>
+      </div>
+
+      {canManage ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Enregistrer un mouvement</CardTitle>
+            <CardDescription>
+              Les mouvements mettent à jour le stock de cet établissement dans une seule transaction sécurisée.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {activeProducts.length === 0 ? (
+              <div className="rounded-lg border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
+                Aucun produit actif avec suivi de stock. <Link href="/products" className="font-medium text-primary hover:underline">Ajouter un produit</Link>.
+              </div>
+            ) : (
+              <form action={recordInventoryMovement} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Produit *
+                  <select name="product_id" required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                    {activeProducts.map((product) => (
+                      <option key={product.id} value={product.id}>
+                        {product.name}{product.sku ? " · " + product.sku : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Type de mouvement *
+                  <select name="movement_type" defaultValue="purchase" required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                    <option value="opening">Stock initial</option>
+                    <option value="purchase">Entrée achat</option>
+                    <option value="return">Retour client</option>
+                    <option value="adjustment">Ajustement (+ ou -)</option>
+                  </select>
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Quantité *
+                  <Input name="quantity" type="number" step="0.001" required placeholder="Ex. 12 ou -2 pour un ajustement" />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Note
+                  <Input name="note" maxLength={500} placeholder="Motif ou référence" />
+                </label>
+                <div className="sm:col-span-2 xl:col-span-4">
+                  <Button type="submit">Enregistrer le mouvement</Button>
+                </div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="flex items-center gap-3 p-4">
+            <Badge variant="outline">Lecture seule</Badge>
+            <p className="text-sm text-muted-foreground">Votre rôle peut consulter le stock, mais pas enregistrer de mouvement.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Niveaux de stock</CardTitle>
+          <CardDescription>Les quantités sont séparées par établissement. Une absence de mouvement correspond à un stock initial de zéro.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {products.length === 0 ? (
+            <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center">
+              <Package className="mb-2 size-6 text-muted-foreground" aria-hidden="true" />
+              <p className="text-sm font-medium">Aucun produit suivi en stock</p>
+              <p className="mt-1 text-xs text-muted-foreground">Activez le suivi de stock sur vos produits pour les afficher ici.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-medium">Produit</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">En stock</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Réservé</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Disponible</th>
+                    <th scope="col" className="px-4 py-3 font-medium">État</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {products.map((product) => {
+                    const level = levelByProduct.get(product.id);
+                    const onHand = Number(level?.quantity_on_hand ?? 0);
+                    const reserved = Number(level?.quantity_reserved ?? 0);
+                    const available = onHand - reserved;
+                    return (
+                      <tr key={product.id} className="hover:bg-muted/20">
+                        <td className="px-4 py-3">
+                          <p className="font-medium">{product.name}</p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {product.sku || "Sans SKU"} · {product.unit_code}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums">{formatQuantity(onHand)}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatQuantity(reserved)}</td>
+                        <td className="px-4 py-3 text-right font-medium tabular-nums">{formatQuantity(available)}</td>
+                        <td className="px-4 py-3">
+                          <Badge variant={!product.is_active ? "secondary" : available > 0 ? "success" : "secondary"}>
+                            {!product.is_active ? "Archivé" : available > 0 ? "En stock" : "Rupture"}
+                          </Badge>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <History className="size-4 text-muted-foreground" aria-hidden="true" />
+            <CardTitle className="text-base">Mouvements récents</CardTitle>
+          </div>
+          <CardDescription>Les 20 derniers mouvements enregistrés pour cet établissement.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {movements.length === 0 ? (
+            <div className="flex min-h-32 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center">
+              <History className="mb-2 size-5 text-muted-foreground" aria-hidden="true" />
+              <p className="text-sm font-medium">Aucun mouvement enregistré</p>
+              <p className="mt-1 text-xs text-muted-foreground">Les entrées et ajustements apparaîtront ici.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full min-w-[680px] text-left text-sm">
+                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-medium">Date</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Produit</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Type</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Quantité</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Note</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {movements.map((movement) => {
+                    const product = productById.get(movement.product_id);
+                    const delta = Number(movement.quantity_delta);
+                    return (
+                      <tr key={movement.id} className="hover:bg-muted/20">
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                          {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(movement.created_at))}
+                        </td>
+                        <td className="px-4 py-3 font-medium">{product?.name ?? "Produit"}</td>
+                        <td className="px-4 py-3"><Badge variant="outline">{movementLabel(movement.movement_type)}</Badge></td>
+                        <td className="px-4 py-3 text-right font-medium tabular-nums">
+                          {delta > 0 ? "+" : ""}{formatQuantity(delta)}
+                        </td>
+                        <td className="max-w-xs px-4 py-3 text-muted-foreground">{movement.note || "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
