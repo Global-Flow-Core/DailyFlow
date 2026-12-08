@@ -1,5 +1,5 @@
 -- Verification read-only for Phase 2F.
--- Run in Supabase SQL Editor after applying 20261208110934_atomic_sale_completion_and_payments.sql, 20261208111500_harden_sale_completion.sql, and 20261208112000_revoke_direct_sale_writes_after_rpc_rollout.sql.
+-- Run in Supabase SQL Editor after applying 20261208110934_atomic_sale_completion_and_payments.sql, 20261208111500_harden_sale_completion.sql, and 20261208112550_revoke_direct_sale_writes_after_rpc_rollout.sql.
 -- No business rows are inserted or modified by this script.
 
 do $$
