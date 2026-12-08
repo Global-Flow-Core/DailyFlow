@@ -8,7 +8,7 @@ Dernière mise à jour : 8 décembre 2026.
 
 | Élément | État |
 | --- | --- |
-| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, Phase 1B fusionnée par PR #5, commit `b64723a`. CI post-fusion réussie. |
+| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `4fa2ea6` ; PR #5, #6 et #7 fusionnées. Phase 1D en cours sur `feat/phase-1d-organization-onboarding`. |
 | Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `f009072` en état READY : https://dailyflow-plum.vercel.app |
 | Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 9 tables multi-tenant, RLS sur les 9, 2 migrations appliquées. |
 
@@ -79,7 +79,7 @@ Dernière mise à jour : 8 décembre 2026.
 - ⚠️ Le parcours réel par e-mail n'a pas encore été testé ; aucun compte utilisateur de test n'a été créé.
 - ⚠️ Les anciennes variables Supabase mal nommées avec le préfixe `NEXT_PUBLIC_` doivent être auditées puis nettoyées prudemment ; ne pas exposer de clé secrète ou de mot de passe de base de données au navigateur.
 
-### 1D — Création d'entreprise et sélecteur d'organisation ⬜
+### 1D — Création d'entreprise et gestion des établissements 🔄\n\n- ✅ Écran d'onboarding : création de l'entreprise et du premier établissement, pays, devise et fuseau horaire.\n- ✅ Contexte d'entreprise et d'établissement actif ; sélecteurs et cookies HttpOnly validés côté serveur.\n- ✅ Écran de gestion des établissements ; ajout réservé au propriétaire et aux administrateurs, contrôlé aussi par la RLS.\n- ⬜ Migration RPC atomique de création à relire puis appliquer dans Supabase (pas encore appliquée).\n- ⬜ Tests de bout en bout après activation de l'Auth et création d'un compte de test.\n
 ### 1E — Dashboard alimenté par les données réelles ⬜
 
 ## Phases suivantes ⬜
