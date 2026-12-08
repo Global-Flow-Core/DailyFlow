@@ -2,9 +2,11 @@ import {
   ArrowDownToLine,
   ArrowUpRight,
   BarChart3,
+  Building2,
   CircleHelp,
   Clock3,
   Download,
+  FileText,
   Filter,
   Plus,
   Search,
@@ -251,6 +253,66 @@ function SettingsPreview() {
   );
 }
 
+function InvoiceDocumentPreview({ quote = false }: { quote?: boolean }) {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between gap-3">
+          <div className="space-y-1">
+            <CardTitle>{quote ? "Aperçu du devis" : "Aperçu de la facture"}</CardTitle>
+            <CardDescription>Structure du document — informations à compléter plus tard.</CardDescription>
+          </div>
+          <Badge variant="outline">Maquette</Badge>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="mx-auto max-w-2xl rounded-xl border bg-card p-5 shadow-sm sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-6">
+            <div>
+              <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-secondary text-primary">
+                <Building2 className="size-5" aria-hidden="true" />
+              </div>
+              <p className="font-semibold">Votre entreprise</p>
+              <p className="mt-1 text-xs text-muted-foreground">Coordonnées et informations légales</p>
+            </div>
+            <div className="text-right">
+              <p className="text-lg font-semibold uppercase tracking-wide">{quote ? "Devis" : "Facture"}</p>
+              <p className="mt-1 text-xs text-muted-foreground">N° —</p>
+              <p className="text-xs text-muted-foreground">Date —</p>
+            </div>
+          </div>
+          <div className="grid gap-5 py-6 sm:grid-cols-2">
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Émetteur</p>
+              <p className="text-sm">Informations de l'entreprise</p>
+              <p className="text-xs text-muted-foreground">Adresse · Contact · Identifiants</p>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Destinataire</p>
+              <p className="text-sm">Client à renseigner</p>
+              <p className="text-xs text-muted-foreground">Adresse · Contact</p>
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-lg border">
+            <div className="grid grid-cols-[1fr_70px_90px] gap-2 bg-muted/60 px-3 py-3 text-xs font-medium text-muted-foreground sm:grid-cols-[1fr_90px_110px_110px]">
+              <span>Désignation</span><span className="text-right">Qté</span><span className="hidden text-right sm:block">Prix unitaire</span><span className="text-right">Total</span>
+            </div>
+            <div className="flex min-h-20 items-center justify-center px-3 text-xs text-muted-foreground">
+              <FileText className="mr-2 size-4" aria-hidden="true" /> Les lignes du document apparaîtront ici
+            </div>
+          </div>
+          <div className="ml-auto mt-5 max-w-xs space-y-2 border-t pt-4 text-sm">
+            <div className="flex justify-between text-muted-foreground"><span>Sous-total</span><span>—</span></div>
+            <div className="flex justify-between text-muted-foreground"><span>Taxes</span><span>—</span></div>
+            <div className="flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>—</span></div>
+          </div>
+          <p className="mt-6 border-t pt-4 text-center text-xs text-muted-foreground">Conditions et mentions légales à définir dans les paramètres de l'entreprise.</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function ModuleWorkspace({ module: mod }: { module: ModuleDef }) {
   const config = CONFIG[mod.slug] ?? DEFAULT_CONFIG;
   const Icon = mod.icon;
@@ -282,6 +344,8 @@ export function ModuleWorkspace({ module: mod }: { module: ModuleDef }) {
       {mod.slug === "assistant" ? <AssistantPreview /> : null}
       {mod.slug === "subscription" ? <SubscriptionPreview /> : null}
       {mod.slug === "settings" ? <SettingsPreview /> : null}
+      {mod.slug === "invoices" ? <InvoiceDocumentPreview /> : null}
+      {mod.slug === "quotes" ? <InvoiceDocumentPreview quote /> : null}
 
       <Card>
         <CardHeader className="gap-4">
