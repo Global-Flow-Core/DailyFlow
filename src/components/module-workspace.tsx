@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { ModuleCapabilities } from "@/components/module-capabilities";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -346,6 +347,8 @@ export function ModuleWorkspace({ module: mod }: { module: ModuleDef }) {
       {mod.slug === "settings" ? <SettingsPreview /> : null}
       {mod.slug === "invoices" ? <InvoiceDocumentPreview /> : null}
       {mod.slug === "quotes" ? <InvoiceDocumentPreview quote /> : null}
+
+      <ModuleCapabilities module={mod} />
 
       <Card>
         <CardHeader className="gap-4">
