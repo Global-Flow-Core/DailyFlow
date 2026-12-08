@@ -86,7 +86,7 @@ export function SaleComposer({ products, customers, currency }: SaleComposerProp
       <CardHeader>
         <CardTitle className="text-base">Nouvelle vente</CardTitle>
         <CardDescription>
-          Cette action crée un brouillon. Le stock et les paiements ne sont pas encore modifiés.
+          La vente est validée et le stock suivi est déduit automatiquement. L&apos;encaissement sera enregistré dans le module Finance.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -183,7 +183,7 @@ export function SaleComposer({ products, customers, currency }: SaleComposerProp
             />
           </label>
 
-          <Button type="submit">Créer le brouillon de vente</Button>
+          <Button type="submit">Enregistrer et valider la vente</Button>
         </form>
       </CardContent>
     </Card>
