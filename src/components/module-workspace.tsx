@@ -204,7 +204,7 @@ function AssistantPreview() {
         ))}
         <div className="md:col-span-2">
           <Input disabled placeholder="L'assistant sera disponible après connexion des données et de l'API…" />
-          <p className="mt-2 text-xs text-muted-foreground">Aucune conversation ni donnée n'est envoyée pour le moment.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Aucune conversation ni donnée n&apos;est envoyée pour le moment.</p>
         </div>
       </CardContent>
     </Card>
@@ -217,7 +217,7 @@ function SubscriptionPreview() {
       <CardHeader>
         <CardTitle>Gestion de votre abonnement</CardTitle>
         <CardDescription>
-          Cette interface accueillera les offres, les limites d'utilisation et l'historique de facturation.
+          Cette interface accueillera les offres, les limites d&apos;utilisation et l&apos;historique de facturation.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 md:grid-cols-3">
@@ -239,8 +239,8 @@ function SettingsPreview() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Configuration de l'entreprise</CardTitle>
-        <CardDescription>Les paramètres seront enregistrés dans l'espace sécurisé de votre organisation.</CardDescription>
+        <CardTitle>Configuration de l&apos;entreprise</CardTitle>
+        <CardDescription>Les paramètres seront enregistrés dans l&apos;espace sécurisé de votre organisation.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
         {["Informations de l'entreprise", "Devise et fuseau horaire", "Langue de l'interface", "Taxes et préférences"].map((item) => (
@@ -285,7 +285,7 @@ function InvoiceDocumentPreview({ quote = false }: { quote?: boolean }) {
           <div className="grid gap-5 py-6 sm:grid-cols-2">
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Émetteur</p>
-              <p className="text-sm">Informations de l'entreprise</p>
+              <p className="text-sm">Informations de l&apos;entreprise</p>
               <p className="text-xs text-muted-foreground">Adresse · Contact · Identifiants</p>
             </div>
             <div>
@@ -307,7 +307,7 @@ function InvoiceDocumentPreview({ quote = false }: { quote?: boolean }) {
             <div className="flex justify-between text-muted-foreground"><span>Taxes</span><span>—</span></div>
             <div className="flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>—</span></div>
           </div>
-          <p className="mt-6 border-t pt-4 text-center text-xs text-muted-foreground">Conditions et mentions légales à définir dans les paramètres de l'entreprise.</p>
+          <p className="mt-6 border-t pt-4 text-center text-xs text-muted-foreground">Conditions et mentions légales à définir dans les paramètres de l&apos;entreprise.</p>
         </div>
       </CardContent>
     </Card>
@@ -393,7 +393,7 @@ export function ModuleWorkspace({ module: mod }: { module: ModuleDef }) {
                       </span>
                       <p className="font-medium">{config.emptyTitle}</p>
                       <p className="mt-1 text-sm text-muted-foreground">{config.emptyDescription}</p>
-                      <p className="mt-3 text-xs text-muted-foreground">Aucune donnée fictive n'est affichée.</p>
+                      <p className="mt-3 text-xs text-muted-foreground">Aucune donnée fictive n&apos;est affichée.</p>
                     </div>
                   </td>
                 </tr>
@@ -405,7 +405,7 @@ export function ModuleWorkspace({ module: mod }: { module: ModuleDef }) {
 
       <div className="flex items-start gap-3 rounded-lg border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
         <ArrowUpRight className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <p>Les actions sont volontairement désactivées. Elles seront activées après la mise en place des données, des droits d'accès et des traitements métier.</p>
+        <p>Les actions sont volontairement désactivées. Elles seront activées après la mise en place des données, des droits d&apos;accès et des traitements métier.</p>
       </div>
     </div>
   );
