@@ -10,7 +10,7 @@ Dernière mise à jour : 8 décembre 2026.
 | --- | --- |
 | GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `b74e750` ; PR #5 à #9 et #11 fusionnées. Phase 2A en préparation sur `feat/phase-2-commerce-foundation`. |
 | Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `b74e750` en état READY : https://dailyflow-plum.vercel.app |
-| Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 9 tables multi-tenant, RLS sur les 9, 3 migrations appliquées. |
+| Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 17 tables multi-tenant, RLS sur les 17, 7 migrations appliquées ; 17 permissions et 62 liens de rôles. |
 
 ## Phase 0 — Audit ✅
 
@@ -104,11 +104,16 @@ Dernière mise à jour : 8 décembre 2026.
 
 ### 2A — Fondation de données Commerce et RLS 🔄
 
-- 🔄 Migration SQL préparée : catégories, produits, clients, fournisseurs, ventes, lignes de vente, paiements, soldes et mouvements de stock.
-- 🔄 Autorisations basées sur les 13 permissions existantes (`catalog`, `crm`, `sales`, `inventory`) et accès par établissement.
-- 🔄 Journal de mouvements de stock append-only ; soldes calculés par déclencheur sécurisé.
-- ⚠️ Migration non appliquée à Supabase : revue et autorisation avant toute modification de la base.
-- ⬜ Écrans CRUD et tests d'isolation après validation du schéma.
+- ✅ 8 tables créées : catégories, produits, clients, fournisseurs, ventes, lignes de vente, niveaux de stock et mouvements de stock.
+- ✅ Isolation par entreprise via les clés étrangères composites ; ventes et stocks également limités aux établissements autorisés.
+- ✅ 21 politiques RLS sur les 8 tables ; droits basés sur les permissions du rôle.
+- ✅ 4 permissions ajoutées (catalog.read/manage et crm.read/manage) ; 17 permissions au total et 62 liens de rôles.
+- ✅ Journal des mouvements de stock append-only ; RPC record_inventory_movement qui met à jour le solde et écrit le mouvement dans une seule transaction.
+- ✅ Privilèges minimaux : aucun accès anon ; pas d'écriture directe des soldes ni de suppression des mouvements par authenticated.
+- ✅ 7 index de clés étrangères ajoutés ; Advisors performance : aucun FK non indexé.
+- ⚠️ Advisors sécurité : les deux RPC SECURITY DEFINER sont intentionnels, limités à authenticated et protégés par les contrôles d'autorisation ; la protection contre les mots de passe compromis reste désactivée dans Supabase Auth.
+- ⬜ Écrans CRUD et parcours métier pour produits, catégories, clients, fournisseurs et ventes.
+- ⬜ Tests d'isolation avec plusieurs entreprises et plusieurs établissements ; aucune donnée métier de test n'a été créée dans la base réelle.
 
 ## Phases suivantes ⬜
 
