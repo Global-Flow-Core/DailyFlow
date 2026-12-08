@@ -43,22 +43,9 @@ grant select on table public.sale_payments to authenticated;
 comment on table public.sale_payments is
   'Paiements confirmés associés aux ventes. Les écritures passent exclusivement par les RPC sécurisés.';
 
--- Sales and lines can no longer be changed directly by browser clients.
--- The RPCs below validate permissions and perform each business operation atomically.
-drop policy if exists sales_insert on public.sales;
-drop policy if exists sales_update on public.sales;
-drop policy if exists sale_items_insert on public.sale_items;
-drop policy if exists sale_items_update on public.sale_items;
-drop policy if exists sale_items_delete on public.sale_items;
-
-revoke all on table public.sales from anon, authenticated;
-revoke all on table public.sale_items from anon, authenticated;
-grant select on table public.sales to authenticated;
-grant select on table public.sale_items to authenticated;
-
--- Harden the remaining draft-line policies if they are recreated in a later migration:
--- all references to the outer row must be explicitly qualified.
--- Direct line writes are currently revoked; this comment documents the intended scope.
+-- Existing direct draft-write policies remain during the backwards-compatible rollout.
+-- They are revoked in 20261208060100_revoke_direct_sale_writes_after_rpc_rollout.sql,
+-- after the application has switched to the RPCs in this migration.
 
 create or replace function public.create_sale_draft(
   p_organization_id uuid,
