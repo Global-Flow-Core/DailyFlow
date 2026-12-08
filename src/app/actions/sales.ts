@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { currencyExponent, type CurrencyCode } from "@/lib/money";
 import { getUserPermissionCodes } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -64,120 +65,185 @@ export async function createSale(formData: FormData) {
     redirect("/sales?error=invalid-items");
   }
 
-  const productIds = [...new Set(items.map((item) => item.productId))];
-  const { data: products, error: productsError } = await context.supabase
-    .from("products")
-    .select("id, name, sku, price_minor")
-    .eq("organization_id", context.activeOrganization.id)
-    .eq("is_active", true)
-    .in("id", productIds);
-
-  if (productsError || !products || products.length !== productIds.length) {
-    redirect("/sales?error=products");
-  }
-
-  const productById = new Map(products.map((product) => [product.id, product]));
-  const saleLines = items.map((item) => {
-    const product = productById.get(item.productId);
-    if (!product) {
-      redirect("/sales?error=products");
-    }
-    const unitPriceMinor = Number(product.price_minor);
-    const lineTotalMinor = Math.round(unitPriceMinor * item.quantity);
-    if (
-      !Number.isSafeInteger(unitPriceMinor) ||
-      unitPriceMinor < 0 ||
-      !Number.isSafeInteger(lineTotalMinor) ||
-      lineTotalMinor < 0
-    ) {
-      redirect("/sales?error=invalid-items");
-    }
-    return {
-      product_id: product.id,
-      product_name_snapshot: product.name,
-      sku_snapshot: product.sku,
-      quantity: item.quantity,
-      unit_price_minor: unitPriceMinor,
-      discount_minor: 0,
-      tax_minor: 0,
-      line_total_minor: lineTotalMinor,
-    };
-  });
-
-  const subtotalMinor = saleLines.reduce((total, line) => total + line.line_total_minor, 0);
-  if (!Number.isSafeInteger(subtotalMinor) || subtotalMinor < 0) {
-    redirect("/sales?error=invalid-items");
-  }
-
   const customerId = readText(formData, "customer_id");
-  if (customerId) {
-    const { data: customer, error: customerError } = await context.supabase
-      .from("customers")
-      .select("id")
-      .eq("organization_id", context.activeOrganization.id)
-      .eq("id", customerId)
-      .eq("is_active", true)
-      .maybeSingle();
-    if (customerError || !customer) {
-      redirect("/sales?error=customer");
-    }
-  }
   const notes = readText(formData, "notes");
   if (notes.length > 500) {
     redirect("/sales?error=invalid-items");
   }
 
-  const currency = context.activeOrganization.base_currency;
-  if (!/^[A-Z]{3}$/.test(currency)) {
-    redirect("/sales?error=currency");
-  }
+  const { error } = await context.supabase.rpc("create_sale_draft", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_customer_id: customerId || null,
+    p_notes: notes || null,
+    p_items: items.map((item) => ({
+      product_id: item.productId,
+      quantity: item.quantity,
+    })),
+  });
 
-  const { data: sale, error: saleError } = await context.supabase
-    .from("sales")
-    .insert({
-      organization_id: context.activeOrganization.id,
-      location_id: context.activeLocation.id,
-      customer_id: customerId || null,
-      status: "draft",
-      currency,
-      subtotal_minor: subtotalMinor,
-      discount_minor: 0,
-      tax_minor: 0,
-      total_minor: subtotalMinor,
-      paid_minor: 0,
-      notes: notes || null,
-      sold_at: new Date().toISOString(),
-      created_by: context.user.id,
-    })
-    .select("id")
-    .single();
-
-  if (saleError || !sale) {
-    if (saleError?.code === "42501") {
+  if (error) {
+    if (error.code === "42501") {
       redirect("/sales?error=forbidden");
     }
+    if (error.message.includes("customer_not_available")) {
+      redirect("/sales?error=customer");
+    }
+    if (error.message.includes("product_not_available")) {
+      redirect("/sales?error=products");
+    }
+    if (
+      error.message.includes("invalid_") ||
+      error.message.includes("empty_sale")
+    ) {
+      redirect("/sales?error=invalid-items");
+    }
+    if (error.message.includes("location_not_available")) {
+      redirect("/sales?error=no-location");
+    }
     redirect("/sales?error=save");
-  }
-
-  const saleItems = saleLines.map((line) => ({
-    organization_id: context.activeOrganization.id,
-    location_id: context.activeLocation.id,
-    sale_id: sale.id,
-    ...line,
-  }));
-
-  const { error: itemsError } = await context.supabase.from("sale_items").insert(saleItems);
-  if (itemsError) {
-    await context.supabase
-      .from("sales")
-      .update({ status: "voided" })
-      .eq("id", sale.id)
-      .eq("organization_id", context.activeOrganization.id)
-      .eq("location_id", context.activeLocation.id);
-    redirect("/sales?error=items");
   }
 
   revalidatePath("/sales");
   revalidatePath("/dashboard");
   redirect("/sales?success=draft-created");
+}
+
+
+export async function completeSale(formData: FormData) {
+  const saleId = readText(formData, "sale_id");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saleId)) {
+    redirect("/sales?error=invalid-items");
+  }
+
+  const context = await getActiveBusinessContext();
+  if (!context.activeLocation) {
+    redirect("/sales?error=no-location");
+  }
+
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  if (!permissions.has("sales.manage")) {
+    redirect("/sales?error=forbidden");
+  }
+
+  const { data: sale, error: saleError } = await context.supabase
+    .from("sales")
+    .select("id")
+    .eq("id", saleId)
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("location_id", context.activeLocation.id)
+    .eq("status", "draft")
+    .maybeSingle();
+
+  if (saleError || !sale) {
+    redirect("/sales?error=invalid-items");
+  }
+
+  const { error } = await context.supabase.rpc("complete_sale", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_sale_id: sale.id,
+    p_payment_amount_minor: 0,
+    p_payment_method: null,
+    p_payment_reference: null,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/sales?error=forbidden");
+    if (error.message.includes("insufficient_stock")) redirect("/sales?error=stock");
+    if (error.message.includes("product_not_available")) redirect("/sales?error=products");
+    if (error.message.includes("sale_not_draft")) redirect("/sales?error=already-completed");
+    redirect("/sales?error=complete");
+  }
+
+  revalidatePath("/sales");
+  revalidatePath("/stock");
+  revalidatePath("/products");
+  revalidatePath("/dashboard");
+  redirect("/sales?success=sale-completed");
+}
+
+
+export async function recordSalePayment(formData: FormData) {
+  const saleId = readText(formData, "sale_id");
+  const rawAmount = readText(formData, "payment_amount");
+  const paymentMethod = readText(formData, "payment_method");
+  const reference = readText(formData, "payment_reference");
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saleId)) {
+    redirect("/sales?error=invalid-items");
+  }
+
+  const amount = Number(rawAmount);
+  if (!Number.isFinite(amount) || amount <= 0 || reference.length > 160) {
+    redirect("/sales?error=invalid-payment");
+  }
+
+  if (!["cash", "mobile_money", "bank_transfer", "card", "other"].includes(paymentMethod)) {
+    redirect("/sales?error=invalid-payment");
+  }
+
+  const context = await getActiveBusinessContext();
+  if (!context.activeLocation) {
+    redirect("/sales?error=no-location");
+  }
+
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  if (!permissions.has("sales.manage")) {
+    redirect("/sales?error=forbidden");
+  }
+
+  const { data: sale, error: saleError } = await context.supabase
+    .from("sales")
+    .select("id, status, total_minor, paid_minor, currency")
+    .eq("id", saleId)
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("location_id", context.activeLocation.id)
+    .eq("status", "completed")
+    .maybeSingle();
+
+  if (saleError || !sale) {
+    redirect("/sales?error=invalid-items");
+  }
+
+  const exponent = currencyExponent(sale.currency as CurrencyCode);
+  const scaledAmount = amount * 10 ** exponent;
+  const amountMinor = Math.round(scaledAmount);
+  const balanceMinor = Number(sale.total_minor) - Number(sale.paid_minor);
+
+  if (
+    !Number.isSafeInteger(amountMinor) ||
+    amountMinor <= 0 ||
+    Math.abs(scaledAmount - amountMinor) > 0.000001 ||
+    amountMinor > balanceMinor
+  ) {
+    redirect("/sales?error=invalid-payment");
+  }
+
+  const { error } = await context.supabase.rpc("record_sale_payment", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_sale_id: sale.id,
+    p_amount_minor: amountMinor,
+    p_payment_method: paymentMethod,
+    p_payment_reference: reference || null,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/sales?error=forbidden");
+    if (error.message.includes("payment_exceeds_balance")) redirect("/sales?error=invalid-payment");
+    redirect("/sales?error=payment");
+  }
+
+  revalidatePath("/sales");
+  revalidatePath("/dashboard");
+  redirect("/sales?success=payment-recorded");
 }
