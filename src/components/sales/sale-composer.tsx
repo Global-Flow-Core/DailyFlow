@@ -72,7 +72,7 @@ export function SaleComposer({ products, customers, currency }: SaleComposerProp
       <Card>
         <CardContent className="p-5">
           <p className="text-sm font-medium">Aucun produit actif dans le catalogue</p>
-          <p className="mt-1 text-sm text-muted-foreground">Ajoutez d'abord des produits pour pouvoir créer une vente.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Ajoutez d&apos;abord des produits pour pouvoir créer une vente.</p>
           <Link href="/products" className="mt-3 inline-flex text-sm font-medium text-primary hover:underline">
             Ouvrir les produits
           </Link>
