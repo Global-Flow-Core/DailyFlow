@@ -1,5 +1,5 @@
 -- Verification read-only for Phase 2F.
--- Run in Supabase SQL Editor only after applying both 20261208060000_atomic_sale_completion_and_payments.sql and 20261208060100_revoke_direct_sale_writes_after_rpc_rollout.sql.
+-- Run in Supabase SQL Editor after applying 20261208110934_atomic_sale_completion_and_payments.sql, 20261208111500_harden_sale_completion.sql, and 20261208060100_revoke_direct_sale_writes_after_rpc_rollout.sql.
 -- No business rows are inserted or modified by this script.
 
 do $$
@@ -14,6 +14,19 @@ begin
 
   if coalesce(v_rls_enabled, false) is not true then
     raise exception 'sale_payments_rls_not_enabled';
+  end if;
+
+  if not exists (
+    select 1
+      from pg_trigger t
+      join pg_class c on c.oid = t.tgrelid
+      join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public'
+       and c.relname = 'sales'
+       and t.tgname = 'sales_validate_completion'
+       and not t.tgisinternal
+  ) then
+    raise exception 'sale_completion_validation_trigger_missing';
   end if;
 
   if has_function_privilege('anon', 'public.create_sale_draft(uuid,uuid,uuid,text,jsonb)', 'EXECUTE')
