@@ -116,7 +116,7 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ CRM Clients et Fournisseurs : listes réelles et création selon `crm.manage` ; données partagées entre établissements (PR #16).
 - ✅ Stock par établissement : consultation des quantités réelles et enregistrement des mouvements via le RPC sécurisé existant (PR #19).
 - ✅ Ventes : création de brouillons multi-produits et historique par établissement ; les brouillons ne déclenchent ni sortie de stock ni encaissement (PR #20).
-- 🔄 Phase 2F proposée : création atomique des brouillons, validation avec sortie de stock atomique et journal des paiements (`sale_payments`). Migration en PR, **non appliquée à Supabase** ; approbation requise avant application.
+- 🔄 Phase 2F proposée : création atomique des brouillons, validation avec sortie de stock atomique et journal des paiements (`sale_payments`). Deux migrations en PR, **aucune appliquée à Supabase**. Déploiement en deux étapes : RPC compatibles d'abord, puis révocation des écritures directes après mise en production du code.
 - ⬜ Interface de validation/encaissement et tests réels après application approuvée.
 - ⬜ Tests d'isolation avec plusieurs entreprises et plusieurs établissements ; aucune donnée métier de test n'a été créée dans la base réelle.
 
