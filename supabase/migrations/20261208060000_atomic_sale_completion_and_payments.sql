@@ -90,10 +90,11 @@ begin
     raise exception 'invalid_notes' using errcode = '22023';
   end if;
 
-  if p_items is null
-     or jsonb_typeof(p_items) <> 'array'
-     or jsonb_array_length(p_items) < 1
-     or jsonb_array_length(p_items) > 30 then
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'invalid_sale_items' using errcode = '22023';
+  end if;
+
+  if jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then
     raise exception 'invalid_sale_items' using errcode = '22023';
   end if;
 
@@ -311,6 +312,14 @@ begin
   if v_sale.status <> 'draft' then
     raise exception 'sale_not_draft' using errcode = '22023';
   end if;
+
+  -- Lock the draft lines so they cannot change while stock and totals are finalized.
+  perform 1
+    from public.sale_items si
+   where si.sale_id = p_sale_id
+     and si.organization_id = p_organization_id
+     and si.location_id = p_location_id
+   for update;
 
   select coalesce(sum(si.line_total_minor), 0)::bigint
     into v_total_minor
