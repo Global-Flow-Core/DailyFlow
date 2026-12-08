@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -5,6 +6,9 @@ import { getUserLocations, getUserOrganizations } from "@/lib/organizations";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 export async function getActiveBusinessContext() {
+  // La session Supabase dépend de la requête réelle et ne doit jamais être pré-rendue.
+  await connection();
+
   if (!isSupabaseConfigured()) {
     redirect("/login?setup=required");
   }
