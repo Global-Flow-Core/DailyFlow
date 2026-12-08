@@ -9,7 +9,7 @@ Dernière mise à jour : 8 décembre 2026.
 | Élément | État |
 | --- | --- |
 | GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, Phase 1B fusionnée par PR #5, commit `b64723a`. CI post-fusion réussie. |
-| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `b64723a` en état READY : https://dailyflow-plum.vercel.app |
+| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `f009072` en état READY : https://dailyflow-plum.vercel.app |
 | Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 9 tables multi-tenant, RLS sur les 9, 2 migrations appliquées. |
 
 ## Phase 0 — Audit ✅
@@ -72,8 +72,11 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ Toutes les pages de l'espace applicatif sont protégées côté serveur avec `auth.getUser()` ; bouton de déconnexion ajouté.
 - ✅ Écrans de connexion, inscription, mot de passe oublié et réinitialisation ; route de retour e-mail `/auth/callback`.
 - ✅ Vérifications locales : ESLint, TypeScript, build de production et 30 tests Vitest réussis.
-- ⬜ Revue CI/Vercel et tests de bout en bout sur une vraie session avant clôture.
-- ⚠️ Configurer les URL de redirection Auth et un service d'envoi d'e-mails fiable avant d'activer les inscriptions réelles.
+- ✅ PR #7 fusionnée dans `main` (commit `f009072`) ; CI réussie (ESLint, TypeScript, Vitest, build).
+- ✅ Preview Vercel et déploiement de production du commit `f009072` en état READY.
+- ⬜ Configurer les URL de redirection Auth, les modèles e-mail et un service d'envoi fiable dans Supabase.
+- ⬜ Tester inscription, confirmation e-mail, connexion, déconnexion et récupération sur un compte de test.
+- ⚠️ Le parcours réel par e-mail n'a pas encore été testé ; aucun compte utilisateur de test n'a été créé.
 - ⚠️ Les anciennes variables Supabase mal nommées avec le préfixe `NEXT_PUBLIC_` doivent être auditées puis nettoyées prudemment ; ne pas exposer de clé secrète ou de mot de passe de base de données au navigateur.
 
 ### 1D — Création d'entreprise et sélecteur d'organisation ⬜
