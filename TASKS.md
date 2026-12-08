@@ -117,7 +117,7 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ Stock par établissement : consultation des quantités réelles et enregistrement des mouvements via le RPC sécurisé existant (PR #19).
 - ✅ Ventes : création de brouillons multi-produits et historique par établissement ; les brouillons ne déclenchent ni sortie de stock ni encaissement (PR #20).
 - 🔄 Phase 2F proposée : création atomique des brouillons, validation avec sortie de stock atomique et journal des paiements (`sale_payments`). Les RPC de création/finalisation et le journal des paiements sont appliqués à Supabase (migrations 20261208110934 et 20261208111500). La prévisualisation de l’interface est en cours. La révocation des écritures directes reste différée jusqu’à la mise en production du code RPC.
-- ⬜ Interface de finalisation ajoutée ; encaissement et tests de bout en bout restent à terminer.
+- ⬜ Interface de finalisation et d'enregistrement des paiements partiels ajoutée ; tests de bout en bout et révocation finale des écritures directes restent à terminer.
 - ⬜ Tests d'isolation avec plusieurs entreprises et plusieurs établissements ; aucune donnée métier de test n'a été créée dans la base réelle.
 
 ## Phases suivantes ⬜
