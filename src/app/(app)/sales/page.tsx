@@ -4,6 +4,7 @@ import { ArrowUpRight, ReceiptText } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { SaleComposer } from "@/components/sales/sale-composer";
+import { completeSale } from "@/app/actions/sales";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getUserPermissionCodes } from "@/lib/permissions";
@@ -66,6 +67,9 @@ export default async function SalesPage({ searchParams }: PageProps) {
     items: "Les lignes de vente n'ont pas pu être enregistrées ; le brouillon a été annulé.",
     currency: "La devise de l'entreprise n'est pas valide.",
     save: "La vente n'a pas pu être créée. Réessayez.",
+    stock: "Stock insuffisant : le brouillon est conservé. Ajoutez du stock puis finalisez la vente.",
+    price: "Le prix du produit a changé ou une remise non prise en charge a été appliquée. Recréez le brouillon.",
+    complete: "La vente reste en brouillon. Vérifiez le stock et réessayez de la finaliser.",
   };
 
   if (!context.activeLocation) {
@@ -158,9 +162,9 @@ export default async function SalesPage({ searchParams }: PageProps) {
         }
       />
 
-      {params.success === "draft-created" ? (
+      {params.success === "sale-completed" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
-          Le brouillon de vente a été créé. Il n&apos;est pas encore validé ni encaissé.
+          La vente est validée et le stock a été mis à jour. L&apos;encaissement reste à enregistrer.
         </p>
       ) : null}
       {params.error ? (
@@ -203,6 +207,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
                     <th scope="col" className="px-4 py-3 text-right font-medium">Total</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Payé</th>
                     <th scope="col" className="px-4 py-3 font-medium">Statut</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -226,6 +231,18 @@ export default async function SalesPage({ searchParams }: PageProps) {
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant={saleStatusVariant(sale.status)}>{saleStatusLabel(sale.status)}</Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        {sale.status === "draft" && canManage ? (
+                          <form action={completeSale}>
+                            <input type="hidden" name="sale_id" value={sale.id} />
+                            <button type="submit" className="text-xs font-medium text-primary hover:underline">
+                              Finaliser
+                            </button>
+                          </form>
+                        ) : sale.status === "completed" && Number(sale.paid_minor) < Number(sale.total_minor) ? (
+                          <span className="text-xs text-muted-foreground">À encaisser</span>
+                        ) : "—"}
                       </td>
                     </tr>
                   ))}
