@@ -121,7 +121,7 @@ Dernière mise à jour : 8 décembre 2026.
 - 🔄 Création et activation/désactivation contrôlées par les permissions catalog.manage et les politiques RLS.
 - 🔄 Prix et coûts convertis en unités mineures selon la devise de l'entreprise (XOF/XAF sans décimales, autres devises avec deux).
 - 🔄 Affichage du stock réel pour l'établissement actif ; aucune quantité fictive.
-- ⬜ Tests CI et déploiement Preview.
+- 🔄 Corrections ESLint appliquées ; nouvelle validation CI et Preview en cours.
 - ⬜ Formulaires de modification, recherche et pagination.
 - ⬜ Écrans Clients et Fournisseurs, puis mouvements de stock et ventes.
 
