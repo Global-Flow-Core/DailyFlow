@@ -258,7 +258,7 @@ export default async function DashboardPage() {
       </div>
 
       <p className="rounded-lg border border-dashed bg-muted/20 p-4 text-xs leading-5 text-muted-foreground">
-        DailyFlow affiche ici les informations réellement enregistrées. Les chiffres de ventes, de trésorerie et de stock ne seront montrés qu&apos;après l&apos;activation des modules correspondants ; aucune estimation n'est inventée.
+        DailyFlow affiche ici les informations réellement enregistrées. Les chiffres de ventes, de trésorerie et de stock ne seront montrés qu&apos;après l&apos;activation des modules correspondants ; aucune estimation n&apos;est inventée.
       </p>
     </div>
   );
