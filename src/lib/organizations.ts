@@ -4,6 +4,9 @@ export type OrganizationSummary = {
   id: string;
   name: string;
   slug: string;
+  country_code: string;
+  base_currency: string;
+  timezone: string;
 };
 
 export type LocationSummary = {
@@ -47,7 +50,7 @@ export async function getUserOrganizations(
 
   const { data, error } = await supabase
     .from("organizations")
-    .select("id, name, slug")
+    .select("id, name, slug, country_code, base_currency, timezone")
     .in("id", organizationIds)
     .eq("status", "active")
     .order("name");
