@@ -130,7 +130,6 @@ export function SaleComposer({ products, customers, currency }: SaleComposerProp
                   <label className="grid gap-1.5 text-sm font-medium">
                     Quantité
                     <input
-                      name="quantity_preview"
                       type="number"
                       min="0.001"
                       step="0.001"
