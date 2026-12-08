@@ -9,7 +9,7 @@ Dernière mise à jour : 8 décembre 2026.
 | Élément | État |
 | --- | --- |
 | GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `b74e750` ; PR #5 à #9 et #11 fusionnées. Phase 2A en cours sur `feat/phase-2-commerce-foundation`. |
-| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `b74e750` en état READY : https://dailyflow-plum.vercel.app |
+| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `d8e4f50` en état READY : https://dailyflow-plum.vercel.app |
 | Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 17 tables multi-tenant, RLS sur les 17, 8 migrations appliquées ; 17 permissions et 62 liens de rôles. |
 
 ## Phase 0 — Audit ✅
