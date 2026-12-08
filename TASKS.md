@@ -8,8 +8,8 @@ Dernière mise à jour : 8 décembre 2026.
 
 | Élément | État |
 | --- | --- |
-| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `bafc890` ; PR #5 à #8 fusionnées. Phase 1E en cours sur `feat/phase-1e-dashboard`. |
-| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `bafc890` en état READY : https://dailyflow-plum.vercel.app |
+| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `99b64f7` ; PR #5 à #9 et #11 fusionnées. Phase 1E est intégrée ; les indicateurs métier restent à connecter. |
+| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `99b64f7` en état READY : https://dailyflow-plum.vercel.app |
 | Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 9 tables multi-tenant, RLS sur les 9, 3 migrations appliquées. |
 
 ## Phase 0 — Audit ✅
@@ -92,8 +92,9 @@ Dernière mise à jour : 8 décembre 2026.
 
 ### 1E — Dashboard alimenté par les données réelles 🔄
 
-- 🔄 Afficher les informations réelles de l'entreprise active : nom, pays, devise et fuseau horaire.
-- 🔄 Afficher les établissements accessibles selon les droits du membre et signaler celui qui est sélectionné.
+- ✅ Afficher les informations réelles de l'entreprise active : nom, pays, devise et fuseau horaire.
+- ✅ Afficher les établissements accessibles selon les droits du membre et signaler celui qui est sélectionné.
+- ✅ PR #11 fusionnée (commit `99b64f7`) ; CI réussie (ESLint, TypeScript, Vitest et build) ; déploiement de production READY.
 - ⬜ Connecter les indicateurs aux modules Ventes, Dépenses, Trésorerie et Stock lorsqu'ils existeront ; ne pas afficher de valeurs fictives.
 - ⬜ Ajouter les filtres de période et d'établissement après la mise en place des premières données métier.
 
