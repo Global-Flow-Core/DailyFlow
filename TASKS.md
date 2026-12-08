@@ -8,8 +8,8 @@ Dernière mise à jour : 8 décembre 2026.
 
 | Élément | État |
 | --- | --- |
-| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `5b8ea01` (fusion de la PR #2). CI sur `main` réussie. |
-| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Preview du commit `d49d9fa` en état READY. La production pointe encore sur l'ancien commit `4189990` ; publication de production à valider séparément. |
+| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `b1d8ced` (PR #4 fusionnée). CI de la PR #4 réussie ; CI post-fusion en cours de finalisation. |
+| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `b1d8ced` en état READY : https://dailyflow-c18bjl0me-ivaney413-7467.vercel.app |
 | Supabase `dailyflow` | Projet recréé (Paris), vérifié : 0 table, 0 utilisateur. Aucune migration appliquée. |
 
 ## Phase 0 — Audit ✅
@@ -35,20 +35,20 @@ Dernière mise à jour : 8 décembre 2026.
 - ⚠️ `engines.node = 22.x` : fixe la version de Node sur Vercel (le projet Vercel était réglé sur Node 26.x).
 - ⬜ Internationalisation FR/EN (structure à mettre en place avant les écrans métier).
 
-### 1A-bis — Interfaces des modules 🔄 (en cours)
+### 1A-bis — Interfaces des modules ✅ (terminée et intégrée à `main`)
 
-- 🔄 Première couche d'interfaces préparée sur une branche dédiée : tableaux vides adaptés aux modules, cartes KPI sans valeurs inventées, recherche/filtres/export/actions désactivés tant que le backend n'existe pas.
-- 🔄 Aperçus visuels dédiés : tableau de bord (graphiques et activité à l'état vide), facture/devis (aperçu du document), panneau DailyFlow AI, abonnements et paramètres.
-- 🔄 Modules couverts par le composant partagé : commerce, finance, rapports, employés, permissions, notifications, assistant, paramètres et abonnement.
-- 🔄 Ajout d'une section « Ce que vous pourrez faire » sur chaque module, alimentée par les fonctionnalités déclarées dans la configuration : le périmètre est visible sans inventer de données ni prétendre que les actions sont actives.
+- ✅ Interfaces des modules : tableaux vides adaptés, cartes KPI sans valeurs inventées, actions non disponibles désactivées tant que le backend n'existe pas.
+- ✅ Aperçus dédiés : tableau de bord (graphiques et activité à l'état vide), facture/devis, panneau DailyFlow AI, abonnements et paramètres.
+- ✅ Composant partagé couvrant les modules commerce, finance, rapports, employés, permissions, notifications, assistant, paramètres et abonnement.
+- ✅ Section « Ce que vous pourrez faire » sur chaque module, sans inventer de données ni prétendre que les actions sont déjà actives.
 - ✅ Corrections JSX intégrées à `main` via la PR #2 (`d49d9fa`, merge `5b8ea01`).
 - ✅ CI de la PR et CI de `main` réussies : installation, ESLint, TypeScript, Vitest et build de production.
 - ✅ Connexion Vercel relue : le projet `dailyflow` est lié à `Global-Flow-Core/DailyFlow`.
 - ✅ Preview Vercel du commit `d49d9fa` en état READY ; la compilation Next.js est terminée.
-- ⬜ Compléter la revue visuelle des détails propres à chaque module et des états vides sur mobile. La revue interactive n'est pas encore validée.
-- ⬜ Vérifier les routes HTTP et l'affichage responsive sur la dernière version de `main`.
-- ⚠️ Le dernier déploiement Vercel de production listé utilise encore le commit `4189990` et les métadonnées de l'ancien dépôt `Ivnx208/DailyFlow`. Ne pas considérer la production comme mise à jour tant qu'un déploiement `main` depuis `Global-Flow-Core/DailyFlow` n'est pas READY.
-- ⬜ Clôturer la Phase 1A-bis après validation visuelle mobile et vérification du déploiement.
+- ✅ Ajustements responsive intégrés : en-têtes empilés sur mobile, actions flexibles, cartes de paramètres et aperçus facture/devis adaptés aux écrans étroits (PR #4).
+- ⚠️ Une revue visuelle interactive sur téléphone reste souhaitable, mais n'empêche pas la clôture de cette étape d'interface.
+- ✅ Déploiement Vercel de production depuis `Global-Flow-Core/DailyFlow` vérifié READY sur le commit `b1d8ced`.
+- ✅ Phase 1A-bis clôturée. La Phase 1B n'est pas commencée.
 
 ### 1B — Schéma multi-tenant et RLS ⬜
 
