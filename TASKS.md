@@ -10,7 +10,7 @@ Dernière mise à jour : 8 décembre 2026.
 | --- | --- |
 | GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `f7baddb` ; PR #13 Commerce, #14 Catalogue, #16 CRM, #19 Stock et #20 Brouillons de vente fusionnées. Phase 2F en revue. |
 | Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `f7baddb` en cours de vérification : https://dailyflow-plum.vercel.app |
-| Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 17 tables multi-tenant, RLS sur les 17, 8 migrations appliquées ; 17 permissions et 62 liens de rôles. |
+| Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 18 tables multi-tenant, RLS sur les 18, 12 migrations appliquées ; 17 permissions et 62 liens de rôles. |
 
 ## Phase 0 — Audit ✅
 
@@ -116,8 +116,8 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ CRM Clients et Fournisseurs : listes réelles et création selon `crm.manage` ; données partagées entre établissements (PR #16).
 - ✅ Stock par établissement : consultation des quantités réelles et enregistrement des mouvements via le RPC sécurisé existant (PR #19).
 - ✅ Ventes : création de brouillons multi-produits et historique par établissement ; les brouillons ne déclenchent ni sortie de stock ni encaissement (PR #20).
-- 🔄 Phase 2F proposée : création atomique des brouillons, validation avec sortie de stock atomique et journal des paiements (`sale_payments`). Deux migrations en PR, **aucune appliquée à Supabase**. Déploiement en deux étapes : RPC compatibles d'abord, puis révocation des écritures directes après mise en production du code.
-- ⬜ Interface de validation/encaissement et tests réels après application approuvée.
+- 🔄 Phase 2F proposée : création atomique des brouillons, validation avec sortie de stock atomique et journal des paiements (`sale_payments`). Les RPC de création/finalisation et le journal des paiements sont appliqués à Supabase (migrations 20261208110934 et 20261208111500). La prévisualisation de l’interface est en cours. La révocation des écritures directes reste différée jusqu’à la mise en production du code RPC.
+- ⬜ Interface de finalisation ajoutée ; encaissement et tests de bout en bout restent à terminer.
 - ⬜ Tests d'isolation avec plusieurs entreprises et plusieurs établissements ; aucune donnée métier de test n'a été créée dans la base réelle.
 
 ## Phases suivantes ⬜
