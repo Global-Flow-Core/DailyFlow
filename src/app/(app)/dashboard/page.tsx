@@ -1,96 +1,217 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   Activity,
   ArrowUpRight,
-  BarChart3,
-  Boxes,
-  CalendarDays,
+  Building2,
   CircleDollarSign,
   Clock3,
-  Landmark,
-  TrendingDown,
-  TrendingUp,
+  MapPin,
+  Users,
+  Mail,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
-import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { getUserOrganizationRole } from "@/lib/organizations";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
-const NO_DATA = "—";
-const NO_DATA_HINT = "Aucune donnée pour le moment";
-
-function EmptyChart({ title, description }: { title: string; description: string }) {
+function MetricCard({
+  label,
+  value,
+  hint,
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  icon: LucideIcon;
+}) {
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-3">
-          <div className="space-y-1">
-            <CardTitle className="text-base">{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
-          </div>
-          <Badge variant="outline">En attente des données</Badge>
+      <CardContent className="flex items-start justify-between gap-4 p-5">
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm text-muted-foreground">{label}</p>
+          <p className="text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
+          <p className="text-xs text-muted-foreground">{hint}</p>
         </div>
-      </CardHeader>
-      <CardContent>
-        <div className="flex h-52 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center">
-          <span className="mb-3 flex size-10 items-center justify-center rounded-lg bg-secondary text-primary">
-            <BarChart3 className="size-5" aria-hidden="true" />
-          </span>
-          <p className="text-sm font-medium">Votre graphique apparaîtra ici</p>
-          <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-            Il sera construit à partir des opérations réelles de votre entreprise, sans estimation inventée.
-          </p>
-        </div>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
       </CardContent>
     </Card>
   );
 }
 
-export default function DashboardPage() {
+function EmptyState({
+  icon: Icon,
+  title,
+  description,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 py-6 text-center">
+      <Icon className="mb-2 size-5 text-muted-foreground" aria-hidden="true" />
+      <p className="text-sm font-medium">{title}</p>
+      <p className="mt-1 max-w-md text-xs leading-5 text-muted-foreground">{description}</p>
+    </div>
+  );
+}
+
+export default async function DashboardPage() {
+  const context = await getActiveBusinessContext();
+  const role = await getUserOrganizationRole(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  const canManage = role === "owner" || role === "admin";
+
+  const [organizationResult, membersResult, invitationsResult] = await Promise.all([
+    context.supabase
+      .from("organizations")
+      .select("name, legal_name, country_code, base_currency, timezone")
+      .eq("id", context.activeOrganization.id)
+      .maybeSingle(),
+    context.supabase
+      .from("organization_members")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", context.activeOrganization.id)
+      .eq("status", "active"),
+    canManage
+      ? context.supabase
+          .from("invitations")
+          .select("id", { count: "exact", head: true })
+          .eq("organization_id", context.activeOrganization.id)
+          .eq("status", "pending")
+      : Promise.resolve({ count: null, error: null }),
+  ]);
+
+  const organization = organizationResult.data;
+  const memberCount =
+    membersResult.error || membersResult.count === null
+      ? "—"
+      : new Intl.NumberFormat("fr-FR").format(membersResult.count);
+  const invitationCount =
+    !canManage || invitationsResult.error || invitationsResult.count === null
+      ? "—"
+      : new Intl.NumberFormat("fr-FR").format(invitationsResult.count);
+  const currency = organization?.base_currency ?? "—";
+  const country = organization?.country_code ?? "—";
+  const timezone = organization?.timezone ?? "—";
+  const organizationName = organization?.name ?? context.activeOrganization.name;
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Tableau de bord"
-        description="Une vue claire de votre entreprise, réunie au même endroit."
-        badge={<Badge variant="info">Espace de pilotage</Badge>}
+        description={"Bienvenue dans " + organizationName + "."}
+        badge={<Badge variant="info">Données de configuration réelles</Badge>}
         actions={
-          <div className="hidden items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground sm:flex">
-            <CalendarDays className="size-4" aria-hidden="true" />
-            Période : à définir
-          </div>
+          <Link
+            href="/locations"
+            className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+          >
+            <Building2 className="size-4" aria-hidden="true" />
+            Gérer les établissements
+          </Link>
         }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Chiffre d'affaires" value={NO_DATA} hint={NO_DATA_HINT} icon={TrendingUp} />
-        <StatCard title="Dépenses" value={NO_DATA} hint={NO_DATA_HINT} icon={TrendingDown} />
-        <StatCard title="Trésorerie" value={NO_DATA} hint={NO_DATA_HINT} icon={Landmark} />
-        <StatCard title="Alertes de stock" value={NO_DATA} hint={NO_DATA_HINT} icon={Boxes} />
+        <MetricCard
+          label="Établissements accessibles"
+          value={new Intl.NumberFormat("fr-FR").format(context.locations.length)}
+          hint="Selon vos autorisations"
+          icon={MapPin}
+        />
+        <MetricCard
+          label="Membres actifs"
+          value={memberCount}
+          hint="Dans cette entreprise"
+          icon={Users}
+        />
+        <MetricCard
+          label="Invitations en attente"
+          value={invitationCount}
+          hint={canManage ? "Invitations non acceptées" : "Visible par les propriétaires et administrateurs"}
+          icon={Mail}
+        />
+        <MetricCard
+          label="Devise principale"
+          value={currency}
+          hint="Devise de référence de l'entreprise"
+          icon={CircleDollarSign}
+        />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
-        <EmptyChart
-          title="Évolution de l'activité"
-          description="Suivi de vos revenus et dépenses sur la période sélectionnée."
-        />
+      <div className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Répartition financière</CardTitle>
-            <CardDescription>Une lecture synthétique de vos flux financiers.</CardDescription>
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-1">
+                <CardTitle className="text-base">Votre entreprise</CardTitle>
+                <CardDescription>Informations enregistrées dans DailyFlow.</CardDescription>
+              </div>
+              <Badge variant="success">Configurée</Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">Nom de l'entreprise</p>
+              <p className="text-sm font-medium">{organizationName}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">Raison sociale</p>
+              <p className="text-sm font-medium">{organization?.legal_name || "Non renseignée"}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">Pays</p>
+              <p className="text-sm font-medium">{country}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">Fuseau horaire</p>
+              <p className="text-sm font-medium">{timezone}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Établissement actif</CardTitle>
+            <CardDescription>Le site sélectionné pour votre espace de travail.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex min-h-52 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center">
-              <span className="mb-3 flex size-10 items-center justify-center rounded-lg bg-secondary text-primary">
-                <CircleDollarSign className="size-5" aria-hidden="true" />
-              </span>
-              <p className="text-sm font-medium">Aucune répartition disponible</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Les données seront affichées après la configuration de votre entreprise.
-              </p>
-            </div>
+            {context.activeLocation ? (
+              <div className="flex items-start gap-3 rounded-lg border p-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                  <MapPin className="size-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{context.activeLocation.name}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Code : {context.activeLocation.code}
+                    {context.activeLocation.is_primary ? " · Établissement principal" : ""}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <EmptyState
+                icon={MapPin}
+                title="Aucun établissement accessible"
+                description="Ajoutez un établissement ou demandez au propriétaire de vous attribuer un accès."
+              />
+            )}
+            <Link href="/locations" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
+              Voir les établissements <ArrowUpRight className="size-4" aria-hidden="true" />
+            </Link>
           </CardContent>
         </Card>
       </div>
@@ -98,44 +219,47 @@ export default function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between gap-3">
-              <div className="space-y-1">
-                <CardTitle className="text-base">Activité récente</CardTitle>
-                <CardDescription>Les dernières opérations de votre entreprise.</CardDescription>
-              </div>
+            <div className="flex items-center gap-2">
               <Activity className="size-4 text-muted-foreground" aria-hidden="true" />
+              <CardTitle className="text-base">Activité de l'entreprise</CardTitle>
             </div>
+            <CardDescription>Les opérations seront reliées au tableau de bord avec les modules métier.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center">
-              <Clock3 className="mb-2 size-5 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm font-medium">Aucune activité enregistrée</p>
-              <p className="mt-1 text-xs text-muted-foreground">Les opérations récentes apparaîtront ici.</p>
-            </div>
+            <EmptyState
+              icon={Clock3}
+              title="Les opérations ne sont pas encore connectées"
+              description="Les ventes, dépenses et mouvements de stock apparaîtront ici lorsque les modules Commerce et Finances seront activés."
+            />
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">À surveiller</CardTitle>
-            <CardDescription>Les éléments qui nécessitent votre attention.</CardDescription>
+            <CardTitle className="text-base">Prochaines étapes</CardTitle>
+            <CardDescription>Continuez la configuration de votre espace.</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center">
-              <Boxes className="mb-2 size-5 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm font-medium">Aucune alerte à afficher</p>
-              <p className="mt-1 text-xs text-muted-foreground">Les alertes seront calculées à partir des stocks et échéances réels.</p>
-            </div>
+          <CardContent className="space-y-3">
+            <Link href="/locations" className="flex items-center justify-between gap-3 rounded-lg border p-3 transition-colors hover:bg-accent">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">Ajouter vos autres établissements</span>
+                <span className="block text-xs text-muted-foreground">Agences, magasins, dépôts ou succursales</span>
+              </span>
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+            <Link href="/settings" className="flex items-center justify-between gap-3 rounded-lg border p-3 transition-colors hover:bg-accent">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">Vérifier les paramètres</span>
+                <span className="block text-xs text-muted-foreground">Devise, fuseau horaire et informations générales</span>
+              </span>
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
           </CardContent>
         </Card>
       </div>
 
-      <div className="flex items-start gap-3 rounded-lg border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
-        <ArrowUpRight className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <p>
-          Le tableau de bord est une maquette fonctionnelle d&apos;interface. Les indicateurs, graphiques et alertes seront activés
-          après la création de l&apos;espace entreprise et la connexion des données.
-        </p>
-      </div>
+      <p className="rounded-lg border border-dashed bg-muted/20 p-4 text-xs leading-5 text-muted-foreground">
+        DailyFlow affiche ici les informations réellement enregistrées. Les chiffres de ventes, de trésorerie et de stock ne seront montrés qu'après l'activation des modules correspondants ; aucune estimation n'est inventée.
+      </p>
     </div>
   );
 }
