@@ -63,13 +63,17 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ PR #5 fusionnée dans `main` (commit `b64723a`) ; CI réussie (ESLint, TypeScript, Vitest, build).
 - ✅ Déploiement Vercel de production du commit `b64723a` en état READY.
 
-### 1C — Authentification 🔄 (préparation de configuration)
+### 1C — Authentification 🔄 (implémentation en cours)
 
 - ✅ Variables Vercel `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` configurées pour production, preview et développement.
-- ⬜ Installer `@supabase/supabase-js` et `@supabase/ssr`, puis créer les clients navigateur/serveur et le proxy de rafraîchissement de session.
-- ⬜ Inscription, connexion, déconnexion, confirmation e-mail, mot de passe oublié et réinitialisation.
-- ⬜ Protection des routes (actuellement **toutes les routes sont publiques**), sessions sécurisées et profil.
-- ⚠️ Configurer les URL de redirection Auth, les modèles e-mail et un service d'envoi fiable avant l'activation en production.
+- ✅ Dépendances épinglées : `@supabase/ssr` 0.12.7 et `@supabase/supabase-js` 2.120.0 ; lockfile mis à jour.
+- ✅ Clients Supabase navigateur et serveur créés avec sessions par cookies (PKCE).
+- ✅ Proxy Next.js 16 (`src/proxy.ts`) : renouvellement de session et vérification des claims.
+- ✅ Toutes les pages de l'espace applicatif sont protégées côté serveur avec `auth.getUser()` ; bouton de déconnexion ajouté.
+- ✅ Écrans de connexion, inscription, mot de passe oublié et réinitialisation ; route de retour e-mail `/auth/callback`.
+- ✅ Vérifications locales : ESLint, TypeScript, build de production et 30 tests Vitest réussis.
+- ⬜ Revue CI/Vercel et tests de bout en bout sur une vraie session avant clôture.
+- ⚠️ Configurer les URL de redirection Auth et un service d'envoi d'e-mails fiable avant d'activer les inscriptions réelles.
 - ⚠️ Les anciennes variables Supabase mal nommées avec le préfixe `NEXT_PUBLIC_` doivent être auditées puis nettoyées prudemment ; ne pas exposer de clé secrète ou de mot de passe de base de données au navigateur.
 
 ### 1D — Création d'entreprise et sélecteur d'organisation ⬜
