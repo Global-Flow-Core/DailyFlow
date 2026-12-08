@@ -1,34 +1,33 @@
 import { Suspense, type ReactNode } from "react";
-import { redirect } from "next/navigation";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { Topbar } from "@/components/layout/topbar";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 // Les contrôles de session ne doivent pas être pré-rendus dans le shell public.
 export const instant = false;
 
 async function ProtectedApplication({ children }: { children: ReactNode }) {
-  if (!isSupabaseConfigured()) {
-    redirect("/login?setup=required");
-  }
-
-  const supabase = await createClient();
   const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
-    redirect("/login");
-  }
+    user,
+    organizations,
+    activeOrganization,
+    locations,
+    activeLocation,
+  } = await getActiveBusinessContext();
 
   return (
     <div className="flex min-h-screen">
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar userEmail={user.email ?? undefined} />
+        <Topbar
+          userEmail={user.email ?? undefined}
+          organizations={organizations}
+          activeOrganizationId={activeOrganization.id}
+          locations={locations}
+          activeLocationId={activeLocation?.id}
+        />
         <main className="flex-1 px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-10">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>

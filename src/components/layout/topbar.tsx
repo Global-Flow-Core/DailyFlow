@@ -1,21 +1,56 @@
+import Link from "next/link";
+import { MapPinned } from "lucide-react";
+
 import { Brand } from "@/components/brand";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { LocationSwitcher } from "@/components/organizations/location-switcher";
+import { OrganizationSwitcher } from "@/components/organizations/organization-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Badge } from "@/components/ui/badge";
+import type { LocationSummary, OrganizationSummary } from "@/lib/organizations";
 
-export function Topbar({ userEmail }: { userEmail?: string }) {
+export function Topbar({
+  userEmail,
+  organizations,
+  activeOrganizationId,
+  locations,
+  activeLocationId,
+}: {
+  userEmail?: string;
+  organizations: OrganizationSummary[];
+  activeOrganizationId: string;
+  locations: LocationSummary[];
+  activeLocationId?: string;
+}) {
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b bg-background/80 px-4 backdrop-blur md:px-8">
       <Brand className="md:hidden" />
-      <div className="hidden min-w-0 items-center gap-2 md:flex">
-        <Badge variant="outline">Espace sécurisé</Badge>
+      <div className="hidden min-w-0 items-center gap-3 md:flex">
+        <OrganizationSwitcher
+          organizations={organizations}
+          activeOrganizationId={activeOrganizationId}
+        />
+        <LocationSwitcher locations={locations} activeLocationId={activeLocationId} />
+        <Link
+          href="/locations"
+          className="hidden items-center gap-1 text-xs text-muted-foreground hover:text-foreground xl:inline-flex"
+        >
+          Gérer les sites
+        </Link>
         {userEmail ? (
-          <span className="max-w-[220px] truncate text-xs text-muted-foreground">
+          <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground 2xl:block">
             {userEmail}
           </span>
         ) : null}
       </div>
       <div className="flex items-center gap-1 sm:gap-2">
+        <Link
+          href="/locations"
+          className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
+          aria-label="Gérer les établissements"
+          title="Gérer les établissements"
+        >
+          <MapPinned className="size-4" />
+        </Link>
         <ThemeToggle />
         <SignOutButton />
       </div>
