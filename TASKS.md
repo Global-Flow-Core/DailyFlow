@@ -67,7 +67,7 @@ Dernière mise à jour : 8 décembre 2026.
 
 - ✅ Variables Vercel `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` configurées pour production, preview et développement.
 - ✅ Dépendances épinglées : `@supabase/ssr` 0.12.7 et `@supabase/supabase-js` 2.120.0 ; lockfile mis à jour.
-- ✅ Clients Supabase navigateur et serveur créés avec sessions par cookies (PKCE).
+- ✅ Clients Supabase navigateur et serveur créés avec sessions par cookies (PKCE) ; clé publishable prioritaire et fallback sur l'ancienne clé anon pour les environnements existants/CI.
 - ✅ Proxy Next.js 16 (`src/proxy.ts`) : renouvellement de session et vérification des claims.
 - ✅ Toutes les pages de l'espace applicatif sont protégées côté serveur avec `auth.getUser()` ; bouton de déconnexion ajouté.
 - ✅ Écrans de connexion, inscription, mot de passe oublié et réinitialisation ; route de retour e-mail `/auth/callback`.
