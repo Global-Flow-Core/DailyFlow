@@ -10,7 +10,7 @@ Dernière mise à jour : 8 décembre 2026.
 | --- | --- |
 | GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `b1d8ced` (PR #4 fusionnée). CI de la PR #4 réussie ; CI post-fusion en cours de finalisation. |
 | Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `b1d8ced` en état READY : https://dailyflow-c18bjl0me-ivaney413-7467.vercel.app |
-| Supabase `dailyflow` | Projet recréé (Paris), vérifié : 0 table, 0 utilisateur. Aucune migration appliquée. |
+| Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 9 tables multi-tenant, RLS sur les 9, 2 migrations appliquées. |
 
 ## Phase 0 — Audit ✅
 
@@ -50,11 +50,15 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ Déploiement Vercel de production depuis `Global-Flow-Core/DailyFlow` vérifié READY sur le commit `b1d8ced`.
 - ✅ Phase 1A-bis clôturée. La Phase 1B n'est pas commencée.
 
-### 1B — Schéma multi-tenant et RLS ⬜
+### 1B — Schéma multi-tenant et RLS 🔄
 
-- ⬜ Préparer les migrations SQL (organizations, membres, rôles, permissions, invitations, paramètres).
-- ⬜ **Te les expliquer avant toute application sur Supabase.**
-- ⬜ Politiques RLS sur toutes les tables privées + tests d'isolation entre deux entreprises.
+- ✅ Schéma initial appliqué au projet Supabase `mimwarcjyhqfliuuzawz` : organizations, organization_members, locations, member_locations, roles, permissions, role_permissions, invitations et organization_settings.
+- ✅ 5 rôles prédéfinis, 13 permissions et 46 associations rôle/permission.
+- ✅ RLS activée sur les 9 tables publiques ; 21 politiques installées. Les fonctions d'autorisation sont dans le schéma privé et ne sont pas exécutables par `anon`.
+- ✅ Deux migrations enregistrées dans Supabase et leurs fichiers SQL ajoutés à la branche `feat/phase-1b-multitenant-foundation`.
+- ✅ Index de clés étrangères ajoutés après le contrôle des Advisors ; protection du transfert de propriété renforcée.
+- ⬜ Tests d'isolation complets avec deux utilisateurs et deux entreprises de test.
+- ⬜ Revue finale des règles et fusion de la PR avant de passer à l'authentification.
 
 ### 1C — Authentification ⬜
 
