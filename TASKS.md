@@ -8,9 +8,9 @@ Dernière mise à jour : 8 décembre 2026.
 
 | Élément | État |
 | --- | --- |
-| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `4fa2ea6` ; PR #5, #6 et #7 fusionnées. Phase 1D en cours sur `feat/phase-1d-organization-onboarding`. |
-| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `f009072` en état READY : https://dailyflow-plum.vercel.app |
-| Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 9 tables multi-tenant, RLS sur les 9, 2 migrations appliquées. |
+| GitHub `Global-Flow-Core/DailyFlow` | Branche `main`, commit `da11332` ; PR #5 à #9 fusionnées. Phase 1E en cours sur `feat/phase-1e-real-dashboard`. |
+| Vercel `dailyflow` | Dépôt lié confirmé : `Global-Flow-Core/DailyFlow`. Déploiement de production du commit `da11332` en état READY : https://dailyflow-plum.vercel.app |
+| Supabase `DailyFlow` | Projet Paris `mimwarcjyhqfliuuzawz`, actif. 9 tables multi-tenant, RLS sur les 9, 3 migrations appliquées (dont la fonction d'onboarding). |
 
 ## Phase 0 — Audit ✅
 
@@ -71,7 +71,7 @@ Dernière mise à jour : 8 décembre 2026.
 - ✅ Proxy Next.js 16 (`src/proxy.ts`) : renouvellement de session et vérification des claims.
 - ✅ Toutes les pages de l'espace applicatif sont protégées côté serveur avec `auth.getUser()` ; bouton de déconnexion ajouté.
 - ✅ Écrans de connexion, inscription, mot de passe oublié et réinitialisation ; route de retour e-mail `/auth/callback`.
-- ✅ Vérifications locales : ESLint, TypeScript, build de production et 30 tests Vitest réussis.
+- ✅ Vérifications locales : ESLint, TypeScript, build de production et 33 tests Vitest réussis.
 - ✅ PR #7 fusionnée dans `main` (commit `f009072`) ; CI réussie (ESLint, TypeScript, Vitest, build).
 - ✅ Preview Vercel et déploiement de production du commit `f009072` en état READY.
 - ⬜ Configurer les URL de redirection Auth, les modèles e-mail et un service d'envoi fiable dans Supabase.
@@ -79,8 +79,21 @@ Dernière mise à jour : 8 décembre 2026.
 - ⚠️ Le parcours réel par e-mail n'a pas encore été testé ; aucun compte utilisateur de test n'a été créé.
 - ⚠️ Les anciennes variables Supabase mal nommées avec le préfixe `NEXT_PUBLIC_` doivent être auditées puis nettoyées prudemment ; ne pas exposer de clé secrète ou de mot de passe de base de données au navigateur.
 
-### 1D — Création d'entreprise et gestion des établissements 🔄\n\n- ✅ Écran d'onboarding : création de l'entreprise et du premier établissement, pays, devise et fuseau horaire.\n- ✅ Contexte d'entreprise et d'établissement actif ; sélecteurs et cookies HttpOnly validés côté serveur.\n- ✅ Écran de gestion des établissements ; ajout réservé au propriétaire et aux administrateurs, contrôlé aussi par la RLS.\n- ✅ Fonction RPC de création appliquée et vérifiée dans Supabase ; `anon` ne peut pas l'exécuter, `authenticated` le peut. Aucun compte, entreprise, établissement ou adhésion de test n'a été créé.\n- ⬜ Tests de bout en bout après activation de l'Auth et création d'un compte de test.\n
-### 1E — Dashboard alimenté par les données réelles ⬜
+### 1D — Création d'entreprise et gestion des établissements 🔄
+
+- ✅ Écran d'onboarding : création de l'entreprise et du premier établissement, pays, devise et fuseau horaire.
+- ✅ Contexte d'entreprise et d'établissement actif ; sélecteurs desktop/mobile et cookies HttpOnly validés côté serveur.
+- ✅ Écran de gestion des établissements ; ajout réservé au propriétaire et aux administrateurs, contrôlé aussi par la RLS.
+- ✅ Fonction RPC de création appliquée et vérifiée dans Supabase ; `anon` ne peut pas l'exécuter, `authenticated` le peut. Aucun compte, entreprise, établissement ou adhésion de test n'a été créé.
+- ✅ PR #8 et correctif mobile PR #9 fusionnés ; CI et déploiement de production réussis.
+- ⬜ Tests de bout en bout après activation de l'Auth et création d'un compte de test.
+
+### 1E — Dashboard alimenté par les données réelles 🔄
+
+- ✅ Affichage des informations réelles de l'entreprise, de la devise, du pays, du fuseau horaire et de l'établissement actif.
+- ✅ Indicateurs issus de Supabase : établissements accessibles, membres actifs et invitations en attente (pour les propriétaires/administrateurs).
+- ✅ Aucun chiffre fictif de ventes, de trésorerie ou de stock ; ces indicateurs attendent les modules Commerce et Finances.
+- ⬜ Vérifier CI, Preview et production avant fusion.
 
 ## Phases suivantes ⬜
 
