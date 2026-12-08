@@ -79,7 +79,7 @@ Dernière mise à jour : 8 décembre 2026.
 - ⚠️ Le parcours réel par e-mail n'a pas encore été testé ; aucun compte utilisateur de test n'a été créé.
 - ⚠️ Les anciennes variables Supabase mal nommées avec le préfixe `NEXT_PUBLIC_` doivent être auditées puis nettoyées prudemment ; ne pas exposer de clé secrète ou de mot de passe de base de données au navigateur.
 
-### 1D — Création d'entreprise et gestion des établissements 🔄\n\n- ✅ Écran d'onboarding : création de l'entreprise et du premier établissement, pays, devise et fuseau horaire.\n- ✅ Contexte d'entreprise et d'établissement actif ; sélecteurs et cookies HttpOnly validés côté serveur.\n- ✅ Écran de gestion des établissements ; ajout réservé au propriétaire et aux administrateurs, contrôlé aussi par la RLS.\n- ⬜ Migration RPC atomique de création à relire puis appliquer dans Supabase (pas encore appliquée).\n- ⬜ Tests de bout en bout après activation de l'Auth et création d'un compte de test.\n
+### 1D — Création d'entreprise et gestion des établissements 🔄\n\n- ✅ Écran d'onboarding : création de l'entreprise et du premier établissement, pays, devise et fuseau horaire.\n- ✅ Contexte d'entreprise et d'établissement actif ; sélecteurs et cookies HttpOnly validés côté serveur.\n- ✅ Écran de gestion des établissements ; ajout réservé au propriétaire et aux administrateurs, contrôlé aussi par la RLS.\n- ✅ Fonction RPC de création appliquée et vérifiée dans Supabase ; `anon` ne peut pas l'exécuter, `authenticated` le peut. Aucun compte, entreprise, établissement ou adhésion de test n'a été créé.\n- ⬜ Tests de bout en bout après activation de l'Auth et création d'un compte de test.\n
 ### 1E — Dashboard alimenté par les données réelles ⬜
 
 ## Phases suivantes ⬜
