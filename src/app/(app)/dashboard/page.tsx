@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
+import { BusinessContextCard } from "@/components/dashboard/business-context-card";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,12 +51,14 @@ function EmptyChart({ title, description }: { title: string; description: string
   );
 }
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const context = await getActiveBusinessContext();
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Tableau de bord"
-        description="Une vue claire de votre entreprise, réunie au même endroit."
+        description={"Vue d’ensemble de " + context.activeOrganization.name + "."}
         badge={<Badge variant="info">Espace de pilotage</Badge>}
         actions={
           <div className="hidden items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground sm:flex">
@@ -62,6 +66,12 @@ export default function DashboardPage() {
             Période : à définir
           </div>
         }
+      />
+
+      <BusinessContextCard
+        organization={context.activeOrganization}
+        locations={context.locations}
+        activeLocationId={context.activeLocation?.id ?? null}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -132,8 +142,7 @@ export default function DashboardPage() {
       <div className="flex items-start gap-3 rounded-lg border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
         <ArrowUpRight className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <p>
-          Le tableau de bord est une maquette fonctionnelle d&apos;interface. Les indicateurs, graphiques et alertes seront activés
-          après la création de l&apos;espace entreprise et la connexion des données.
+          Les informations de l’entreprise et des établissements proviennent de votre compte. Les indicateurs financiers, ventes et alertes de stock seront alimentés dès l’activation des modules correspondants. Aucune valeur n’est estimée.
         </p>
       </div>
     </div>
