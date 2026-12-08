@@ -40,9 +40,11 @@ Dernière mise à jour : 8 décembre 2026.
 - 🔄 Première couche d'interfaces préparée sur une branche dédiée : tableaux vides adaptés aux modules, cartes KPI sans valeurs inventées, recherche/filtres/export/actions désactivés tant que le backend n'existe pas.
 - 🔄 Aperçus visuels dédiés : tableau de bord (graphiques et activité à l'état vide), facture/devis (aperçu du document), panneau DailyFlow AI, abonnements et paramètres.
 - 🔄 Modules couverts par le composant partagé : commerce, finance, rapports, employés, permissions, notifications, assistant, paramètres et abonnement.
+- 🔄 Ajout d'une section « Ce que vous pourrez faire » sur chaque module, alimentée par les fonctionnalités déclarées dans la configuration : le périmètre est visible sans inventer de données ni prétendre que les actions sont actives.
 - ⚠️ Preview Vercel du composant partagé passée en état READY : compilation Next.js réussie, vérification TypeScript réussie, génération des pages statiques terminée. Avertissements npm de peer-dependencies ESLint 10 / plugins ESLint attendus ; à traiter avant validation finale.
 - ⬜ Compléter les détails visuels propres à chaque module et revoir les états vides sur mobile.
 - ⬜ Vérifier lint, tests Vitest, routes HTTP et affichage responsive sur la dernière version de la branche.
+- ⚠️ La liaison Vercel consultée par l'intégration pointe toujours vers `Ivnx208/DailyFlow`. Une tentative de Preview depuis `Global-Flow-Core/DailyFlow` a été refusée par Vercel car ce dépôt n'est pas reconnu par la connexion Git de ce projet ; aucun déploiement de production n'a été lancé.
 - ⬜ Valider la Pull Request avant toute fusion.
 
 ### 1B — Schéma multi-tenant et RLS ⬜
