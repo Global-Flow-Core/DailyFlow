@@ -1,12 +1,243 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowUpRight, ReceiptText } from "lucide-react";
 
-import { ModulePlaceholder } from "@/components/module-placeholder";
-import { requireModule } from "@/config/modules";
+import { PageHeader } from "@/components/page-header";
+import { SaleComposer } from "@/components/sales/sale-composer";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getUserPermissionCodes } from "@/lib/permissions";
+import { formatMoney, type CurrencyCode } from "@/lib/money";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
-const mod = requireModule("sales");
+export const metadata: Metadata = { title: "Ventes" };
 
-export const metadata: Metadata = { title: mod.label };
+type PageProps = {
+  searchParams?: Promise<{ success?: string; error?: string }>;
+};
 
-export default function Page() {
-  return <ModulePlaceholder module={mod} />;
+function saleStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    draft: "Brouillon",
+    completed: "Terminée",
+    voided: "Annulée",
+    refunded: "Remboursée",
+  };
+  return labels[status] ?? status;
+}
+
+function saleStatusVariant(status: string): "info" | "success" | "secondary" | "outline" {
+  if (status === "completed") return "success";
+  if (status === "voided") return "secondary";
+  if (status === "refunded") return "outline";
+  return "info";
+}
+
+export default async function SalesPage({ searchParams }: PageProps) {
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  const canRead = permissions.has("sales.read");
+  const canManage = permissions.has("sales.manage");
+  const canReadCatalog = permissions.has("catalog.read");
+  const canReadCustomers = permissions.has("crm.read");
+  const params = searchParams ? await searchParams : {};
+
+  if (!canRead) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <Badge variant="outline">Accès limité</Badge>
+          <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de consulter les ventes.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const errorMessages: Record<string, string> = {
+    "no-location": "Sélectionnez d'abord un établissement.",
+    forbidden: "Votre rôle ne permet pas de créer une vente.",
+    "invalid-items": "Vérifiez les produits et les quantités de la vente.",
+    products: "Un ou plusieurs produits ne sont plus disponibles dans le catalogue.",
+    customer: "Le client sélectionné n'est plus disponible dans cette entreprise.",
+    items: "Les lignes de vente n'ont pas pu être enregistrées ; le brouillon a été annulé.",
+    currency: "La devise de l'entreprise n'est pas valide.",
+    save: "La vente n'a pas pu être créée. Réessayez.",
+  };
+
+  if (!context.activeLocation) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Ventes" description="Consultez les ventes par établissement." badge={<Badge variant="info">Données réelles</Badge>} />
+        <Card>
+          <CardContent className="flex min-h-40 flex-col items-center justify-center p-6 text-center">
+            <p className="text-sm font-medium">Aucun établissement sélectionné</p>
+            <p className="mt-1 text-xs text-muted-foreground">Choisissez un établissement pour consulter ses ventes.</p>
+            <Link href="/locations" className="mt-3 text-sm font-medium text-primary hover:underline">Voir les établissements</Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const organizationId = context.activeOrganization.id;
+  const locationId = context.activeLocation.id;
+  const { data: sales, error: salesError } = await context.supabase
+    .from("sales")
+    .select("id, sale_number, customer_id, status, currency, subtotal_minor, discount_minor, tax_minor, total_minor, paid_minor, sold_at, created_at")
+    .eq("organization_id", organizationId)
+    .eq("location_id", locationId)
+    .order("sold_at", { ascending: false })
+    .limit(50);
+
+  if (salesError) {
+    throw new Error("Impossible de charger les ventes.");
+  }
+
+  const saleList = sales ?? [];
+  const saleIds = saleList.map((sale) => sale.id);
+
+  let products: Array<{ id: string; name: string; sku: string | null; price_minor: number; unit_code: string }> = [];
+  if (canManage && canReadCatalog) {
+    const { data, error } = await context.supabase
+      .from("products")
+      .select("id, name, sku, price_minor, unit_code")
+      .eq("organization_id", organizationId)
+      .eq("is_active", true)
+      .order("name");
+    if (error) throw new Error("Impossible de charger les produits.");
+    products = (data ?? []).map((product) => ({ ...product, price_minor: Number(product.price_minor) }));
+  }
+
+  let customers: Array<{ id: string; name: string }> = [];
+  if (canReadCustomers) {
+    const { data, error } = await context.supabase
+      .from("customers")
+      .select("id, name")
+      .eq("organization_id", organizationId)
+      .eq("is_active", true)
+      .order("name");
+    if (error) throw new Error("Impossible de charger les clients.");
+    customers = data ?? [];
+  }
+
+  let saleItemCounts = new Map<string, number>();
+  if (saleIds.length > 0) {
+    const { data, error } = await context.supabase
+      .from("sale_items")
+      .select("sale_id")
+      .eq("organization_id", organizationId)
+      .eq("location_id", locationId)
+      .in("sale_id", saleIds);
+    if (error) throw new Error("Impossible de charger les lignes de vente.");
+    saleItemCounts = (data ?? []).reduce((counts, item) => {
+      counts.set(item.sale_id, (counts.get(item.sale_id) ?? 0) + 1);
+      return counts;
+    }, new Map<string, number>());
+  }
+
+  const customerNames = new Map(customers.map((customer) => [customer.id, customer.name]));
+  const currency = context.activeOrganization.base_currency as CurrencyCode;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Ventes"
+        description={"Établissement : " + context.activeLocation.name}
+        badge={<Badge variant="info">Données réelles</Badge>}
+        actions={
+          <Link
+            href="/customers"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent"
+          >
+            Clients <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+        }
+      />
+
+      {params.success === "draft-created" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+          Le brouillon de vente a été créé. Il n&apos;est pas encore validé ni encaissé.
+        </p>
+      ) : null}
+      {params.error ? (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {errorMessages[params.error] ?? "Une erreur est survenue."}
+        </p>
+      ) : null}
+
+      {canManage ? (
+        <SaleComposer products={products} customers={customers} currency={currency} />
+      ) : (
+        <Card>
+          <CardContent className="flex items-center gap-3 p-4">
+            <Badge variant="outline">Lecture seule</Badge>
+            <p className="text-sm text-muted-foreground">Votre rôle peut consulter les ventes, mais pas en créer.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Historique des ventes</CardTitle>
+          <CardDescription>{saleList.length} vente(s) récente(s) pour cet établissement.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {saleList.length === 0 ? (
+            <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center">
+              <ReceiptText className="mb-2 size-6 text-muted-foreground" aria-hidden="true" />
+              <p className="text-sm font-medium">Aucune vente enregistrée</p>
+              <p className="mt-1 text-xs text-muted-foreground">Les brouillons et ventes validées apparaîtront ici.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full min-w-[900px] text-left text-sm">
+                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-medium">Vente</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Client</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Lignes</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Total</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Payé</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Statut</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {saleList.map((sale) => (
+                    <tr key={sale.id} className="hover:bg-muted/20">
+                      <td className="px-4 py-3">
+                        <p className="font-medium">{sale.sale_number}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(sale.sold_at ?? sale.created_at))}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {sale.customer_id ? customerNames.get(sale.customer_id) ?? "Client" : "Sans client"}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">{saleItemCounts.get(sale.id) ?? 0}</td>
+                      <td className="px-4 py-3 text-right font-medium tabular-nums">
+                        {formatMoney(Number(sale.total_minor), sale.currency as CurrencyCode)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
+                        {formatMoney(Number(sale.paid_minor), sale.currency as CurrencyCode)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge variant={saleStatusVariant(sale.status)}>{saleStatusLabel(sale.status)}</Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      <p className="text-xs text-muted-foreground">
+        Les ventes créées ici restent en brouillon. La validation, la sortie automatique du stock et l&apos;encaissement seront ajoutés après les contrôles de clôture de vente.
+      </p>
+    </div>
+  );
 }
