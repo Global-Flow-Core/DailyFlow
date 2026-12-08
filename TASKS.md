@@ -91,7 +91,7 @@ Dernière mise à jour : 8 décembre 2026.
 ### 1E — Dashboard alimenté par les données réelles 🔄
 
 - ✅ Affichage des informations réelles de l'entreprise, de la devise, du pays, du fuseau horaire et de l'établissement actif.
-- ✅ Indicateurs issus de Supabase : établissements accessibles, membres actifs et invitations en attente (pour les propriétaires/administrateurs).
+- ✅ Indicateurs issus de Supabase : établissements accessibles, membres actifs et invitations en attente (pour les propriétaires/administrateurs), lus côté serveur et soumis aux règles RLS.
 - ✅ Aucun chiffre fictif de ventes, de trésorerie ou de stock ; ces indicateurs attendent les modules Commerce et Finances.
 - ⬜ Vérifier CI, Preview et production avant fusion.
 
