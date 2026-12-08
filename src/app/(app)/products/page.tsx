@@ -19,7 +19,7 @@ type ProductsPageProps = {
 
 const errorMessages: Record<string, string> = {
   invalid: "Vérifiez les informations du produit.",
-  "invalid-price": "Le prix ou le coût n'est pas valide pour la devise de l'entreprise.",
+  "invalid-price": "Le prix ou le coût n'est pas valide pour la devise de l&apos;entreprise.",
   duplicate: "Ce SKU ou ce code-barres est déjà utilisé dans cette entreprise.",
   forbidden: "Votre rôle ne permet pas de gérer le catalogue.",
   save: "Le produit n'a pas pu être enregistré. Réessayez.",
@@ -95,7 +95,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
               <Plus className="size-5 text-primary" />
               <CardTitle className="text-base">Ajouter un produit</CardTitle>
             </div>
-            <CardDescription>Le prix est enregistré dans la plus petite unité de la devise de l'entreprise. Le stock sera alimenté par un mouvement dédié.</CardDescription>
+            <CardDescription>Le prix est enregistré dans la plus petite unité de la devise de l&apos;entreprise. Le stock sera alimenté par un mouvement dédié.</CardDescription>
           </CardHeader>
           <CardContent>
             <form action={createProduct} className="grid gap-4 sm:grid-cols-2">
@@ -129,7 +129,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                 <Input id="price" name="price" type="number" min="0" step={step} placeholder={digits === 0 ? "15000" : "150.00"} required />
               </div>
               <div className="space-y-2">
-                <label htmlFor="cost" className="text-sm font-medium">Coût d'achat ({context.activeOrganization.base_currency})</label>
+                <label htmlFor="cost" className="text-sm font-medium">Coût d&apos;achat ({context.activeOrganization.base_currency})</label>
                 <Input id="cost" name="cost" type="number" min="0" step={step} placeholder={digits === 0 ? "10000" : "100.00"} />
               </div>
               <label className="flex items-center gap-2 text-sm sm:col-span-2">
@@ -148,7 +148,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             <Package className="size-5 text-primary" />
             <CardTitle className="text-base">Catalogue des produits</CardTitle>
           </div>
-          <CardDescription>Les produits sont partagés par toute l'entreprise ; le stock affiché correspond à l'établissement actif.</CardDescription>
+          <CardDescription>Les produits sont partagés par toute l&apos;entreprise ; le stock affiché correspond à l&apos;établissement actif.</CardDescription>
         </CardHeader>
         <CardContent>
           {products.length === 0 ? (
