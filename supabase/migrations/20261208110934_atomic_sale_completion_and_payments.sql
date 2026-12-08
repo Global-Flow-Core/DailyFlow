@@ -1,5 +1,5 @@
 -- Phase 2F: atomic sale creation/completion and payment ledger.
--- This migration is intentionally prepared for review; it must be approved before applying to Supabase.
+-- Applied to Supabase as migration 20261208110934.
 
 create table public.sale_payments (
   id uuid primary key default gen_random_uuid(),
