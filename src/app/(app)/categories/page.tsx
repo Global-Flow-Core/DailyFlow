@@ -118,7 +118,7 @@ export default async function CategoriesPage({ searchParams }: PageProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Catégories de l'entreprise</CardTitle>
+          <CardTitle className="text-base">Catégories de l&apos;entreprise</CardTitle>
           <CardDescription>{categoryList.length} catégorie(s) enregistrée(s), toutes accessibles selon vos droits.</CardDescription>
         </CardHeader>
         <CardContent>
