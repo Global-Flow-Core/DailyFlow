@@ -91,7 +91,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
                 <Input name="name" required minLength={1} maxLength={180} placeholder="Nom complet ou raison sociale" />
               </label>
               <label className="grid gap-1.5 text-sm font-medium">
-                Nom de l'entreprise
+                Nom de l&apos;entreprise
                 <Input name="company_name" maxLength={180} placeholder="Facultatif" />
               </label>
               <label className="grid gap-1.5 text-sm font-medium">
