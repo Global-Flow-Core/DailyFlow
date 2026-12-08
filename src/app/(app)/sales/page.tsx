@@ -160,7 +160,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
 
       {params.success === "draft-created" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
-          Le brouillon de vente a été créé. Il n'est pas encore validé ni encaissé.
+          Le brouillon de vente a été créé. Il n&apos;est pas encore validé ni encaissé.
         </p>
       ) : null}
       {params.error ? (
