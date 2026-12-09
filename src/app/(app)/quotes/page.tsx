@@ -66,8 +66,8 @@ export default async function QuotesPage({ searchParams }: PageProps) {
         <label className="grid gap-1.5 text-sm font-medium">Désignation *<Input name="description" required maxLength={250} placeholder="Prestation ou produit"/></label>
         <label className="grid gap-1.5 text-sm font-medium">Quantité *<Input name="quantity" type="number" min="0.001" max="1000000" step="0.001" defaultValue="1" required/></label>
         <label className="grid gap-1.5 text-sm font-medium">Prix unitaire ({currency}) *<Input name="unit_price" type="number" min="0.01" step={currency==="XOF"||currency==="XAF"?"1":"0.01"} required/></label>
-        <label className="grid gap-1.5 text-sm font-medium">Date d'émission *<Input name="issue_date" type="date" required/></label>
-        <label className="grid gap-1.5 text-sm font-medium">Valide jusqu'au *<Input name="valid_until" type="date" required/></label>
+        <label className="grid gap-1.5 text-sm font-medium">Date d&apos;émission *<Input name="issue_date" type="date" required/></label>
+        <label className="grid gap-1.5 text-sm font-medium">Valide jusqu&apos;au *<Input name="valid_until" type="date" required/></label>
         <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">Notes<Input name="notes" maxLength={1000} placeholder="Conditions ou précisions facultatives"/></label>
         <div className="sm:col-span-2 xl:col-span-3"><Button type="submit">Créer et envoyer le devis</Button></div>
       </form>
@@ -82,7 +82,7 @@ export default async function QuotesPage({ searchParams }: PageProps) {
           const items=itemsByQuote.get(quote.id)??[];
           return <div key={quote.id} className="rounded-lg border p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{quote.quote_number}</p><Badge variant={quote.status==="accepted"?"default":quote.status==="rejected"||quote.status==="cancelled"?"destructive":"outline"}>{status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{quote.customer_id?customerNames.get(quote.customer_id)??"Client":"Client non renseigné"}</p><p className="mt-1 text-xs text-muted-foreground">Émis le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(quote.issue_date+"T12:00:00"))} · Valide jusqu'au {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(quote.valid_until+"T12:00:00"))}</p></div>
+              <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{quote.quote_number}</p><Badge variant={quote.status==="accepted"?"default":quote.status==="rejected"||quote.status==="cancelled"?"destructive":"outline"}>{status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{quote.customer_id?customerNames.get(quote.customer_id)??"Client":"Client non renseigné"}</p><p className="mt-1 text-xs text-muted-foreground">Émis le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(quote.issue_date+"T12:00:00"))} · Valide jusqu&apos;au {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(quote.valid_until+"T12:00:00"))}</p></div>
               <p className="text-lg font-semibold tabular-nums">{formatMoney(Number(quote.total_minor),quote.currency as CurrencyCode)}</p>
             </div>
             {items.length?<div className="mt-3 space-y-1 border-t pt-3">{items.map(item=><div key={item.id} className="flex justify-between gap-3 text-sm"><span>{item.description} × {item.quantity}</span><span className="font-medium tabular-nums">{formatMoney(Number(item.line_total_minor),quote.currency as CurrencyCode)}</span></div>)}</div>:null}
