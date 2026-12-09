@@ -139,7 +139,7 @@ export async function createBudget(formData: FormData) {
   const notes = readText(formData, "notes");
 
   const validDate = (value: string) => {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const parsed = new Date(value + "T00:00:00.000Z");
     return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
   };
@@ -179,7 +179,7 @@ export async function createBudget(formData: FormData) {
 
 
 function isValidISODate(value: string): boolean {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
@@ -197,7 +197,7 @@ export async function createInvoice(formData: FormData) {
 
   if (
     description.length < 1 || description.length > 250 ||
-    !/^(?:\\d+)(?:\\.\\d{1,3})?$/.test(quantityRaw) ||
+    !/^(?:\d+)(?:\.\d{1,3})?$/.test(quantityRaw) ||
     !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 ||
     unitPrice === null || !isValidISODate(issueDate) || !isValidISODate(dueDate) ||
     dueDate < issueDate || notes.length > 1000
@@ -282,7 +282,7 @@ export async function createQuote(formData: FormData) {
 
   if (
     description.length < 1 || description.length > 250 ||
-    !/^(?:\\d+)(?:\\.\\d{1,3})?$/.test(quantityRaw) ||
+    !/^(?:\d+)(?:\.\d{1,3})?$/.test(quantityRaw) ||
     !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 ||
     unitPrice === null || !isValidISODate(issueDate) || !isValidISODate(validUntil) ||
     validUntil < issueDate || notes.length > 1000
