@@ -93,7 +93,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
     );
   }
 
-  if (!context.activeLocation) {
+  if (context.locations.length === 0) {
     return (
       <div className="space-y-6">
         <PageHeader title="Rapports" description="Analyse des mouvements financiers." />
@@ -110,6 +110,16 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   }
 
   const params = (await searchParams) ?? {};
+  const defaultLocationId = context.activeLocation?.id ?? context.locations[0].id;
+  const selectedLocationId =
+    params.location === "all"
+      ? null
+      : context.locations.some((location) => location.id === params.location)
+        ? params.location!
+        : defaultLocationId;
+  const reportLocationLabel = selectedLocationId
+    ? context.locations.find((location) => location.id === selectedLocationId)?.name ?? "Établissement sélectionné"
+    : "Tous les établissements accessibles";
   const today = dateInTimezone(context.activeOrganization.timezone || "Africa/Abidjan");
   const firstDayOfMonth = `${today.slice(0, 7)}-01`;
   const requestedFrom = params.from ?? firstDayOfMonth;
@@ -121,17 +131,6 @@ export default async function ReportsPage({ searchParams }: PageProps) {
     Date.parse(requestedTo) - Date.parse(requestedFrom) <= 3660 * 86_400_000;
   const from = periodValid ? requestedFrom : firstDayOfMonth;
   const to = periodValid ? requestedTo : today;
-  const defaultToAllLocations = context.locations.length > 1;
-  const requestedLocationId = params.location;
-  const selectedLocationId =
-    requestedLocationId === "all"
-      ? null
-      : context.locations.find((location) => location.id === requestedLocationId)?.id ??
-        (defaultToAllLocations ? null : context.activeLocation.id);
-  const selectedLocation = context.locations.find((location) => location.id === selectedLocationId);
-  const locationLabel = selectedLocationId === null
-    ? "Tous les établissements accessibles"
-    : selectedLocation?.name ?? context.activeLocation.name;
 
   const { data, error } = await context.supabase.rpc("get_finance_report_summary", {
     p_organization_id: context.activeOrganization.id,
@@ -188,7 +187,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
     <div className="space-y-6">
       <PageHeader
         title="Rapports financiers"
-        description={`Mouvements financiers : ${locationLabel}.`}
+        description={`Mouvements financiers : ${reportLocationLabel}.`}
         badge={<Badge variant="info">Données réelles</Badge>}
         actions={
           <Link
@@ -208,6 +207,20 @@ export default async function ReportsPage({ searchParams }: PageProps) {
         <CardContent>
           <form action="/reports" method="get" className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="flex-1 space-y-2">
+              <label htmlFor="report-location" className="text-sm font-medium">Établissement</label>
+              <select
+                id="report-location"
+                name="location"
+                defaultValue={selectedLocationId ?? "all"}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              >
+                <option value="all">Tous les établissements accessibles</option>
+                {context.locations.map((location) => (
+                  <option key={location.id} value={location.id}>{location.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex-1 space-y-2">
               <label htmlFor="report-from" className="text-sm font-medium">Du</label>
               <Input id="report-from" name="from" type="date" defaultValue={from} required />
             </div>
@@ -215,22 +228,6 @@ export default async function ReportsPage({ searchParams }: PageProps) {
               <label htmlFor="report-to" className="text-sm font-medium">Au</label>
               <Input id="report-to" name="to" type="date" defaultValue={to} required />
             </div>
-            {context.locations.length > 1 ? (
-              <div className="flex-1 space-y-2">
-                <label htmlFor="report-location" className="text-sm font-medium">Établissement</label>
-                <select
-                  id="report-location"
-                  name="location"
-                  defaultValue={selectedLocationId ?? "all"}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="all">Tous les établissements accessibles</option>
-                  {context.locations.map((location) => (
-                    <option key={location.id} value={location.id}>{location.name}</option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
             <Button type="submit">Actualiser</Button>
           </form>
           {!periodValid ? (
@@ -278,7 +275,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
         <CardHeader>
           <CardTitle className="text-base">Détail des mouvements</CardTitle>
           <CardDescription>
-            Du {from} au {to} · {locationLabel}
+            Du {from} au {to} · {reportLocationLabel}
           </CardDescription>
         </CardHeader>
         <CardContent className="divide-y">
