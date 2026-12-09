@@ -37,6 +37,9 @@ begin
   if not exists (select 1 from pg_constraint where conrelid='public.quotes'::regclass and conname='quotes_converted_invoice_same_org_fk') then
     raise exception 'quote_conversion_same_org_constraint_missing';
   end if;
+  if not exists (select 1 from pg_indexes where schemaname='public' and tablename='quotes' and indexname='quotes_converted_invoice_idx') then
+    raise exception 'quote_converted_invoice_index_missing';
+  end if;
 end
 $$;
 select 'Phase 3D-2 quote RLS and RPC grants verified' as result;
