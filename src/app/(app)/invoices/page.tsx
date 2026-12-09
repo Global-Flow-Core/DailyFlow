@@ -1,12 +1,116 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowUpRight, FileText } from "lucide-react";
 
-import { ModulePlaceholder } from "@/components/module-placeholder";
-import { requireModule } from "@/config/modules";
+import { createInvoice, recordInvoicePayment } from "@/app/actions/finance";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { getUserPermissionCodes } from "@/lib/permissions";
+import { formatMoney, type CurrencyCode } from "@/lib/money";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
-const mod = requireModule("invoices");
+export const metadata: Metadata = { title: "Factures" };
+type PageProps = { searchParams?: Promise<{ success?: string; error?: string }> };
+const errors: Record<string,string> = {
+  "no-location":"Sélectionnez d'abord un établissement.",
+  forbidden:"Votre rôle ne permet pas de gérer les factures.",
+  currency:"La devise de l'entreprise n'est pas prise en charge.",
+  invalid:"Vérifiez les informations, les dates et le montant.",
+  save:"La facture n'a pas pu être créée. Réessayez.",
+  "invalid-payment":"Vérifiez le montant et les informations du paiement.",
+  "payment-save":"Le paiement n'a pas pu être enregistré.",
+};
+const paymentLabels: Record<string,string> = { cash:"Espèces", mobile_money:"Mobile Money", bank_transfer:"Virement", card:"Carte", other:"Autre" };
+const statusLabels: Record<string,string> = { sent:"Envoyée", partially_paid:"Partiellement payée", paid:"Payée", cancelled:"Annulée" };
 
-export const metadata: Metadata = { title: mod.label };
+export default async function InvoicesPage({ searchParams }: PageProps) {
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase,context.activeOrganization.id,context.user.id);
+  const canRead = permissions.has("finance.read");
+  const canManage = permissions.has("finance.manage");
+  const params = searchParams ? await searchParams : {};
+  const currency = context.activeOrganization.base_currency as CurrencyCode;
 
-export default function Page() {
-  return <ModulePlaceholder module={mod} />;
+  if (!canRead) return <Card><CardContent className="p-6"><Badge variant="outline">Accès limité</Badge><p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de consulter les factures.</p></CardContent></Card>;
+  if (!context.activeLocation) return <div className="space-y-6"><PageHeader title="Factures" description="Créez et suivez les factures clients."/><Card><CardContent className="p-6 text-center"><p className="text-sm font-medium">Aucun établissement sélectionné</p><Link href="/locations" className="mt-3 inline-block text-sm text-primary hover:underline">Voir les établissements</Link></CardContent></Card></div>;
+
+  const [{data: invoicesData,error}, {data: customersData}] = await Promise.all([
+    context.supabase.from("invoices").select("id,customer_id,invoice_number,status,issue_date,due_date,currency,subtotal_minor,discount_minor,tax_minor,total_minor,paid_minor,notes,created_at").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).order("issue_date",{ascending:false}).order("created_at",{ascending:false}).limit(200),
+    context.supabase.from("customers").select("id,name,company_name").eq("organization_id",context.activeOrganization.id).eq("is_active",true).order("name").limit(500),
+  ]);
+  if (error) throw new Error("Impossible de charger les factures.");
+  const invoices = invoicesData ?? [];
+  const customers = customersData ?? [];
+  const invoiceIds = invoices.map(item=>item.id);
+  const [{data: itemRows,error:itemError},{data: paymentRows,error:paymentError}] = invoiceIds.length ? await Promise.all([
+    context.supabase.from("invoice_items").select("id,invoice_id,description,quantity,line_total_minor").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds),
+    context.supabase.from("invoice_payments").select("id,invoice_id,amount_minor,currency,payment_method,received_at,reference").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds).order("received_at",{ascending:false}),
+  ]) : [{data:[],error:null},{data:[],error:null}];
+  if (itemError || paymentError) throw new Error("Impossible de charger les détails des factures.");
+  const customerNames = new Map(customers.map(customer=>[customer.id,customer.company_name || customer.name]));
+  const itemsByInvoice = new Map<string,typeof itemRows>();
+  for (const item of itemRows ?? []) itemsByInvoice.set(item.invoice_id,[...(itemsByInvoice.get(item.invoice_id) ?? []),item]);
+  const paymentsByInvoice = new Map<string,typeof paymentRows>();
+  for (const payment of paymentRows ?? []) paymentsByInvoice.set(payment.invoice_id,[...(paymentsByInvoice.get(payment.invoice_id) ?? []),payment]);
+  const totalInvoiced = invoices.reduce((sum,item)=>sum+Number(item.total_minor),0);
+  const totalPaid = invoices.reduce((sum,item)=>sum+Number(item.paid_minor),0);
+  const totalDue = totalInvoiced-totalPaid;
+  const today = new Date().toISOString().slice(0,10);
+
+  return <div className="space-y-6">
+    <PageHeader title="Factures" description={"Facturation et paiements clients — "+context.activeLocation.name} badge={<Badge variant="info">Données réelles</Badge>} actions={<Link href="/finances" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent">Finances <ArrowUpRight className="size-4"/></Link>}/>
+    {params.success==="created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La facture a été créée et numérotée.</p> : null}
+    {params.success==="payment" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le paiement a été enregistré.</p> : null}
+    {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
+    <div className="grid gap-4 sm:grid-cols-3">
+      <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Factures affichées</p><p className="mt-1 text-2xl font-semibold tabular-nums">{invoices.length}</p></CardContent></Card>
+      <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Total facturé</p><p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(totalInvoiced,currency)}</p></CardContent></Card>
+      <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Reste à encaisser</p><p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(totalDue,currency)}</p></CardContent></Card>
+    </div>
+
+    {canManage ? <Card><CardHeader><CardTitle className="text-base">Créer une facture</CardTitle><CardDescription>La facture est émise dès sa création. Le numéro est attribué automatiquement pour l'établissement.</CardDescription></CardHeader><CardContent>
+      <form action={createInvoice} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <label className="grid gap-1.5 text-sm font-medium">Client (facultatif)<select name="customer_id" defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="">Client non renseigné</option>{customers.map(customer=><option key={customer.id} value={customer.id}>{customer.company_name || customer.name}</option>)}</select></label>
+        <label className="grid gap-1.5 text-sm font-medium">Désignation *<Input name="description" required maxLength={250} placeholder="Prestation ou produit"/></label>
+        <label className="grid gap-1.5 text-sm font-medium">Quantité *<Input name="quantity" type="number" min="0.001" max="1000000" step="0.001" defaultValue="1" required/></label>
+        <label className="grid gap-1.5 text-sm font-medium">Prix unitaire ({currency}) *<Input name="unit_price" type="number" min="0.01" step={currency==="XOF"||currency==="XAF"?"1":"0.01"} required/></label>
+        <label className="grid gap-1.5 text-sm font-medium">Date d'émission *<Input name="issue_date" type="date" required/></label>
+        <label className="grid gap-1.5 text-sm font-medium">Date d'échéance *<Input name="due_date" type="date" required/></label>
+        <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">Notes<Input name="notes" maxLength={1000} placeholder="Conditions ou précisions facultatives"/></label>
+        <div className="sm:col-span-2 xl:col-span-3"><Button type="submit">Créer et émettre la facture</Button></div>
+      </form>
+      <p className="mt-3 text-xs text-muted-foreground">Le champ client est facultatif. Pour l'instant, cette première version crée une ligne par facture ; les taxes et remises détaillées seront ajoutées dans l'éditeur de facture.</p>
+    </CardContent></Card> : null}
+
+    <Card><CardHeader><CardTitle className="text-base">Historique des factures</CardTitle><CardDescription>{invoices.length} facture(s) affichée(s), maximum 200 pour cet établissement.</CardDescription></CardHeader><CardContent>
+      {invoices.length===0 ? <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center"><FileText className="mb-2 size-6 text-muted-foreground"/><p className="text-sm font-medium">Aucune facture</p><p className="mt-1 text-xs text-muted-foreground">Les factures créées apparaîtront ici.</p></div> : <div className="space-y-4">
+        {invoices.map(invoice=>{
+          const paid=Number(invoice.paid_minor), total=Number(invoice.total_minor), balance=total-paid;
+          const overdue=invoice.status!=="paid"&&invoice.status!=="cancelled"&&invoice.due_date<today;
+          const invoiceItems=itemsByInvoice.get(invoice.id)??[];
+          const payments=paymentsByInvoice.get(invoice.id)??[];
+          return <div key={invoice.id} className="rounded-lg border p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{invoice.invoice_number}</p><Badge variant={invoice.status==="paid"?"default":overdue?"destructive":"outline"}>{overdue?"En retard":statusLabels[invoice.status]??invoice.status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{invoice.customer_id?customerNames.get(invoice.customer_id)??"Client":"Client non renseigné"}</p><p className="mt-1 text-xs text-muted-foreground">Émise le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.issue_date+"T12:00:00"))} · Échéance {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.due_date+"T12:00:00"))}</p></div>
+              <div className="sm:text-right"><p className="text-lg font-semibold tabular-nums">{formatMoney(total,invoice.currency as CurrencyCode)}</p><p className="text-xs text-muted-foreground">Payé : {formatMoney(paid,invoice.currency as CurrencyCode)}</p><p className="text-xs text-muted-foreground">Reste : {formatMoney(balance,invoice.currency as CurrencyCode)}</p></div>
+            </div>
+            {invoiceItems.length ? <div className="mt-3 space-y-1 border-t pt-3">{invoiceItems.map(item=><div key={item.id} className="flex justify-between gap-3 text-sm"><span>{item.description} × {item.quantity}</span><span className="font-medium tabular-nums">{formatMoney(Number(item.line_total_minor),invoice.currency as CurrencyCode)}</span></div>)}</div> : null}
+            {payments.length ? <div className="mt-3 border-t pt-3"><p className="mb-2 text-xs font-medium text-muted-foreground">Paiements enregistrés</p>{payments.map(payment=><div key={payment.id} className="flex flex-wrap justify-between gap-2 py-1 text-xs"><span>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(payment.received_at+"T12:00:00"))} · {paymentLabels[payment.payment_method]??payment.payment_method}{payment.reference?" · "+payment.reference:""}</span><span className="font-medium tabular-nums">{formatMoney(Number(payment.amount_minor),payment.currency as CurrencyCode)}</span></div>)}</div>:null}
+            {canManage&&balance>0&&invoice.status!=="cancelled" ? <form action={recordInvoicePayment} className="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-2 xl:grid-cols-4">
+              <input type="hidden" name="invoice_id" value={invoice.id}/>
+              <label className="grid gap-1 text-xs font-medium">Montant reçu ({invoice.currency})<Input name="amount" type="number" min="0.01" max={balance/(invoice.currency==="XOF"||invoice.currency==="XAF"?1:100)} step={invoice.currency==="XOF"||invoice.currency==="XAF"?"1":"0.01"} required/></label>
+              <label className="grid gap-1 text-xs font-medium">Mode de paiement<select name="payment_method" defaultValue="cash" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="cash">Espèces</option><option value="mobile_money">Mobile Money</option><option value="bank_transfer">Virement</option><option value="card">Carte</option><option value="other">Autre</option></select></label>
+              <label className="grid gap-1 text-xs font-medium">Date de réception<Input name="received_at" type="date" required/></label>
+              <label className="grid gap-1 text-xs font-medium">Référence<Input name="reference" maxLength={160} placeholder="Référence"/></label>
+              <div className="sm:col-span-2 xl:col-span-4"><Button type="submit" size="sm">Enregistrer un paiement</Button></div>
+            </form>:null}
+          </div>;
+        })}
+      </div>}
+    </CardContent></Card>
+    <p className="text-xs text-muted-foreground">Les factures et leurs encaissements sont suivis séparément des ventes du point de vente. Les encaissements de factures ne sont pas automatiquement ajoutés au chiffre d'affaires des ventes afin d'éviter tout double comptage.</p>
+  </div>;
 }
