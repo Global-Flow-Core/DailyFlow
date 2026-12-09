@@ -10,7 +10,7 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 | --- | --- |
 | GitHub | ✅ Dépôt `Global-Flow-Core/DailyFlow`, branche principale `main`. |
 | Vercel | ✅ Projet `dailyflow` ; dernier déploiement de production READY sur le commit `377cc92`. |
-| Supabase | ✅ Projet `DailyFlow` actif ; 27 migrations enregistrées et présentes dans `supabase/migrations`. |
+| Supabase | ✅ Projet `DailyFlow` actif ; 28 migrations enregistrées et présentes dans `supabase/migrations`. |
 | CI | ✅ ESLint, TypeScript, Vitest et build de production réussis sur le dernier commit. |
 | Runtime | ✅ Aucun groupe d'erreurs runtime détecté sur les dernières 24 heures. |
 
@@ -85,10 +85,16 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ⬜ Revue sécurité externe et vérification des conditions des offres Vercel/Supabase avant commercialisation.
 - ⬜ Internationalisation FR/EN et vérifications réglementaires locales.
 
+## Contrôles de sécurité supplémentaires
+
+- ✅ Les 26 tables publiques ont RLS activée ; aucun privilège direct n'est accordé à `anon` sur les tables publiques.
+- ✅ Les tables de rôles, permissions, invitations et membres sont en lecture seule pour les utilisateurs authentifiés ; les droits de gestion des établissements et paramètres restent soumis à la RLS.
+- ✅ Les tests SQL de sécurité des phases 1, 2 et 3 passent après le durcissement des privilèges.
+
 ## Points d'attention actifs
 
 - ⚠️ Le contrôle Supabase Preview a renvoyé : `Remote migration versions not found in local migrations directory`. La liste des versions du projet actif a été réalignée avec les fichiers du dépôt (27 versions / 27 fichiers après la Phase 3E). Il faut identifier pourquoi le contrôle Preview ne voit pas le même historique avant de s'appuyer dessus pour les prochaines migrations.
-- ⚠️ Supabase Auth signale que la protection contre les mots de passe compromis est désactivée. Le réglage doit être activé dans les paramètres Auth du tableau de bord Supabase.
+- ⚠️ Supabase Auth signale que la protection contre les mots de passe compromis est désactivée. Le projet est sur le plan Free ; cette fonction est réservée au plan Pro et supérieur. Ne pas tenter de l'activer via SQL. En attendant, régler une longueur minimale d'au moins 8 caractères et exiger chiffres, minuscules, majuscules et symboles dans Authentication → Sign In / Providers → Email. Aucun passage au plan payant n'a été effectué.
 - ⚠️ Supabase signale 13 fonctions SECURITY DEFINER exécutables par les utilisateurs authentifiés. Elles sont prévues comme RPC métier ; l'audit SQL confirme qu'elles utilisent un `search_path` vide, refusent le rôle `anon` et vérifient les droits. Ne pas les supprimer sans remplacer les parcours d'écriture.
 - ℹ️ Les index signalés « unused » sont normaux dans une base avec très peu de trafic/données. Ne pas les supprimer uniquement sur cette base.
 - ⚠️ Le parcours Auth réel par e-mail et les tests E2E multi-tenant ne sont pas encore validés.
