@@ -62,7 +62,7 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 ### 4A — Annuaire des employés 🔄 (première version intégrée)
 - ✅ Fiches employés avec matricule, coordonnées professionnelles, poste, département, type de contrat, date d'embauche et statut.
 - ✅ Affectation d'un employé à plusieurs établissements avec un établissement principal.
-- ✅ Permissions `hr.read` et `hr.manage`, RLS et RPC sécurisés ; aucune écriture directe des tables depuis le navigateur.
+- ✅ Permissions `hr.read` et `hr.manage`, RLS et RPC sécurisés ; création et changement de statut via RPC, sans écriture directe des tables depuis le navigateur.
 - ⬜ Modification complète des fiches, gestion structurée des départements et historique des changements.
 
 ### 4B — Temps et absences ⬜
@@ -91,7 +91,7 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 
 ## Contrôles de sécurité supplémentaires
 
-- ✅ Les 26 tables publiques ont RLS activée ; aucun privilège direct n'est accordé à `anon` sur les tables publiques.
+- ✅ Les 28 tables publiques ont RLS activée ; aucun privilège direct n'est accordé à `anon` sur les tables publiques.
 - ✅ Les tables de rôles, permissions, invitations et membres sont en lecture seule pour les utilisateurs authentifiés ; les droits de gestion des établissements et paramètres restent soumis à la RLS.
 - ✅ Les tests SQL de sécurité des phases 1, 2 et 3 passent après le durcissement des privilèges.
 
