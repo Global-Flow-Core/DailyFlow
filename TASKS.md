@@ -10,7 +10,7 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 | --- | --- |
 | GitHub | ✅ Dépôt `Global-Flow-Core/DailyFlow`, branche principale `main`. |
 | Vercel | ✅ Projet `dailyflow` ; dernier déploiement de production READY sur le commit `377cc92`. |
-| Supabase | ✅ Projet `DailyFlow` actif ; 25 migrations enregistrées et présentes dans `supabase/migrations`. |
+| Supabase | ✅ Projet `DailyFlow` actif ; 27 migrations enregistrées et présentes dans `supabase/migrations`. |
 | CI | ✅ ESLint, TypeScript, Vitest et build de production réussis sur le dernier commit. |
 | Runtime | ✅ Aucun groupe d'erreurs runtime détecté sur les dernières 24 heures. |
 
@@ -54,6 +54,13 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ⬜ Consolider ventes, paiements, dépenses, autres revenus, factures et budgets sans double comptage.
 - ⬜ Ajouter filtres de période, établissement et vue consolidée de l'entreprise.
 
+### 3E — Rapports financiers 🔄 (première version intégrée)
+- ✅ Rapport par période et par établissement.
+- ✅ Encaissements POS confirmés, paiements de factures, autres revenus et dépenses agrégés côté PostgreSQL.
+- ✅ Calculs en bigint et bornes de dates adaptées au fuseau horaire de l'entreprise.
+- ✅ Contrôles `finance.read` + `sales.read`, accès établissement, utilisateur authentifié et période limitée à 10 ans.
+- ⬜ Vue consolidée multi-établissements, exports CSV/PDF et rapports de rentabilité comptable.
+
 ## Phase 4 — Ressources humaines ⬜
 
 - ⬜ Employés, contrats, départements et affectations aux établissements.
@@ -80,7 +87,7 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 
 ## Points d'attention actifs
 
-- ⚠️ Le contrôle Supabase Preview a renvoyé : `Remote migration versions not found in local migrations directory`. La liste des 25 versions du projet actif correspond pourtant aux 25 fichiers du dépôt. Il faut identifier pourquoi le contrôle Preview ne voit pas le même historique avant de s'appuyer dessus pour les prochaines migrations.
+- ⚠️ Le contrôle Supabase Preview a renvoyé : `Remote migration versions not found in local migrations directory`. La liste des versions du projet actif a été réalignée avec les fichiers du dépôt (27 versions / 27 fichiers après la Phase 3E). Il faut identifier pourquoi le contrôle Preview ne voit pas le même historique avant de s'appuyer dessus pour les prochaines migrations.
 - ⚠️ Supabase Auth signale que la protection contre les mots de passe compromis est désactivée. Le réglage doit être activé dans les paramètres Auth du tableau de bord Supabase.
 - ⚠️ Supabase signale 13 fonctions SECURITY DEFINER exécutables par les utilisateurs authentifiés. Elles sont prévues comme RPC métier ; l'audit SQL confirme qu'elles utilisent un `search_path` vide, refusent le rôle `anon` et vérifient les droits. Ne pas les supprimer sans remplacer les parcours d'écriture.
 - ℹ️ Les index signalés « unused » sont normaux dans une base avec très peu de trafic/données. Ne pas les supprimer uniquement sur cette base.

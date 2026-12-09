@@ -25,6 +25,7 @@ DailyFlow est une plateforme SaaS de gestion d'entreprise, conçue pour les entr
 - Budgets et suivi des réalisations.
 - Factures, lignes de facture et paiements partiels.
 - Devis, statuts et conversion atomique en facture.
+- Rapport financier par période : encaissements confirmés des ventes, paiements de factures, autres revenus et dépenses.
 
 Les ventes du point de vente et leurs paiements restent distincts des autres revenus et des paiements de factures afin d'éviter les doubles comptages.
 
