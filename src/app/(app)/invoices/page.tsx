@@ -71,18 +71,18 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
       <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Reste à encaisser</p><p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(totalDue,currency)}</p></CardContent></Card>
     </div>
 
-    {canManage ? <Card><CardHeader><CardTitle className="text-base">Créer une facture</CardTitle><CardDescription>La facture est émise dès sa création. Le numéro est attribué automatiquement pour l'établissement.</CardDescription></CardHeader><CardContent>
+    {canManage ? <Card><CardHeader><CardTitle className="text-base">Créer une facture</CardTitle><CardDescription>La facture est émise dès sa création. Le numéro est attribué automatiquement pour l&apos;établissement.</CardDescription></CardHeader><CardContent>
       <form action={createInvoice} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <label className="grid gap-1.5 text-sm font-medium">Client (facultatif)<select name="customer_id" defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="">Client non renseigné</option>{customers.map(customer=><option key={customer.id} value={customer.id}>{customer.company_name || customer.name}</option>)}</select></label>
         <label className="grid gap-1.5 text-sm font-medium">Désignation *<Input name="description" required maxLength={250} placeholder="Prestation ou produit"/></label>
         <label className="grid gap-1.5 text-sm font-medium">Quantité *<Input name="quantity" type="number" min="0.001" max="1000000" step="0.001" defaultValue="1" required/></label>
         <label className="grid gap-1.5 text-sm font-medium">Prix unitaire ({currency}) *<Input name="unit_price" type="number" min="0.01" step={currency==="XOF"||currency==="XAF"?"1":"0.01"} required/></label>
-        <label className="grid gap-1.5 text-sm font-medium">Date d'émission *<Input name="issue_date" type="date" required/></label>
+        <label className="grid gap-1.5 text-sm font-medium">Date d&apos;émission *<Input name="issue_date" type="date" required/></label>
         <label className="grid gap-1.5 text-sm font-medium">Date d'échéance *<Input name="due_date" type="date" required/></label>
         <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">Notes<Input name="notes" maxLength={1000} placeholder="Conditions ou précisions facultatives"/></label>
         <div className="sm:col-span-2 xl:col-span-3"><Button type="submit">Créer et émettre la facture</Button></div>
       </form>
-      <p className="mt-3 text-xs text-muted-foreground">Le champ client est facultatif. Pour l'instant, cette première version crée une ligne par facture ; les taxes et remises détaillées seront ajoutées dans l'éditeur de facture.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Le champ client est facultatif. Pour l&apos;instant, cette première version crée une ligne par facture ; les taxes et remises détaillées seront ajoutées dans l&apos;éditeur de facture.</p>
     </CardContent></Card> : null}
 
     <Card><CardHeader><CardTitle className="text-base">Historique des factures</CardTitle><CardDescription>{invoices.length} facture(s) affichée(s), maximum 200 pour cet établissement.</CardDescription></CardHeader><CardContent>
@@ -111,6 +111,6 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
         })}
       </div>}
     </CardContent></Card>
-    <p className="text-xs text-muted-foreground">Les factures et leurs encaissements sont suivis séparément des ventes du point de vente. Les encaissements de factures ne sont pas automatiquement ajoutés au chiffre d'affaires des ventes afin d'éviter tout double comptage.</p>
+    <p className="text-xs text-muted-foreground">Les factures et leurs encaissements sont suivis séparément des ventes du point de vente. Les encaissements de factures ne sont pas automatiquement ajoutés au chiffre d&apos;affaires des ventes afin d'éviter tout double comptage.</p>
   </div>;
 }
