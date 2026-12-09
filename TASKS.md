@@ -9,9 +9,9 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 | Élément | État |
 | --- | --- |
 | GitHub | ✅ Dépôt `Global-Flow-Core/DailyFlow`, branche principale `main`. |
-| Vercel | ✅ Projet `dailyflow` ; dernier déploiement de production READY sur le commit `377cc92`. |
-| Supabase | ✅ Projet `DailyFlow` actif ; 28 migrations enregistrées et présentes dans `supabase/migrations`. |
-| CI | ✅ ESLint, TypeScript, Vitest et build de production réussis sur le dernier commit. |
+| Vercel | ✅ Projet `dailyflow` ; dernier déploiement de production READY sur le commit `fd0dcdd`. Le déploiement des changements plus récents attend la réinitialisation du quota Vercel Hobby. |
+| Supabase | ✅ Projet `DailyFlow` actif ; 31 migrations enregistrées et présentes dans `supabase/migrations`. |
+| CI | ✅ ESLint, TypeScript, Vitest et build de production réussis sur le commit `a8122f7`. |
 | Runtime | ✅ Aucun groupe d'erreurs runtime détecté sur les dernières 24 heures. |
 
 ## Phase 1 — Fondations 🔄
@@ -50,22 +50,26 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ⬜ Éditeur multi-lignes, taxes configurables, export PDF et parcours d'annulation/correction.
 - ⬜ Tests d'intégration avec comptes authentifiés et établissements autorisés/non autorisés.
 
-### 3E — Rapports financiers ⬜
-- ⬜ Consolider ventes, paiements, dépenses, autres revenus, factures et budgets sans double comptage.
-- ⬜ Ajouter filtres de période, établissement et vue consolidée de l'entreprise.
-
 ### 3E — Rapports financiers 🔄 (première version intégrée)
-- ✅ Rapport par période et par établissement.
-- ✅ Encaissements POS confirmés, paiements de factures, autres revenus et dépenses agrégés côté PostgreSQL.
+- ✅ Rapport par période, pour un établissement ou tous les établissements actifs accessibles à l'utilisateur.
+- ✅ Encaissements POS confirmés, paiements de factures, autres revenus et dépenses agrégés côté PostgreSQL sans double comptage.
 - ✅ Calculs en bigint et bornes de dates adaptées au fuseau horaire de l'entreprise.
-- ✅ Contrôles `finance.read` + `sales.read`, accès établissement, utilisateur authentifié et période limitée à 10 ans.
-- ⬜ Vue consolidée multi-établissements, exports CSV/PDF et rapports de rentabilité comptable.
+- ✅ Contrôles `finance.read` + `sales.read`, utilisateur authentifié et accès à chaque établissement agrégé.
+- ⬜ Détail comparatif par établissement, exports CSV/PDF et rapports de rentabilité comptable.
 
-## Phase 4 — Ressources humaines ⬜
+## Phase 4 — Ressources humaines 🔄
 
-- ⬜ Employés, contrats, départements et affectations aux établissements.
-- ⬜ Présences, congés et planning.
-- ⬜ Paie et exports, après validation des règles applicables par pays.
+### 4A — Annuaire des employés 🔄 (première version intégrée)
+- ✅ Fiches employés avec matricule, coordonnées professionnelles, poste, département, type de contrat, date d'embauche et statut.
+- ✅ Affectation d'un employé à plusieurs établissements avec un établissement principal.
+- ✅ Permissions `hr.read` et `hr.manage`, RLS et RPC sécurisés ; aucune écriture directe des tables depuis le navigateur.
+- ⬜ Modification complète des fiches, gestion structurée des départements et historique des changements.
+
+### 4B — Temps et absences ⬜
+- ⬜ Présences, congés, absences et planning.
+
+### 4C — Paie ⬜
+- ⬜ Paie, bulletins et exports, après validation des règles applicables par pays.
 
 ## Phase 5 — Intelligence artificielle ⬜
 
@@ -93,8 +97,9 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 
 ## Points d'attention actifs
 
-- ⚠️ Le contrôle Supabase Preview a renvoyé : `Remote migration versions not found in local migrations directory`. La liste des versions du projet actif a été réalignée avec les fichiers du dépôt (27 versions / 27 fichiers après la Phase 3E). Il faut identifier pourquoi le contrôle Preview ne voit pas le même historique avant de s'appuyer dessus pour les prochaines migrations.
-- ⚠️ Supabase Auth signale que la protection contre les mots de passe compromis est désactivée. Le projet est sur le plan Free ; cette fonction est réservée au plan Pro et supérieur. Ne pas tenter de l'activer via SQL. En attendant, régler une longueur minimale d'au moins 8 caractères et exiger chiffres, minuscules, majuscules et symboles dans Authentication → Sign In / Providers → Email. Aucun passage au plan payant n'a été effectué.
-- ⚠️ Supabase signale 13 fonctions SECURITY DEFINER exécutables par les utilisateurs authentifiés. Elles sont prévues comme RPC métier ; l'audit SQL confirme qu'elles utilisent un `search_path` vide, refusent le rôle `anon` et vérifient les droits. Ne pas les supprimer sans remplacer les parcours d'écriture.
+- ⚠️ Le contrôle Supabase Preview continue de renvoyer `Remote migration versions not found in local migrations directory`. En revanche, la vérification manuelle de la base principale confirme 31 versions distantes / 31 fichiers locaux, sans écart. Le contrôle automatique pointe vers un projet Supabase Preview séparé auquel les outils actuels n'ont pas accès ; il reste à reconnecter ou corriger ce projet de prévisualisation.
+- ⚠️ Supabase Auth signale que la protection contre les mots de passe compromis est désactivée. Le projet est sur le plan Free ; cette fonction est réservée au plan Pro et supérieur. Aucun passage au plan payant n'a été effectué.
+- ⚠️ Supabase signale 16 fonctions SECURITY DEFINER exécutables par les utilisateurs authentifiés. L'audit SQL confirme que les 18 fonctions SECURITY DEFINER du schéma public utilisent un `search_path` vide, qu'aucune n'est exécutable par `anon` ou `PUBLIC`, et que les RPC exposées sont protégées par les permissions métier. Ne pas les supprimer sans remplacer les parcours d'écriture.
 - ℹ️ Les index signalés « unused » sont normaux dans une base avec très peu de trafic/données. Ne pas les supprimer uniquement sur cette base.
 - ⚠️ Le parcours Auth réel par e-mail et les tests E2E multi-tenant ne sont pas encore validés.
+- ⚠️ Vercel refuse actuellement de créer de nouveaux déploiements : limite Hobby de plus de 100 déploiements par jour, avec réessai dans 24 h. La production reste sur `fd0dcdd` ; aucun changement de forfait n'a été effectué.
