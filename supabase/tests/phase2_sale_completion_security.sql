@@ -1,6 +1,6 @@
 -- Verification read-only for Phase 2F.
--- Run in Supabase SQL Editor after applying 20261208110934_atomic_sale_completion_and_payments.sql, 20261208111500_harden_sale_completion.sql, and 20261208112550_revoke_direct_sale_writes_after_rpc_rollout.sql.
--- No business rows are inserted or modified by this script.
+-- Run after applying the atomic sale completion, payment, direct-write revocation,
+-- and legacy RPC revocation migrations. No business rows are inserted or modified.
 
 do $$
 declare
@@ -39,6 +39,11 @@ begin
      or not has_function_privilege('authenticated', 'public.complete_sale(uuid,uuid,uuid,bigint,text,text)', 'EXECUTE')
      or not has_function_privilege('authenticated', 'public.record_sale_payment(uuid,uuid,uuid,bigint,text,text)', 'EXECUTE') then
     raise exception 'authenticated_sale_rpc_grants_missing';
+  end if;
+
+  if has_function_privilege('anon', 'public.complete_sale(uuid)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.complete_sale(uuid)', 'EXECUTE') then
+    raise exception 'legacy_sale_rpc_must_not_be_client_executable';
   end if;
 
   if has_table_privilege('authenticated', 'public.sales', 'INSERT')
