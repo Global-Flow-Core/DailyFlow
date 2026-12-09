@@ -1,0 +1,33 @@
+-- Read-only security assertions for DailyFlow Phase 3C budgets.
+do $$
+begin
+  if not (select relrowsecurity from pg_class where oid='public.budgets'::regclass) then
+    raise exception 'budgets_rls_not_enabled';
+  end if;
+  if has_table_privilege('authenticated','public.budgets','INSERT')
+     or has_table_privilege('authenticated','public.budgets','UPDATE')
+     or has_table_privilege('authenticated','public.budgets','DELETE') then
+    raise exception 'direct_budget_writes_must_be_revoked';
+  end if;
+  if not has_table_privilege('authenticated','public.budgets','SELECT')
+     or not has_table_privilege('authenticated','public.budget_actuals','SELECT') then
+    raise exception 'budget_read_grants_missing';
+  end if;
+  if has_function_privilege('anon','public.create_budget(uuid,uuid,text,bigint,text,date,date,text)','EXECUTE') then
+    raise exception 'anon_must_not_execute_create_budget';
+  end if;
+  if not has_function_privilege('authenticated','public.create_budget(uuid,uuid,text,bigint,text,date,date,text)','EXECUTE') then
+    raise exception 'authenticated_budget_rpc_grant_missing';
+  end if;
+  if not (select prosecdef from pg_proc where oid='public.create_budget(uuid,uuid,text,bigint,text,date,date,text)'::regprocedure) then
+    raise exception 'budget_rpc_must_be_security_definer';
+  end if;
+  if not ((select proconfig from pg_proc where oid='public.create_budget(uuid,uuid,text,bigint,text,date,date,text)'::regprocedure) @> array['search_path=""']) then
+    raise exception 'budget_rpc_search_path_not_hardened';
+  end if;
+  if not ((select reloptions from pg_class where oid='public.budget_actuals'::regclass) @> array['security_invoker=true']) then
+    raise exception 'budget_actuals_view_must_be_security_invoker';
+  end if;
+end
+$$;
+select 'Phase 3C budget RLS and RPC grants verified' as result;
