@@ -17,9 +17,12 @@ begin
       raise exception 'invoice_select_grant_missing_on_%',v_table;
     end if;
   end loop;
-  if has_table_privilege('authenticated','public.document_counters','SELECT')
-     or has_table_privilege('authenticated','public.document_counters','INSERT')
-     or has_table_privilege('authenticated','public.document_counters','UPDATE') then
+  if to_regclass('public.document_counters') is not null or to_regclass('private.document_counters') is null then
+    raise exception 'document_counters_must_live_in_private_schema';
+  end if;
+  if has_table_privilege('authenticated','private.document_counters','SELECT')
+     or has_table_privilege('authenticated','private.document_counters','INSERT')
+     or has_table_privilege('authenticated','private.document_counters','UPDATE') then
     raise exception 'document_counters_must_not_be_client_accessible';
   end if;
   if has_function_privilege('anon','public.create_invoice(uuid,uuid,uuid,date,date,jsonb,text)','EXECUTE')
