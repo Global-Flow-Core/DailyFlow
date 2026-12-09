@@ -1,0 +1,85 @@
+-- Use the company's configured timezone when grouping timestamp-based POS receipts by date.
+create or replace function public.get_finance_report_summary(
+  p_organization_id uuid,
+  p_location_id uuid,
+  p_start_date date,
+  p_end_date date
+)
+returns table (
+  sales_received_minor bigint,
+  invoice_received_minor bigint,
+  other_revenue_minor bigint,
+  expenses_minor bigint,
+  sales_payment_count bigint,
+  invoice_payment_count bigint,
+  other_revenue_count bigint,
+  expense_count bigint
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_timezone text;
+  v_start timestamptz;
+  v_end timestamptz;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'authentication_required' using errcode = '28000';
+  end if;
+  if not private.has_permission(p_organization_id, 'finance.read')
+     or not private.has_permission(p_organization_id, 'sales.read')
+     or not private.can_access_location(p_location_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_start_date is null or p_end_date is null
+     or p_end_date < p_start_date
+     or p_end_date = date '9999-12-31'
+     or p_end_date - p_start_date > 3660 then
+    raise exception 'invalid_report_period' using errcode = '22023';
+  end if;
+
+  select o.timezone into v_timezone
+  from public.organizations o
+  where o.id = p_organization_id;
+  if v_timezone is null or not exists (select 1 from pg_timezone_names z where z.name = v_timezone) then
+    raise exception 'invalid_organization_timezone' using errcode = '22023';
+  end if;
+  v_start := p_start_date::timestamp at time zone v_timezone;
+  v_end := (p_end_date + 1)::timestamp at time zone v_timezone;
+
+  if not exists (
+    select 1 from public.locations l
+    where l.id = p_location_id and l.organization_id = p_organization_id and l.is_active = true
+  ) then
+    raise exception 'location_not_available' using errcode = '22023';
+  end if;
+
+  return query
+  select
+    coalesce((select sum(sp.amount_minor)::bigint from public.sale_payments sp
+      where sp.organization_id=p_organization_id and sp.location_id=p_location_id
+        and sp.status='confirmed' and sp.created_at>=v_start and sp.created_at<v_end),0)::bigint,
+    coalesce((select sum(ip.amount_minor)::bigint from public.invoice_payments ip
+      where ip.organization_id=p_organization_id and ip.location_id=p_location_id
+        and ip.received_at between p_start_date and p_end_date),0)::bigint,
+    coalesce((select sum(r.amount_minor)::bigint from public.other_revenues r
+      where r.organization_id=p_organization_id and r.location_id=p_location_id
+        and r.revenue_date between p_start_date and p_end_date),0)::bigint,
+    coalesce((select sum(e.amount_minor)::bigint from public.expenses e
+      where e.organization_id=p_organization_id and e.location_id=p_location_id
+        and e.expense_date between p_start_date and p_end_date),0)::bigint,
+    (select count(*)::bigint from public.sale_payments sp
+      where sp.organization_id=p_organization_id and sp.location_id=p_location_id
+        and sp.status='confirmed' and sp.created_at>=v_start and sp.created_at<v_end),
+    (select count(*)::bigint from public.invoice_payments ip
+      where ip.organization_id=p_organization_id and ip.location_id=p_location_id
+        and ip.received_at between p_start_date and p_end_date),
+    (select count(*)::bigint from public.other_revenues r
+      where r.organization_id=p_organization_id and r.location_id=p_location_id
+        and r.revenue_date between p_start_date and p_end_date),
+    (select count(*)::bigint from public.expenses e
+      where e.organization_id=p_organization_id and e.location_id=p_location_id
+        and e.expense_date between p_start_date and p_end_date);
+end;
+$function$;
