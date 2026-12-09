@@ -25,9 +25,16 @@ DailyFlow est une plateforme SaaS de gestion d'entreprise, conçue pour les entr
 - Budgets et suivi des réalisations.
 - Factures, lignes de facture et paiements partiels.
 - Devis, statuts et conversion atomique en facture.
-- Rapport financier par période : encaissements confirmés des ventes, paiements de factures, autres revenus et dépenses.
+- Rapport financier par période et par établissement, avec vue consolidée des établissements accessibles : encaissements confirmés des ventes, paiements de factures, autres revenus et dépenses.
 
 Les ventes du point de vente et leurs paiements restent distincts des autres revenus et des paiements de factures afin d'éviter les doubles comptages.
+
+### Ressources humaines
+- Annuaire des employés avec matricule, coordonnées professionnelles, poste, département, contrat et statut.
+- Affectation d'un employé à plusieurs établissements avec un établissement principal.
+- Permissions RH dédiées et contrôle d'accès par établissement.
+
+Les présences, congés, plannings, salaires et bulletins de paie restent à développer.
 
 ## Modules visibles dans l'application
 
