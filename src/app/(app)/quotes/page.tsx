@@ -71,7 +71,7 @@ export default async function QuotesPage({ searchParams }: PageProps) {
         <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">Notes<Input name="notes" maxLength={1000} placeholder="Conditions ou précisions facultatives"/></label>
         <div className="sm:col-span-2 xl:col-span-3"><Button type="submit">Créer et envoyer le devis</Button></div>
       </form>
-      <p className="mt-3 text-xs text-muted-foreground">Cette première version crée une ligne par devis. L'éditeur multi-lignes, les taxes et les remises détaillées seront ajoutés ensuite.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Cette première version crée une ligne par devis. L&apos;éditeur multi-lignes, les taxes et les remises détaillées seront ajoutés ensuite.</p>
     </CardContent></Card>:null}
 
     <Card><CardHeader><CardTitle className="text-base">Historique des devis</CardTitle><CardDescription>{quotes.length} devis affiché(s), maximum 200 pour cet établissement.</CardDescription></CardHeader><CardContent>
@@ -97,6 +97,6 @@ export default async function QuotesPage({ searchParams }: PageProps) {
         })}
       </div>}
     </CardContent></Card>
-    <p className="text-xs text-muted-foreground">Un devis accepté peut être converti une seule fois en facture. La conversion est atomique et copie les lignes et les montants sans enregistrer de revenu tant que le paiement de la facture n'est pas reçu.</p>
+    <p className="text-xs text-muted-foreground">Un devis accepté peut être converti une seule fois en facture. La conversion est atomique et copie les lignes et les montants sans enregistrer de revenu tant que le paiement de la facture n&apos;est pas reçu.</p>
   </div>;
 }
