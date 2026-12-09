@@ -105,7 +105,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
       ) : null}
       {params.success === "status" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
-          Le statut de l'employé a été mis à jour.
+          Le statut de l&apos;employé a été mis à jour.
         </p>
       ) : null}
       {params.error ? (
@@ -142,7 +142,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
           <CardHeader>
             <CardTitle className="text-base">Ajouter un employé</CardTitle>
             <CardDescription>
-              Une fiche peut être affectée à plusieurs établissements. Les informations personnelles ne sont visibles qu'aux rôles autorisés.
+              Une fiche peut être affectée à plusieurs établissements. Les informations personnelles ne sont visibles qu&apos;aux rôles autorisés.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -189,7 +189,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
                   </select>
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">
-                  Date d'embauche *
+                  Date d&apos;embauche *
                   <Input name="hired_on" type="date" required />
                 </label>
                 <div className="grid gap-2 sm:col-span-2 xl:col-span-3">
