@@ -2,80 +2,89 @@
 
 > Run your business. Master your flow.
 
-Plateforme SaaS de gestion d'entreprise (ventes, stocks, factures, finances, assistant IA), multi-entreprises,
-conçue d'abord pour l'Afrique francophone (lancement en Côte d'Ivoire) puis l'international.
+DailyFlow est une plateforme SaaS de gestion d'entreprise, conçue pour les entreprises d'Afrique francophone avec une ambition internationale. Elle est multi-entreprises et multi-établissements : chaque entreprise peut gérer plusieurs sites, avec une vue consolidée au niveau de l'entreprise.
 
-**État : en construction.** Seule la Phase 1A (design system et structure de l'application) est réalisée.
-Aucune fonctionnalité métier n'existe encore : les modules affichent une page « en préparation » et le
-tableau de bord n'affiche aucune donnée. Voir [`TASKS.md`](./TASKS.md) pour le suivi détaillé.
+**État du projet :** fondations, commerce et premières fonctions financières implémentés. Le produit reste en construction ; les parcours réels d'inscription et certaines fonctions de lancement doivent encore être validés.
 
-## Stack
+## Fonctionnalités actuellement intégrées
 
-Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind CSS 4 · composants shadcn/ui (écrits à la main,
-voir « Notes ») · Lucide · Supabase (PostgreSQL, Auth, Storage, RLS) · Vercel · Vitest + Testing Library.
+### Fondations
+- Authentification Supabase par session serveur et cookies.
+- Organisations, membres, rôles, permissions et établissements.
+- Sélection sécurisée de l'entreprise et de l'établissement actif.
+- Contrôle d'accès par entreprise, rôle, permission et établissement.
 
-## Démarrage
+### Commerce
+- Catégories et produits.
+- Clients et fournisseurs.
+- Stocks par établissement et journal des mouvements.
+- Ventes en brouillon, finalisation atomique et paiements.
 
-Prérequis : Node.js 22 (voir `engines` dans `package.json`) et npm.
+### Finance
+- Dépenses et autres revenus.
+- Budgets et suivi des réalisations.
+- Factures, lignes de facture et paiements partiels.
+- Devis, statuts et conversion atomique en facture.
+
+Les ventes du point de vente et leurs paiements restent distincts des autres revenus et des paiements de factures afin d'éviter les doubles comptages.
+
+## Modules visibles dans l'application
+
+Tableau de bord, établissements, produits, catégories, clients, fournisseurs, ventes, stock, finances, dépenses, revenus, budgets, factures, devis, rapports, employés, permissions, notifications, assistant IA, paramètres et abonnement.
+
+La présence d'une page dans la navigation ne signifie pas que son backend métier est terminé. Les modules Employés/RH, Rapports avancés, Assistant IA et Abonnement restent à développer ou à connecter.
+
+## Architecture technique
+
+- Next.js 16 App Router, React 19 et TypeScript strict.
+- Tailwind CSS 4 et composants UI internes.
+- Supabase PostgreSQL et Auth, politiques RLS.
+- Vercel pour les déploiements.
+- Vitest pour les tests unitaires.
+- Node.js 22.
+
+## Principes de sécurité
+
+- Les données métier sont isolées par organisation et, lorsque nécessaire, par établissement.
+- RLS est activée sur les tables métier exposées.
+- Les écritures sensibles passent par des fonctions RPC contrôlées ; les écritures directes du navigateur sont révoquées lorsque cela est nécessaire.
+- Les fonctions SECURITY DEFINER sensibles utilisent un `search_path` vide et vérifient l'utilisateur, les permissions et l'accès à l'établissement.
+- Les compteurs internes de factures/devis résident dans le schéma privé.
+- Les montants sont stockés en unités mineures entières avec un code devise (XOF, XAF, NGN, GHS, KES, USD, EUR).
+
+## Démarrage local
+
+Prérequis : Node.js 22 et npm.
 
 ```bash
-npm install
-cp .env.example .env.local   # puis renseigner les valeurs Supabase
-npm run dev                  # http://localhost:3000
+npm ci
+cp .env.example .env.local
+# Renseigner les variables Supabase nécessaires dans .env.local
+npm run dev
 ```
 
-## Scripts
+## Vérifications
 
-| Commande | Rôle |
-| --- | --- |
-| `npm run dev` | Serveur de développement |
-| `npm run build` / `npm start` | Build et exécution en production |
-| `npm run typecheck` | Vérification TypeScript |
-| `npm run lint` | ESLint |
-| `npm test` | Tests unitaires et de composants (Vitest) |
-
-## Variables d'environnement
-
-Voir `.env.example`. Règles impératives :
-
-- seules `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` sont publiques (la sécurité repose sur la RLS) ;
-- `SUPABASE_SERVICE_ROLE_KEY`, les clés Flutterwave et la clé OpenAI restent **côté serveur uniquement**, jamais
-  préfixées par `NEXT_PUBLIC_` ;
-- `.env.local` n'est jamais versionné.
-
-## Structure
-
-```
-src/
-  app/
-    layout.tsx, globals.css       thème, polices, design tokens
-    page.tsx                      page d'accueil
-    (app)/                        application : sidebar, topbar, navigation mobile
-      dashboard/                  tableau de bord (aucune donnée tant que les modules n'existent pas)
-      <module>/page.tsx           une page par module (interfaces visuelles en préparation, sans backend métier)
-    (dev)/design-system/          référence visuelle, 404 en production
-  components/ui/                  Button, Card, Badge, Input, Skeleton, Sheet
-  components/layout/              sidebar, topbar, navigation mobile
-  config/modules.ts               source unique des 20 modules (navigation, phase, fonctionnalités prévues)
-  lib/                            utilitaires (cn, formatage monétaire multi-devises)
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
 
-## Design system
+Les clés secrètes (service role, paiement, IA) doivent rester côté serveur et ne jamais être préfixées par `NEXT_PUBLIC_`.
 
-Identité : **bleu nuit profond** (barre latérale, texte), **bleu électrique** (actions), blanc et gris bleutés
-(surfaces). Couleurs fonctionnelles réservées aux états : succès, avertissement, information, erreur.
-Modes clair et sombre (classe `.dark`, bascule dans l'en-tête). Tous les tokens sont définis dans
-`src/app/globals.css` ; la page `/design-system` (hors production) les présente. Les animations respectent
-`prefers-reduced-motion`.
+## Déploiement et services
 
-## Montants et devises
+- GitHub : [Global-Flow-Core/DailyFlow](https://github.com/Global-Flow-Core/DailyFlow)
+- Vercel : projet `dailyflow`, production liée à `main`.
+- Supabase : projet `DailyFlow` (référence conservée dans la configuration de déploiement, jamais dans le code client).
 
-Chaque montant sera stocké en plus petite unité de la devise (entier) avec son code devise (`XOF`, `XAF`, `NGN`,
-`GHS`, `KES`, `USD`, `EUR`). `src/lib/money.ts` gère la conversion et l'affichage. XOF/XAF n'ont pas de décimales.
+## Prochaines étapes
 
-## Notes
-
-- La CLI shadcn n'a pas pu être utilisée (registre inaccessible depuis l'environnement de développement) : les
-  composants de `components/ui` sont écrits à la main dans le style shadcn/ui, avec `components.json` pour
-  que la CLI puisse en ajouter d'autres depuis une machine ayant accès au registre (non vérifié).
-- `package-lock.json` est versionné : `npm ci` garantit des installations reproductibles (Node 22).
+1. Finaliser l'alignement et la validation de l'historique des migrations Supabase Preview.
+2. Activer la protection Supabase Auth contre les mots de passe compromis.
+3. Tester les parcours Auth par e-mail sur un vrai compte de test.
+4. Compléter les factures/devis (édition multi-lignes, PDF, taxes, annulation et corrections).
+5. Développer RH, rapports avancés, assistant IA, abonnements et intégrations de paiement.
+6. Effectuer des tests E2E multi-entreprises et multi-établissements avant ouverture commerciale.
