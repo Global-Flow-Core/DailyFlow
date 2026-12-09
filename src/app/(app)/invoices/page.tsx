@@ -78,7 +78,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
         <label className="grid gap-1.5 text-sm font-medium">Quantité *<Input name="quantity" type="number" min="0.001" max="1000000" step="0.001" defaultValue="1" required/></label>
         <label className="grid gap-1.5 text-sm font-medium">Prix unitaire ({currency}) *<Input name="unit_price" type="number" min="0.01" step={currency==="XOF"||currency==="XAF"?"1":"0.01"} required/></label>
         <label className="grid gap-1.5 text-sm font-medium">Date d&apos;émission *<Input name="issue_date" type="date" required/></label>
-        <label className="grid gap-1.5 text-sm font-medium">Date d'échéance *<Input name="due_date" type="date" required/></label>
+        <label className="grid gap-1.5 text-sm font-medium">Date d&apos;échéance *<Input name="due_date" type="date" required/></label>
         <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">Notes<Input name="notes" maxLength={1000} placeholder="Conditions ou précisions facultatives"/></label>
         <div className="sm:col-span-2 xl:col-span-3"><Button type="submit">Créer et émettre la facture</Button></div>
       </form>
@@ -111,6 +111,6 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
         })}
       </div>}
     </CardContent></Card>
-    <p className="text-xs text-muted-foreground">Les factures et leurs encaissements sont suivis séparément des ventes du point de vente. Les encaissements de factures ne sont pas automatiquement ajoutés au chiffre d&apos;affaires des ventes afin d'éviter tout double comptage.</p>
+    <p className="text-xs text-muted-foreground">Les factures et leurs encaissements sont suivis séparément des ventes du point de vente. Les encaissements de factures ne sont pas automatiquement ajoutés au chiffre d&apos;affaires des ventes afin d&apos;éviter tout double comptage.</p>
   </div>;
 }
