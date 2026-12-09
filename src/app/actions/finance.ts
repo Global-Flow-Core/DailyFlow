@@ -128,3 +128,51 @@ export async function createOtherRevenue(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/revenues?success=created");
 }
+
+
+export async function createBudget(formData: FormData) {
+  const context = await getFinanceWriteContext("/budgets");
+  const category = readText(formData, "category");
+  const amount = parseAmount(readText(formData, "amount"), context.currency);
+  const periodStart = readText(formData, "period_start");
+  const periodEnd = readText(formData, "period_end");
+  const notes = readText(formData, "notes");
+
+  const validDate = (value: string) => {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    const parsed = new Date(value + "T00:00:00.000Z");
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  };
+  const durationDays = validDate(periodStart) && validDate(periodEnd)
+    ? (Date.parse(periodEnd + "T00:00:00.000Z") - Date.parse(periodStart + "T00:00:00.000Z")) / 86_400_000
+    : -1;
+
+  if (
+    category.length < 1 || category.length > 80 ||
+    amount === null || !validDate(periodStart) || !validDate(periodEnd) ||
+    durationDays < 0 || durationDays > 366 || notes.length > 500
+  ) redirect("/budgets?error=invalid");
+
+  const { error } = await context.supabase.rpc("create_budget", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_category: category,
+    p_amount_minor: amount,
+    p_currency: context.currency,
+    p_period_start: periodStart,
+    p_period_end: periodEnd,
+    p_notes: notes || null,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/budgets?error=forbidden");
+    if (error.code === "23505") redirect("/budgets?error=overlap");
+    if (error.code === "22023") redirect("/budgets?error=invalid");
+    redirect("/budgets?error=save");
+  }
+
+  revalidatePath("/budgets");
+  revalidatePath("/finances");
+  revalidatePath("/dashboard");
+  redirect("/budgets?success=created");
+}
