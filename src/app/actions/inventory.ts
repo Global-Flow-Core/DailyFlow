@@ -57,7 +57,7 @@ export async function recordInventoryMovement(formData: FormData) {
     redirect("/stock?error=invalid");
   }
 
-  const { error } = await context.supabase.rpc("record_inventory_movement", {
+  const { error } = await context.supabase.rpc("record_manual_inventory_movement", {
     p_organization_id: context.activeOrganization.id,
     p_location_id: context.activeLocation.id,
     p_product_id: productId,
