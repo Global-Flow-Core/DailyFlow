@@ -69,7 +69,7 @@ function emptySummary(): ReportSummary {
 }
 
 function countLabel(count: bigint): string {
-  return `${count.toString()} opération${count === 1n ? "" : "s"}`;
+  return `${count.toString()} opération${count.toString() === "1" ? "" : "s"}`;
 }
 
 export default async function ReportsPage({ searchParams }: PageProps) {
