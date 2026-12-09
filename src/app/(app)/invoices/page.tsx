@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, FileText, Receipt } from "lucide-react";
+import { ArrowUpRight, FileText } from "lucide-react";
 
 import { createInvoice, recordInvoicePayment } from "@/app/actions/finance";
 import { PageHeader } from "@/components/page-header";
@@ -73,7 +73,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
 
     {canManage ? <Card><CardHeader><CardTitle className="text-base">Créer une facture</CardTitle><CardDescription>La facture est émise dès sa création. Le numéro est attribué automatiquement pour l'établissement.</CardDescription></CardHeader><CardContent>
       <form action={createInvoice} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <label className="grid gap-1.5 text-sm font-medium">Client<Input asChild={undefined} name="customer_id" type="text" placeholder="Identifiant client facultatif" /></label>
+        <label className="grid gap-1.5 text-sm font-medium">Client (facultatif)<select name="customer_id" defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="">Client non renseigné</option>{customers.map(customer=><option key={customer.id} value={customer.id}>{customer.company_name || customer.name}</option>)}</select></label>
         <label className="grid gap-1.5 text-sm font-medium">Désignation *<Input name="description" required maxLength={250} placeholder="Prestation ou produit"/></label>
         <label className="grid gap-1.5 text-sm font-medium">Quantité *<Input name="quantity" type="number" min="0.001" max="1000000" step="0.001" defaultValue="1" required/></label>
         <label className="grid gap-1.5 text-sm font-medium">Prix unitaire ({currency}) *<Input name="unit_price" type="number" min="0.01" step={currency==="XOF"||currency==="XAF"?"1":"0.01"} required/></label>
@@ -94,7 +94,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
           const payments=paymentsByInvoice.get(invoice.id)??[];
           return <div key={invoice.id} className="rounded-lg border p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{invoice.invoice_number}</p><Badge variant={invoice.status==="paid"?"success":overdue?"destructive":"outline"}>{overdue?"En retard":statusLabels[invoice.status]??invoice.status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{invoice.customer_id?customerNames.get(invoice.customer_id)??"Client":"Client non renseigné"}</p><p className="mt-1 text-xs text-muted-foreground">Émise le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.issue_date+"T12:00:00"))} · Échéance {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.due_date+"T12:00:00"))}</p></div>
+              <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{invoice.invoice_number}</p><Badge variant={invoice.status==="paid"?"default":overdue?"destructive":"outline"}>{overdue?"En retard":statusLabels[invoice.status]??invoice.status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{invoice.customer_id?customerNames.get(invoice.customer_id)??"Client":"Client non renseigné"}</p><p className="mt-1 text-xs text-muted-foreground">Émise le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.issue_date+"T12:00:00"))} · Échéance {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.due_date+"T12:00:00"))}</p></div>
               <div className="sm:text-right"><p className="text-lg font-semibold tabular-nums">{formatMoney(total,invoice.currency as CurrencyCode)}</p><p className="text-xs text-muted-foreground">Payé : {formatMoney(paid,invoice.currency as CurrencyCode)}</p><p className="text-xs text-muted-foreground">Reste : {formatMoney(balance,invoice.currency as CurrencyCode)}</p></div>
             </div>
             {invoiceItems.length ? <div className="mt-3 space-y-1 border-t pt-3">{invoiceItems.map(item=><div key={item.id} className="flex justify-between gap-3 text-sm"><span>{item.description} × {item.quantity}</span><span className="font-medium tabular-nums">{formatMoney(Number(item.line_total_minor),invoice.currency as CurrencyCode)}</span></div>)}</div> : null}
