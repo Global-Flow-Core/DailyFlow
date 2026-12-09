@@ -2,6 +2,7 @@
 do $$
 declare
   v_proc regprocedure := 'public.get_finance_report_summary(uuid,uuid,date,date)'::regprocedure;
+  v_definition text;
 begin
   if has_function_privilege('anon',v_proc,'EXECUTE') then
     raise exception 'anon_must_not_execute_finance_report';
@@ -15,10 +16,16 @@ begin
   if not ((select proconfig from pg_proc where oid=v_proc) @> array['search_path=""']) then
     raise exception 'finance_report_search_path_not_hardened';
   end if;
-  if position('private.has_permission' in pg_get_functiondef(v_proc)) = 0
-     or position('private.can_access_location' in pg_get_functiondef(v_proc)) = 0 then
+  v_definition := pg_get_functiondef(v_proc);
+  if position('private.has_permission' in v_definition) = 0
+     or position('private.can_access_location' in v_definition) = 0 then
     raise exception 'finance_report_permission_checks_missing';
+  end if;
+  if position('p_location_id is null' in v_definition) = 0
+     or position('accessible_locations' in v_definition) = 0
+     or position('l.is_active = true' in v_definition) = 0 then
+    raise exception 'consolidated_report_location_scope_missing';
   end if;
 end
 $$;
-select 'Phase 3E financial reporting RPC security verified' as result;
+select 'Phase 3E financial reporting RPC security and multi-location scope verified' as result;
