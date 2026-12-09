@@ -63,7 +63,7 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ✅ Tables `employees` et `employee_locations`, avec RLS.
 - ✅ Fiches avec matricule, coordonnées professionnelles, poste, département, type de contrat, date d'embauche, notes et statut.
 - ✅ Affectation à plusieurs établissements avec établissement principal.
-- ✅ Permissions `hr.read` et `hr.manage) : propriétaire/administrateur peuvent gérer ; responsable peut consulter.
+- ✅ Permissions `hr.read` et `hr.manage` : propriétaire/administrateur peuvent gérer ; responsable peut consulter.
 - ✅ Création et changement de statut via RPC contrôlés ; écritures directes navigateur révoquées.
 - ✅ Test SQL de sécurité exécuté sur le projet Supabase ; aucune donnée métier créée ou modifiée pendant le test.
 - ✅ CI et Quality réussis sur le commit `a8122f7`.
