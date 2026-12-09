@@ -1,12 +1,287 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowDownRight, ArrowUpRight, ChartNoAxesCombined, FileText, Receipt, Wallet } from "lucide-react";
 
-import { ModulePlaceholder } from "@/components/module-placeholder";
-import { requireModule } from "@/config/modules";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { getUserPermissionCodes } from "@/lib/permissions";
+import { formatMoney, type CurrencyCode } from "@/lib/money";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
-const mod = requireModule("reports");
+export const metadata: Metadata = { title: "Rapports financiers" };
 
-export const metadata: Metadata = { title: mod.label };
+type PageProps = {
+  searchParams?: Promise<{ from?: string; to?: string }>;
+};
 
-export default function Page() {
-  return <ModulePlaceholder module={mod} />;
+type ReportSummary = {
+  sales_received_minor: string | number;
+  invoice_received_minor: string | number;
+  other_revenue_minor: string | number;
+  expenses_minor: string | number;
+  sales_payment_count: string | number;
+  invoice_payment_count: string | number;
+  other_revenue_count: string | number;
+  expense_count: string | number;
+};
+
+function dateInTimezone(timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+function isValidDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function emptySummary(): ReportSummary {
+  return {
+    sales_received_minor: 0,
+    invoice_received_minor: 0,
+    other_revenue_minor: 0,
+    expenses_minor: 0,
+    sales_payment_count: 0,
+    invoice_payment_count: 0,
+    other_revenue_count: 0,
+    expense_count: 0,
+  };
+}
+
+function countLabel(count: bigint): string {
+  return `${count.toString()} opération${count === 1n ? "" : "s"}`;
+}
+
+export default async function ReportsPage({ searchParams }: PageProps) {
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+
+  if (!permissions.has("finance.read") || !permissions.has("sales.read")) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <Badge variant="outline">Accès limité</Badge>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Votre rôle ne permet pas de consulter les rapports financiers.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!context.activeLocation) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Rapports" description="Analyse des mouvements financiers." />
+        <Card>
+          <CardContent className="p-6 text-center">
+            <p className="text-sm font-medium">Aucun établissement sélectionné</p>
+            <Link href="/locations" className="mt-3 inline-block text-sm text-primary hover:underline">
+              Voir les établissements
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const params = (await searchParams) ?? {};
+  const today = dateInTimezone(context.activeOrganization.timezone || "Africa/Abidjan");
+  const firstDayOfMonth = `${today.slice(0, 7)}-01`;
+  const requestedFrom = params.from ?? firstDayOfMonth;
+  const requestedTo = params.to ?? today;
+  const periodValid =
+    isValidDate(requestedFrom) &&
+    isValidDate(requestedTo) &&
+    requestedTo >= requestedFrom &&
+    Date.parse(requestedTo) - Date.parse(requestedFrom) <= 3660 * 86_400_000;
+  const from = periodValid ? requestedFrom : firstDayOfMonth;
+  const to = periodValid ? requestedTo : today;
+
+  const { data, error } = await context.supabase.rpc("get_finance_report_summary", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_start_date: from,
+    p_end_date: to,
+  });
+
+  if (error) {
+    throw new Error("Impossible de charger les rapports financiers.");
+  }
+
+  const summary = ((data ?? [])[0] ?? emptySummary()) as ReportSummary;
+  const salesReceived = BigInt(summary.sales_received_minor ?? 0);
+  const invoiceReceived = BigInt(summary.invoice_received_minor ?? 0);
+  const otherRevenue = BigInt(summary.other_revenue_minor ?? 0);
+  const expenses = BigInt(summary.expenses_minor ?? 0);
+  const cashInflows = salesReceived + invoiceReceived + otherRevenue;
+  const cashMovement = cashInflows - expenses;
+  const currency = context.activeOrganization.base_currency as CurrencyCode;
+
+  const entries = [
+    {
+      label: "Encaissements des ventes",
+      amount: salesReceived,
+      count: BigInt(summary.sales_payment_count ?? 0),
+      description: "Paiements confirmés du point de vente.",
+      icon: Wallet,
+    },
+    {
+      label: "Encaissements des factures",
+      amount: invoiceReceived,
+      count: BigInt(summary.invoice_payment_count ?? 0),
+      description: "Règlements reçus sur les factures clients.",
+      icon: Receipt,
+    },
+    {
+      label: "Autres revenus",
+      amount: otherRevenue,
+      count: BigInt(summary.other_revenue_count ?? 0),
+      description: "Revenus enregistrés hors ventes et factures.",
+      icon: ArrowUpRight,
+    },
+    {
+      label: "Dépenses",
+      amount: expenses,
+      count: BigInt(summary.expense_count ?? 0),
+      description: "Dépenses enregistrées sur la période.",
+      icon: ArrowDownRight,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Rapports financiers"
+        description={`Mouvements financiers de ${context.activeLocation.name}.`}
+        badge={<Badge variant="info">Données réelles</Badge>}
+        actions={
+          <Link
+            href="/finances"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent"
+          >
+            Vue finances
+          </Link>
+        }
+      />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Période du rapport</CardTitle>
+          <CardDescription>Choisissez les dates à analyser. La période maximale est de 10 ans.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action="/reports" method="get" className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex-1 space-y-2">
+              <label htmlFor="report-from" className="text-sm font-medium">Du</label>
+              <Input id="report-from" name="from" type="date" defaultValue={from} required />
+            </div>
+            <div className="flex-1 space-y-2">
+              <label htmlFor="report-to" className="text-sm font-medium">Au</label>
+              <Input id="report-to" name="to" type="date" defaultValue={to} required />
+            </div>
+            <Button type="submit">Actualiser</Button>
+          </form>
+          {!periodValid ? (
+            <p className="mt-3 text-sm text-destructive">
+              La période demandée est invalide. Les données du mois en cours sont affichées.
+            </p>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Card>
+          <CardContent className="flex items-center justify-between p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">Total des encaissements</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(cashInflows, currency)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Ventes + factures + autres revenus</p>
+            </div>
+            <span className="rounded-lg bg-secondary p-3 text-primary"><ArrowUpRight className="size-5" /></span>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center justify-between p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">Total des dépenses</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(expenses, currency)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{countLabel(BigInt(summary.expense_count ?? 0))}</p>
+            </div>
+            <span className="rounded-lg bg-secondary p-3 text-primary"><ArrowDownRight className="size-5" /></span>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center justify-between p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">Mouvement net de trésorerie</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(cashMovement, currency)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Encaissements moins dépenses</p>
+            </div>
+            <span className="rounded-lg bg-secondary p-3 text-primary"><ChartNoAxesCombined className="size-5" /></span>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Détail des mouvements</CardTitle>
+          <CardDescription>
+            Du {from} au {to} · {context.activeLocation.name}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="divide-y">
+          {entries.map((entry) => {
+            const Icon = entry.icon;
+            return (
+              <div key={entry.label} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="mt-0.5 rounded-lg bg-secondary p-2 text-primary"><Icon className="size-4" /></span>
+                  <div className="min-w-0">
+                    <p className="font-medium">{entry.label}</p>
+                    <p className="text-sm text-muted-foreground">{entry.description} {countLabel(entry.count)}.</p>
+                  </div>
+                </div>
+                <p className="shrink-0 text-right font-semibold tabular-nums">{formatMoney(entry.amount, currency)}</p>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-medium">Poursuivre la gestion financière</p>
+            <p className="text-sm text-muted-foreground">Consultez les factures, les dépenses et les autres revenus enregistrés.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/invoices" className="inline-flex h-9 items-center gap-2 rounded-md border border-input px-3 text-sm hover:bg-accent"><FileText className="size-4" /> Factures</Link>
+            <Link href="/expenses" className="inline-flex h-9 items-center gap-2 rounded-md border border-input px-3 text-sm hover:bg-accent">Dépenses</Link>
+            <Link href="/revenues" className="inline-flex h-9 items-center gap-2 rounded-md border border-input px-3 text-sm hover:bg-accent">Revenus</Link>
+          </div>
+        </CardContent>
+      </Card>
+
+      <p className="text-xs text-muted-foreground">
+        Ce rapport présente les encaissements réellement reçus et les dépenses enregistrées. Il ne représente pas le bénéfice comptable :
+        les factures non réglées, les créances, les dettes, les amortissements et les autres ajustements comptables ne sont pas inclus.
+        Les paiements des ventes et des factures sont comptés dans des registres séparés.
+      </p>
+    </div>
+  );
 }
