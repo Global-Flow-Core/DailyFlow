@@ -1,12 +1,324 @@
 import type { Metadata } from "next";
+import { BriefcaseBusiness, Users } from "lucide-react";
 
-import { ModulePlaceholder } from "@/components/module-placeholder";
-import { requireModule } from "@/config/modules";
+import { createEmployee, updateEmployeeStatus } from "@/app/actions/hr";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { getUserPermissionCodes } from "@/lib/permissions";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
-const mod = requireModule("employees");
+export const metadata: Metadata = { title: "Employés" };
 
-export const metadata: Metadata = { title: mod.label };
+type PageProps = {
+  searchParams?: Promise<{ success?: string; error?: string }>;
+};
 
-export default function Page() {
-  return <ModulePlaceholder module={mod} />;
+const errors: Record<string, string> = {
+  forbidden: "Votre rôle ne permet pas cette opération ou vous n'avez pas accès à tous les établissements concernés.",
+  invalid: "Vérifiez les informations saisies et les établissements sélectionnés.",
+  duplicate: "Ce matricule existe déjà dans cette entreprise.",
+  save: "L'opération n'a pas pu être enregistrée. Réessayez.",
+};
+
+const statusLabels: Record<string, string> = {
+  active: "Actif",
+  on_leave: "En congé",
+  suspended: "Suspendu",
+  terminated: "Terminé",
+};
+
+const employmentLabels: Record<string, string> = {
+  permanent: "CDI",
+  fixed_term: "CDD",
+  temporary: "Temporaire",
+  intern: "Stagiaire",
+  contractor: "Prestataire",
+};
+
+export default async function EmployeesPage({ searchParams }: PageProps) {
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  const canRead = permissions.has("hr.read");
+  const canManage = permissions.has("hr.manage");
+  const params = searchParams ? await searchParams : {};
+
+  if (!canRead) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <Badge variant="outline">Accès limité</Badge>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Votre rôle ne permet pas de consulter les fiches employés.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const [employeesResult, assignmentsResult] = await Promise.all([
+    context.supabase
+      .from("employees")
+      .select("id,employee_number,first_name,last_name,email,phone,job_title,department,employment_type,status,hired_on,created_at")
+      .eq("organization_id", context.activeOrganization.id)
+      .order("last_name")
+      .order("first_name")
+      .limit(200),
+    context.supabase
+      .from("employee_locations")
+      .select("employee_id,location_id,is_primary")
+      .eq("organization_id", context.activeOrganization.id),
+  ]);
+
+  if (employeesResult.error || assignmentsResult.error) {
+    throw new Error("Impossible de charger les fiches employés.");
+  }
+
+  const employees = employeesResult.data ?? [];
+  const assignmentsByEmployee = new Map<string, { name: string; isPrimary: boolean }[]>();
+  for (const assignment of assignmentsResult.data ?? []) {
+    const location = context.locations.find((item) => item.id === assignment.location_id);
+    if (!location) continue;
+    const current = assignmentsByEmployee.get(assignment.employee_id) ?? [];
+    current.push({ name: location.name, isPrimary: assignment.is_primary });
+    assignmentsByEmployee.set(assignment.employee_id, current);
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Employés"
+        description="Annuaire du personnel de votre entreprise, avec affectations multi-établissements."
+        badge={<Badge variant="info">Phase RH — première version</Badge>}
+      />
+
+      {params.success === "created" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+          La fiche employé a été créée.
+        </p>
+      ) : null}
+      {params.success === "status" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+          Le statut de l'employé a été mis à jour.
+        </p>
+      ) : null}
+      {params.error ? (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {errors[params.error] ?? "Une erreur est survenue."}
+        </p>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardContent className="flex items-center justify-between p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">Employés visibles</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{employees.length}</p>
+              <p className="mt-1 text-xs text-muted-foreground">200 fiches récentes maximum</p>
+            </div>
+            <span className="rounded-lg bg-secondary p-3 text-primary"><Users className="size-5" /></span>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center justify-between p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">Établissements accessibles</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{context.locations.length}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Affectations contrôlées par établissement</p>
+            </div>
+            <span className="rounded-lg bg-secondary p-3 text-primary"><BriefcaseBusiness className="size-5" /></span>
+          </CardContent>
+        </Card>
+      </div>
+
+      {canManage ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Ajouter un employé</CardTitle>
+            <CardDescription>
+              Une fiche peut être affectée à plusieurs établissements. Les informations personnelles ne sont visibles qu'aux rôles autorisés.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {context.locations.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucun établissement accessible pour créer une fiche employé.</p>
+            ) : (
+              <form action={createEmployee} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Matricule *
+                  <Input name="employee_number" required maxLength={40} placeholder="EMP-001" />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Prénom *
+                  <Input name="first_name" required maxLength={100} />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Nom *
+                  <Input name="last_name" required maxLength={100} />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  E-mail
+                  <Input name="email" type="email" maxLength={320} />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Téléphone
+                  <Input name="phone" type="tel" maxLength={40} placeholder="+225..." />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Poste
+                  <Input name="job_title" maxLength={120} placeholder="Responsable commercial" />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Département
+                  <Input name="department" maxLength={100} placeholder="Ventes, Finance..." />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Type de contrat *
+                  <select name="employment_type" defaultValue="permanent" required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                    <option value="permanent">CDI</option>
+                    <option value="fixed_term">CDD</option>
+                    <option value="temporary">Temporaire</option>
+                    <option value="intern">Stagiaire</option>
+                    <option value="contractor">Prestataire</option>
+                  </select>
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Date d'embauche *
+                  <Input name="hired_on" type="date" required />
+                </label>
+                <div className="grid gap-2 sm:col-span-2 xl:col-span-3">
+                  <p className="text-sm font-medium">Établissements affectés *</p>
+                  <div className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {context.locations.map((location) => (
+                      <label key={location.id} className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          name="location_ids"
+                          value={location.id}
+                          defaultChecked={location.id === context.activeLocation?.id}
+                          className="size-4 rounded border-input"
+                        />
+                        {location.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Établissement principal *
+                  <select
+                    name="primary_location_id"
+                    defaultValue={context.activeLocation?.id ?? context.locations[0].id}
+                    required
+                    className="h-10 rounded-md border border-input bg-card px-3 text-sm"
+                  >
+                    {context.locations.map((location) => (
+                      <option key={location.id} value={location.id}>{location.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
+                  Notes
+                  <Input name="notes" maxLength={1000} placeholder="Informations professionnelles utiles (facultatif)" />
+                </label>
+                <div className="sm:col-span-2 xl:col-span-3">
+                  <Button type="submit">Créer la fiche employé</Button>
+                </div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="flex items-center gap-3 p-4">
+            <Badge variant="outline">Lecture seule</Badge>
+            <p className="text-sm text-muted-foreground">Votre rôle peut consulter les employés, mais pas créer ou modifier leurs statuts.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Annuaire des employés</CardTitle>
+          <CardDescription>{employees.length} fiche(s) visible(s) selon vos permissions et vos établissements.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {employees.length === 0 ? (
+            <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center">
+              <Users className="mb-2 size-6 text-muted-foreground" />
+              <p className="text-sm font-medium">Aucun employé enregistré</p>
+              <p className="mt-1 text-xs text-muted-foreground">Les fiches créées apparaîtront ici.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full min-w-[980px] text-left text-sm">
+                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">Employé</th>
+                    <th className="px-4 py-3 font-medium">Poste / département</th>
+                    <th className="px-4 py-3 font-medium">Contrat</th>
+                    <th className="px-4 py-3 font-medium">Établissements</th>
+                    <th className="px-4 py-3 font-medium">Statut</th>
+                    {canManage ? <th className="px-4 py-3 font-medium">Modifier le statut</th> : null}
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {employees.map((employee) => {
+                    const assignments = assignmentsByEmployee.get(employee.id) ?? [];
+                    return (
+                      <tr key={employee.id} className="hover:bg-muted/20">
+                        <td className="px-4 py-3">
+                          <p className="font-medium">{employee.first_name} {employee.last_name}</p>
+                          <p className="text-xs text-muted-foreground">{employee.employee_number}</p>
+                          <p className="text-xs text-muted-foreground">{employee.email || employee.phone || "—"}</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <p>{employee.job_title || "—"}</p>
+                          <p className="text-xs text-muted-foreground">{employee.department || "—"}</p>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">{employmentLabels[employee.employment_type] ?? employee.employment_type}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap gap-1">
+                            {assignments.map((assignment) => (
+                              <Badge key={assignment.name} variant={assignment.isPrimary ? "secondary" : "outline"}>
+                                {assignment.name}{assignment.isPrimary ? " · principal" : ""}
+                              </Badge>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant={employee.status === "active" ? "success" : "outline"}>
+                            {statusLabels[employee.status] ?? employee.status}
+                          </Badge>
+                        </td>
+                        {canManage ? (
+                          <td className="px-4 py-3">
+                            <form action={updateEmployeeStatus} className="flex items-center gap-2">
+                              <input type="hidden" name="employee_id" value={employee.id} />
+                              <select name="status" defaultValue={employee.status} className="h-9 rounded-md border border-input bg-card px-2 text-xs">
+                                <option value="active">Actif</option>
+                                <option value="on_leave">En congé</option>
+                                <option value="suspended">Suspendu</option>
+                                <option value="terminated">Terminé</option>
+                              </select>
+                              <Button type="submit" size="sm" variant="outline">Enregistrer</Button>
+                            </form>
+                          </td>
+                        ) : null}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
