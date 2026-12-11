@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Activity, ArrowUpRight, BarChart3, CalendarDays, CircleDollarSign, Landmark, TrendingDown, TrendingUp } from "lucide-react";
+import { Activity, ArrowUpRight, CalendarDays, CircleDollarSign, Landmark, TrendingDown, TrendingUp } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { BusinessContextCard } from "@/components/dashboard/business-context-card";
