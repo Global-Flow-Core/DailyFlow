@@ -1,5 +1,5 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Waves } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -11,10 +11,19 @@ type BrandProps = {
 
 export function Brand({ className, tone = "default" }: BrandProps) {
   return (
-    <Link href="/" className={cn("flex items-center gap-2.5", className)} aria-label="DailyFlow, accueil">
-      <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.45_0.2_285)] text-white shadow-sm">
-        <Waves className="size-4" aria-hidden="true" />
-      </span>
+    <Link
+      href="/"
+      className={cn("flex items-center gap-2.5", className)}
+      aria-label="DailyFlow, accueil"
+    >
+      <Image
+        src="/dailyflow-logo.svg"
+        alt="Logo DailyFlow"
+        width={48}
+        height={46}
+        priority
+        className="size-11 shrink-0 object-contain"
+      />
       <span
         className={cn(
           "text-lg font-semibold tracking-tight",
