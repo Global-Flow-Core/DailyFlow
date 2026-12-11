@@ -151,7 +151,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   }
 
   return (
-    <div className="w-full max-w-md space-y-8">
+    <section className="mx-auto w-full max-w-md space-y-8 rounded-2xl border border-border/70 bg-card/95 p-6 shadow-xl shadow-primary/5 backdrop-blur-sm sm:p-8">
       <div className="flex justify-center">
         <Brand />
       </div>
@@ -311,6 +311,6 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           </Link>
         )}
       </div>
-    </div>
+    </section>
   );
 }
