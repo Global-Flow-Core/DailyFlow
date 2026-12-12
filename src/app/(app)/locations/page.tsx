@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Building2, MapPin, Plus } from "lucide-react";
 
 import { LocationCreateForm } from "@/components/organizations/location-create-form";
@@ -21,6 +22,7 @@ const errorMessages: Record<string, string> = {
   forbidden: "Vous n'avez pas les droits pour gérer cet établissement.",
   save: "L'établissement n'a pas pu être enregistré. Réessayez.",
   "no-accessible-location": "Aucun établissement accessible n'a été trouvé pour cette entreprise.",
+  "subscription-check": "Impossible de vérifier vos abonnements. Réessayez.",
 };
 
 export default async function LocationsPage({ searchParams }: LocationsPageProps) {
@@ -37,12 +39,36 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
 
   const { data: locationDetails, error: locationDetailsError } = await context.supabase
     .from("locations")
-    .select("id, address_line, city")
+    .select("id, address_line, city, subscription_id")
     .eq("organization_id", context.activeOrganization.id);
 
   if (locationDetailsError) {
     throw new Error("Impossible de charger les informations des établissements.");
   }
+
+  let availableSubscriptionCount = 0;
+  if (canManage) {
+    const { data: subscriptions, error: subscriptionsError } = await context.supabase
+      .from("location_addon_subscriptions")
+      .select("id")
+      .eq("organization_id", context.activeOrganization.id)
+      .eq("status", "active")
+      .gt("current_period_end", new Date().toISOString());
+
+    if (subscriptionsError) {
+      throw new Error("Impossible de vérifier les abonnements des établissements.");
+    }
+
+    const usedSubscriptionIds = new Set(
+      (locationDetails ?? [])
+        .map((location) => location.subscription_id)
+        .filter((id): id is string => Boolean(id)),
+    );
+    availableSubscriptionCount = (subscriptions ?? []).filter(
+      (subscription) => !usedSubscriptionIds.has(subscription.id),
+    ).length;
+  }
+
   const detailsById = new Map((locationDetails ?? []).map((location) => [location.id, location]));
 
   return (
@@ -76,7 +102,7 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
             <CardTitle className="text-base">Vos établissements</CardTitle>
           </div>
           <CardDescription>
-            Chaque établissement possède ses propres opérations et ses propres accès.
+            Le premier établissement est inclus dans le compte. Chaque établissement supplémentaire doit être couvert par un abonnement actif.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -95,18 +121,16 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
                       {details?.city ? <p className="text-xs text-muted-foreground">{details.city}</p> : null}
                     </div>
                   </div>
-                  {location.is_primary ? <Badge variant="info">Principal</Badge> : null}
+                  {location.is_primary ? <Badge variant="info">Principal · inclus</Badge> : null}
                 </div>
-                {canManage ? (
-                  <LocationEditForm location={{ ...location, ...details }} />
-                ) : null}
+                {canManage ? <LocationEditForm location={{ ...location, ...details }} /> : null}
               </div>
             );
           })}
         </CardContent>
       </Card>
 
-      {canManage ? (
+      {canManage && availableSubscriptionCount > 0 ? (
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -114,10 +138,28 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
               <CardTitle className="text-base">Ajouter un établissement</CardTitle>
             </div>
             <CardDescription>
-              Ajoutez une agence, un magasin, un dépôt ou un autre site de votre entreprise.
+              {availableSubscriptionCount} abonnement(s) supplémentaire(s) disponible(s). Chaque établissement supplémentaire utilise un abonnement actif.
             </CardDescription>
           </CardHeader>
           <CardContent><LocationCreateForm /></CardContent>
+        </Card>
+      ) : canManage ? (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Plus className="size-5 text-primary" />
+              <CardTitle className="text-base">Abonnement requis</CardTitle>
+            </div>
+            <CardDescription>
+              Pour ajouter une agence, un magasin, un dépôt ou un autre site à ce compte, vous devez d'abord activer un abonnement supplémentaire.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">Aucun abonnement supplémentaire actif n'est disponible.</p>
+            <Link href="/subscription?reason=additional-location" className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
+              Voir les abonnements
+            </Link>
+          </CardContent>
         </Card>
       ) : (
         <p className="text-sm text-muted-foreground">
