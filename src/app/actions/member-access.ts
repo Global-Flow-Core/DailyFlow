@@ -142,3 +142,19 @@ export async function acceptEmployeeInvitation(token: string): Promise<
   revalidatePath("/dashboard");
   return { ok: true };
 }
+
+export async function revokeEmployeeInvitation(formData: FormData) {
+  const invitationId = String(formData.get("invitationId") ?? "").trim();
+  if (!UUID_PATTERN.test(invitationId)) redirect("/members?error=invalid");
+  const context = await getActiveBusinessContext();
+  const organizationId = context.activeOrganization.id;
+  const role = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
+  if (role !== "owner" && role !== "admin") redirect("/members?error=forbidden");
+  const { error } = await context.supabase.rpc("revoke_employee_invitation", {
+    p_organization_id: organizationId,
+    p_invitation_id: invitationId,
+  });
+  if (error) redirect(error.code === "42501" ? "/members?error=forbidden" : "/members?error=save");
+  revalidatePath("/members");
+  redirect("/members?success=revoked");
+}
