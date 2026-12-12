@@ -224,6 +224,15 @@ export const MODULES: ModuleDef[] = [
     features: ["Budgets par catégorie", "Suivi des dépenses par rapport au budget"],
   },
   {
+    slug: "members",
+    label: "Membres et accès",
+    icon: Users,
+    group: "entreprise",
+    phase: 4,
+    description: "Membres, invitations et établissements autorisés.",
+    features: ["Annuaire des membres", "Suivi des invitations", "Affectations aux établissements"],
+  },
+  {
     slug: "employees",
     label: "Employés",
     icon: BriefcaseBusiness,
