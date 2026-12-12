@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import {
   ArrowDownToLine,
   ArrowUpRight,
@@ -10,6 +12,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 
 import { ModuleCapabilities } from "@/components/module-capabilities";
@@ -303,20 +306,40 @@ function SubscriptionPreview() {
 
 function SettingsPreview() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Configuration de l&apos;entreprise</CardTitle>
-        <CardDescription>Les paramètres seront enregistrés dans l&apos;espace sécurisé de votre organisation.</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2">
-        {["Informations de l'entreprise", "Devise et fuseau horaire", "Langue de l'interface", "Taxes et préférences"].map((item) => (
-          <div key={item} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
-            <span className="min-w-0 flex-1 text-sm font-medium">{item}</span>
-            <Badge variant="outline">À configurer</Badge>
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Configuration de l&apos;entreprise</CardTitle>
+          <CardDescription>Les paramètres seront enregistrés dans l&apos;espace sécurisé de votre organisation.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          {["Informations de l'entreprise", "Devise et fuseau horaire", "Langue de l'interface", "Taxes et préférences"].map((item) => (
+            <div key={item} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
+              <span className="min-w-0 flex-1 text-sm font-medium">{item}</span>
+              <Badge variant="outline">À configurer</Badge>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <ShieldCheck className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-semibold">Rôles et permissions</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Gérez les accès des employés, leurs rôles et les établissements auxquels ils peuvent accéder.
+              </p>
+            </div>
           </div>
-        ))}
-      </CardContent>
-    </Card>
+          <Button asChild className="shrink-0">
+            <Link href="/permissions">Gérer les permissions</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
