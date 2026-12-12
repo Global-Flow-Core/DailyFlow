@@ -116,3 +116,15 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ⬜ Étendre les visualisations aux ventes, stocks, clients, budgets, RH et abonnements.
 - ⬜ Ajouter comparaisons de périodes, filtres rapides, export PDF/Excel et analyses DailyFlow AI.
 - ⚠️ Vérifier lint, TypeScript, tests et build avant fusion. Le déploiement Vercel reste soumis à la limite de déploiements Hobby déjà signalée ; ne pas lancer de déploiement de test inutile.
+
+## Nouvelle exigence produit — Expérience visuelle et confort d'utilisation (12 décembre 2026)
+
+- 🔄 Identité visuelle : faire du violet DailyFlow la couleur principale, avec des nuances lavande, des surfaces claires et un mode sombre violet profond.
+- ✅ Première harmonisation du thème global dans `src/app/globals.css` : variables de couleurs clair/sombre et première série de couleurs de graphiques orientées violet.
+- ✅ Interactions globales plus douces : transitions sur liens et commandes, retour tactile discret, focus clavier visible et défilement fluide.
+- ✅ Classes réutilisables `df-card`, `data-df-card` et `df-page-enter` pour enrichir progressivement cartes et pages sans imposer d'animation lourde.
+- ✅ Respect de `prefers-reduced-motion` pour les personnes qui préfèrent limiter les animations.
+- ⬜ Appliquer progressivement ces classes et états aux composants communs (navigation, cartes KPI, formulaires, tableaux, fenêtres modales et menus) après inspection de chaque composant.
+- ⬜ Vérifier le rendu clair/sombre et mobile sur les écrans principaux, puis corriger les contrastes et les zones tactiles.
+- ⚠️ Garder les animations courtes et utiles : aucune animation permanente ou décorative qui ralentit la navigation.
+
