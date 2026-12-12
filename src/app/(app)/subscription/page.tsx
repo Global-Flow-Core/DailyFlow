@@ -27,7 +27,7 @@ export default async function Page() {
             <div className="space-y-1">
               <CardTitle>Votre formule actuelle</CardTitle>
               <CardDescription>
-                Les droits sont associés à l'entreprise, et non au compte individuel.
+                Les droits sont associés à l&apos;entreprise, et non au compte individuel.
               </CardDescription>
             </div>
             <Badge variant={subscription.isUsingFreeFallback ? "secondary" : "default"}>
@@ -86,7 +86,7 @@ export default async function Page() {
       </div>
 
       <p className="text-xs leading-5 text-muted-foreground">
-        Les changements de formule, les paiements et les quotas numériques de l'IA ne sont pas encore activés.
+        Les changements de formule, les paiements et les quotas numériques de l&apos;IA ne sont pas encore activés.
         Les modifications de droits doivent être confirmées par le système de facturation côté serveur.
       </p>
     </div>
