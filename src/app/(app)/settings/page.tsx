@@ -37,6 +37,11 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
   );
   const canManage = role === "owner" || role === "admin";
   const organization = context.activeOrganization;
+  const { data: organizationProfile } = await context.supabase
+    .from("organizations")
+    .select("legal_name")
+    .eq("id", organization.id)
+    .maybeSingle();
 
   return (
     <div className="space-y-6">
@@ -75,7 +80,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
             </div>
             <div className="space-y-2 sm:col-span-2">
               <label htmlFor="legalName" className="text-sm font-medium">Raison sociale</label>
-              <input id="legalName" name="legalName" className={inputClass} defaultValue="" maxLength={180} placeholder="Nom légal (facultatif)" readOnly={!canManage} />
+              <input id="legalName" name="legalName" className={inputClass} defaultValue={organizationProfile?.legal_name ?? ""} maxLength={180} placeholder="Nom légal (facultatif)" readOnly={!canManage} />
             </div>
             <div className="space-y-2">
               <label htmlFor="countryCode" className="text-sm font-medium">Code pays *</label>
