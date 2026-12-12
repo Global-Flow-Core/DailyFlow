@@ -43,8 +43,9 @@ export async function getOrganizationSubscription(
 
   const row = subscription as SubscriptionRow | null;
   const periodIsCurrent =
-    !row?.current_period_end ||
-    new Date(row.current_period_end).getTime() > Date.now();
+    row?.plan_code === "free" ||
+    (!!row?.current_period_end &&
+      new Date(row.current_period_end).getTime() > Date.now());
   const subscriptionIsActive =
     !!row &&
     (row.status === "active" || row.status === "trialing") &&
