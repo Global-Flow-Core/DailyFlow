@@ -78,9 +78,9 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 
 ## Phase 6 — Abonnements et monétisation ⬜
 
-- 🔄 Grille tarifaire affichée dans l'interface à titre informatif : Free (1–2 établissements), Standard (3–5), Premium (6–15), Ultimate (16–25, 65 000 FCFA/mois) et Entreprise (sur devis).
-- ⚠️ Tarifs mensuels Standard et Premium à confirmer avant toute activation commerciale ou configuration de paiement.
-- ⬜ Clarifier la limite exacte à 15 établissements : la grille retient provisoirement Premium jusqu'à 15 et Ultimate à partir de 16 afin d'éviter un chevauchement.
+- 🔄 Grille tarifaire mensuelle approuvée : Free (1–2 établissements, 0 FCFA), Standard (3–5, 15 000 FCFA/mois), Premium (6–15, 35 000 FCFA/mois), Ultimate (16–25, 65 000 FCFA/mois) et Entreprise (plus de 25, sur devis).
+- ✅ Les prix et seuils des formules ont été confirmés par le propriétaire du produit ; ne pas les redemander ni les modifier sans validation.
+- ⬜ Développer les changements de formule, renouvellements, facturation et période de grâce côté serveur.
 - ⬜ Définir les fonctionnalités, quotas et limites détaillées de chaque formule.
 - ⬜ Développer le calcul sécurisé du nombre d'établissements, les changements de formule, les renouvellements et la période de grâce.
 - ⬜ Intégrer et tester les paiements Mobile Money et cartes via des fournisseurs sélectionnés ; vérification des paiements côté serveur et webhooks signés.
