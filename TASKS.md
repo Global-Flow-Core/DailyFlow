@@ -78,9 +78,14 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 
 ## Phase 6 — Abonnements et monétisation ⬜
 
-- ⬜ Plans Free/Starter/Pro/Business à confirmer.
-- ⬜ Limites d'usage par plan et gestion des abonnements.
-- ⬜ Paiements Mobile Money et cartes via fournisseurs à sélectionner et tester.
+- 🔄 Grille tarifaire affichée dans l'interface à titre informatif : Free (1–2 établissements), Standard (3–5), Premium (6–15), Ultimate (16–25, 65 000 FCFA/mois) et Entreprise (sur devis).
+- ⚠️ Tarifs mensuels Standard et Premium à confirmer avant toute activation commerciale ou configuration de paiement.
+- ⬜ Clarifier la limite exacte à 15 établissements : la grille retient provisoirement Premium jusqu'à 15 et Ultimate à partir de 16 afin d'éviter un chevauchement.
+- ⬜ Définir les fonctionnalités, quotas et limites détaillées de chaque formule.
+- ⬜ Développer le calcul sécurisé du nombre d'établissements, les changements de formule, les renouvellements et la période de grâce.
+- ⬜ Intégrer et tester les paiements Mobile Money et cartes via des fournisseurs sélectionnés ; vérification des paiements côté serveur et webhooks signés.
+- ⬜ Historique des transactions, factures d'abonnement et gestion des échecs de paiement.
+- ⚠️ La grille visible dans l'interface est une présentation uniquement : aucun abonnement ni paiement n'est encore activé.
 
 ## Phase 7 — Qualité et lancement ⬜
 
