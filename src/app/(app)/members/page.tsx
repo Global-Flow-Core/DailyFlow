@@ -156,7 +156,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
         <CardHeader>
           <div className="flex items-center gap-2">
             <Users className="size-5 text-primary" />
-            <CardTitle className="text-base">Membres de l'entreprise</CardTitle>
+            <CardTitle className="text-base">Membres de l&apos;entreprise</CardTitle>
           </div>
           <CardDescription>Les identifiants sont partiellement masqués. Les données affichées proviennent de l'organisation active.</CardDescription>
         </CardHeader>
