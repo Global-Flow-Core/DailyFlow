@@ -147,6 +147,16 @@ export default async function SalesPage({ searchParams }: PageProps) {
 
   const customerNames = new Map(customers.map((customer) => [customer.id, customer.name]));
   const currency = context.activeOrganization.base_currency as CurrencyCode;
+  const completedSales = saleList.filter((sale) => sale.status === "completed");
+  const draftSales = saleList.filter((sale) => sale.status === "draft");
+  const collectedAmount = completedSales.reduce((sum, sale) => sum + Number(sale.paid_minor), 0);
+  const completedAmount = completedSales.reduce((sum, sale) => sum + Number(sale.total_minor), 0);
+  const voidedSales = saleList.filter((sale) => sale.status === "voided").length;
+  const refundedSales = saleList.filter((sale) => sale.status === "refunded").length;
+  const statusTotal = saleList.length || 1;
+  const completedShare = (completedSales.length / statusTotal) * 100;
+  const draftShare = (draftSales.length / statusTotal) * 100;
+  const voidedShare = (voidedSales / statusTotal) * 100;
 
   return (
     <div className="space-y-6">
@@ -163,6 +173,91 @@ export default async function SalesPage({ searchParams }: PageProps) {
           </Link>
         }
       />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="df-card">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">Ventes affichées</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{saleList.length}</p>
+            <p className="mt-1 text-xs text-muted-foreground">50 opérations récentes au maximum</p>
+          </CardContent>
+        </Card>
+        <Card className="df-card">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">Ventes finalisées</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{completedSales.length}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Sur cet établissement</p>
+          </CardContent>
+        </Card>
+        <Card className="df-card">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">En brouillon</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{draftSales.length}</p>
+            <p className="mt-1 text-xs text-muted-foreground">À vérifier ou finaliser</p>
+          </CardContent>
+        </Card>
+        <Card className="df-card">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">Montant encaissé</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{formatMoney(collectedAmount, currency)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Paiements enregistrés sur les ventes finalisées</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="df-card">
+        <CardHeader>
+          <CardTitle className="text-base">Vue d&apos;ensemble des ventes</CardTitle>
+          <CardDescription>Répartition des opérations récentes par statut et montant encaissé.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {saleList.length > 0 ? (
+            <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
+              <div
+                className="flex size-40 shrink-0 items-center justify-center rounded-full"
+                role="img"
+                aria-label={`Statuts : ${completedSales.length} finalisées, ${draftSales.length} brouillons, ${voidedSales} annulées et ${refundedSales} remboursées`}
+                style={{ background: `conic-gradient(var(--chart-1) 0% ${completedShare}%, var(--chart-2) ${completedShare}% ${completedShare + draftShare}%, var(--chart-3) ${completedShare + draftShare}% ${completedShare + draftShare + voidedShare}%, var(--muted-foreground) ${completedShare + draftShare + voidedShare}% 100%)` }}
+              >
+                <div className="flex size-24 flex-col items-center justify-center rounded-full bg-card text-center">
+                  <span className="text-2xl font-semibold tabular-nums">{saleList.length}</span>
+                  <span className="text-xs text-muted-foreground">Opérations</span>
+                </div>
+              </div>
+              <div className="grid w-full max-w-sm gap-4">
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="size-3 rounded-sm" style={{ background: "var(--chart-1)" }} />
+                  <span className="text-muted-foreground">Finalisées</span>
+                  <strong className="ml-auto tabular-nums">{completedSales.length}</strong>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="size-3 rounded-sm" style={{ background: "var(--chart-2)" }} />
+                  <span className="text-muted-foreground">Brouillons</span>
+                  <strong className="ml-auto tabular-nums">{draftSales.length}</strong>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="size-3 rounded-sm" style={{ background: "var(--chart-3)" }} />
+                  <span className="text-muted-foreground">Annulées</span>
+                  <strong className="ml-auto tabular-nums">{voidedSales}</strong>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="size-3 rounded-sm bg-muted-foreground" />
+                  <span className="text-muted-foreground">Remboursées</span>
+                  <strong className="ml-auto tabular-nums">{refundedSales}</strong>
+                </div>
+                <div className="mt-2 border-t pt-3 text-sm">
+                  <span className="text-muted-foreground">Valeur des ventes finalisées</span>
+                  <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(completedAmount, currency)}</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+              Les statistiques apparaîtront après les premières ventes.
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {params.success === "payment-recorded" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le paiement a été enregistré.</p>
