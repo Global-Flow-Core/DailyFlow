@@ -103,3 +103,16 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ℹ️ Les index signalés « unused » sont normaux dans une base avec très peu de trafic/données. Ne pas les supprimer uniquement sur cette base.
 - ⚠️ Le parcours Auth réel par e-mail et les tests E2E multi-tenant ne sont pas encore validés.
 - ⚠️ Vercel refuse actuellement de créer de nouveaux déploiements : limite Hobby de plus de 100 déploiements par jour, avec réessai dans 24 h. La production reste sur `fd0dcdd` ; aucun changement de forfait n'a été effectué.
+
+
+## Nouvelle exigence produit — Analyses visuelles immersives (12 décembre 2026)
+
+- 🔄 Première intégration sur la page Rapports financiers, dans la branche `feature/analytics-visualizations` :
+  - courbe d'évolution interactive des encaissements ou des dépenses ;
+  - diagramme circulaire de répartition des ventes, factures, autres revenus et dépenses ;
+  - barres comparatives et valeurs au survol ;
+  - intervalles calculés à partir des données réelles de la période, sans données de démonstration ;
+  - respect du périmètre établissement / tous les établissements accessibles et des permissions existantes.
+- ⬜ Étendre les visualisations aux ventes, stocks, clients, budgets, RH et abonnements.
+- ⬜ Ajouter comparaisons de périodes, filtres rapides, export PDF/Excel et analyses DailyFlow AI.
+- ⚠️ Vérifier lint, TypeScript, tests et build avant fusion. Le déploiement Vercel reste soumis à la limite de déploiements Hobby déjà signalée ; ne pas lancer de déploiement de test inutile.
