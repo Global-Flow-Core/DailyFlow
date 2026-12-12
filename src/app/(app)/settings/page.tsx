@@ -85,7 +85,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
             <div className="space-y-2">
               <label htmlFor="countryCode" className="text-sm font-medium">Code pays *</label>
               <input id="countryCode" name="countryCode" className={inputClass} defaultValue={organization.country_code} minLength={2} maxLength={2} required readOnly={!canManage} />
-              <p className="text-xs text-muted-foreground">Exemple : CI pour la Côte d'Ivoire.</p>
+              <p className="text-xs text-muted-foreground">Exemple : CI pour la Côte d&apos;Ivoire.</p>
             </div>
             <div className="space-y-2">
               <label htmlFor="baseCurrency" className="text-sm font-medium">Devise principale *</label>
