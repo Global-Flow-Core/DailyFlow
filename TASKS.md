@@ -135,3 +135,16 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ⬜ Vérifier le rendu clair/sombre et mobile sur les écrans principaux, puis corriger les contrastes et les zones tactiles.
 - ⚠️ Garder les animations courtes et utiles : aucune animation permanente ou décorative qui ralentit la navigation.
 
+## Nouvelle exigence produit — Promotions (12 décembre 2026)
+
+- ✅ Le propriétaire du produit confirme que DailyFlow doit gérer les deux familles de promotions.
+- ⬜ **Promotions commerciales des entreprises** : gestion depuis Paramètres, données isolées par organisation, avec possibilité de cibler un ou plusieurs établissements.
+  - Campagnes avec nom, description et code promotionnel facultatif.
+  - Réduction en pourcentage ou montant fixe, dates de début et de fin, statut actif/inactif.
+  - Conditions à prévoir : produits/catégories concernés, montant minimum et limite d'utilisations, sans inventer de valeurs par défaut non validées.
+  - Contrôle des droits côté serveur et RLS ; application à une vente uniquement après intégration et tests du calcul de remise dans le flux de vente.
+- ⬜ **Promotions sur les abonnements DailyFlow** : gestion distincte dans un espace d'administration de la plateforme, réservé aux administrateurs Global Flow Core IX ; jamais dans les paramètres des entreprises clientes.
+  - Codes promotionnels, réduction en pourcentage ou montant fixe, formules éligibles, période de validité et plafond d'utilisations.
+  - Prévoir les règles d'éligibilité et la traçabilité des utilisations.
+  - L'application réelle à un abonnement attend l'activation du système de facturation et des paiements ; ne pas afficher de remise comme appliquée tant qu'elle n'a pas été confirmée côté serveur.
+- ⚠️ Les promotions clients et les promotions DailyFlow sont deux domaines séparés : tables, autorisations et interfaces distinctes. Aucune table ni migration n'a encore été créée pour cette fonctionnalité.
