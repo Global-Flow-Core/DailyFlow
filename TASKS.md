@@ -103,3 +103,30 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ℹ️ Les index signalés « unused » sont normaux dans une base avec très peu de trafic/données. Ne pas les supprimer uniquement sur cette base.
 - ⚠️ Le parcours Auth réel par e-mail et les tests E2E multi-tenant ne sont pas encore validés.
 - ⚠️ Vercel refuse actuellement de créer de nouveaux déploiements : limite Hobby de plus de 100 déploiements par jour, avec réessai dans 24 h. La production reste sur `fd0dcdd` ; aucun changement de forfait n'a été effectué.
+
+
+## Nouvelle exigence produit — Analyses visuelles immersives (12 décembre 2026)
+
+- 🔄 Première intégration sur la page Rapports financiers, dans la branche `feature/analytics-visualizations` :
+  - courbe d'évolution interactive des encaissements ou des dépenses ;
+  - diagramme circulaire de répartition des ventes, factures, autres revenus et dépenses ;
+  - barres comparatives et valeurs au survol ;
+  - intervalles calculés à partir des données réelles de la période, sans données de démonstration ;
+  - respect du périmètre établissement / tous les établissements accessibles et des permissions existantes.
+- 🔄 Clients : indicateurs réels du portefeuille (total, actifs, particuliers et entreprises) et diagramme de répartition par type, à partir des fiches de l'entreprise.
+- 🔄 Ventes : indicateurs de volume, ventes finalisées, brouillons, encaissements et diagramme des statuts, limités à l'établissement actif et aux 50 ventes récentes chargées.
+- ⬜ Étendre les visualisations aux ventes, budgets, RH et abonnements, après vérification des données et permissions disponibles.
+- ⬜ Ajouter comparaisons de périodes, filtres rapides, export PDF/Excel et analyses DailyFlow AI.
+- ⚠️ Vérifier lint, TypeScript, tests et build avant fusion. Le déploiement Vercel reste soumis à la limite de déploiements Hobby déjà signalée ; ne pas lancer de déploiement de test inutile.
+
+## Nouvelle exigence produit — Expérience visuelle et confort d'utilisation (12 décembre 2026)
+
+- 🔄 Identité visuelle : faire du violet DailyFlow la couleur principale, avec des nuances lavande, des surfaces claires et un mode sombre violet profond.
+- ✅ Première harmonisation du thème global dans `src/app/globals.css` : variables de couleurs clair/sombre et première série de couleurs de graphiques orientées violet.
+- ✅ Interactions globales plus douces : transitions sur liens et commandes, retour tactile discret, focus clavier visible et défilement fluide.
+- ✅ Classes réutilisables `df-card`, `data-df-card` et `df-page-enter` pour enrichir progressivement cartes et pages sans imposer d'animation lourde.
+- ✅ Respect de `prefers-reduced-motion` pour les personnes qui préfèrent limiter les animations.
+- ⬜ Appliquer progressivement ces classes et états aux composants communs (navigation, cartes KPI, formulaires, tableaux, fenêtres modales et menus) après inspection de chaque composant.
+- ⬜ Vérifier le rendu clair/sombre et mobile sur les écrans principaux, puis corriger les contrastes et les zones tactiles.
+- ⚠️ Garder les animations courtes et utiles : aucune animation permanente ou décorative qui ralentit la navigation.
+

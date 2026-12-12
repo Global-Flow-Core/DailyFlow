@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, ChartNoAxesCombined, FileText, Receipt, Wallet } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
+import { FinanceAnalytics } from "@/components/reports/finance-analytics";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -144,6 +145,39 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   }
 
   const summary = ((data ?? [])[0] ?? emptySummary()) as ReportSummary;
+
+  // Six real, non-overlapping intervals keep the trend readable without sample data.
+  const startMs = Date.parse(`${from}T00:00:00.000Z`);
+  const dayMs = 86_400_000;
+  const totalDays = Math.floor((Date.parse(`${to}T00:00:00.000Z`) - startMs) / dayMs) + 1;
+  const bucketCount = Math.min(6, totalDays);
+  const trendResults = await Promise.all(
+    Array.from({ length: bucketCount }, async (_, index) => {
+      const offsetStart = Math.floor((index * totalDays) / bucketCount);
+      const offsetEnd = Math.floor(((index + 1) * totalDays) / bucketCount) - 1;
+      const bucketFrom = new Date(startMs + offsetStart * dayMs).toISOString().slice(0, 10);
+      const bucketTo = new Date(startMs + offsetEnd * dayMs).toISOString().slice(0, 10);
+      const result = await context.supabase.rpc("get_finance_report_summary", {
+        p_organization_id: context.activeOrganization.id,
+        p_location_id: selectedLocationId,
+        p_start_date: bucketFrom,
+        p_end_date: bucketTo,
+      });
+      if (result.error || !result.data?.[0]) return null;
+      const bucket = result.data[0] as ReportSummary;
+      const receipts = BigInt(bucket.sales_received_minor ?? 0) +
+        BigInt(bucket.invoice_received_minor ?? 0) +
+        BigInt(bucket.other_revenue_minor ?? 0);
+      return {
+        label: bucketFrom === bucketTo
+          ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(bucketFrom + "T00:00:00Z"))
+          : `${bucketFrom.slice(8, 10)}/${bucketFrom.slice(5, 7)}–${bucketTo.slice(8, 10)}/${bucketTo.slice(5, 7)}`,
+        receipts: Number(receipts),
+        expenses: Number(BigInt(bucket.expenses_minor ?? 0)),
+      };
+    }),
+  );
+  const trendPoints = trendResults.filter((point): point is NonNullable<typeof point> => point !== null);
   const salesReceived = BigInt(summary.sales_received_minor ?? 0);
   const invoiceReceived = BigInt(summary.invoice_received_minor ?? 0);
   const otherRevenue = BigInt(summary.other_revenue_minor ?? 0);
@@ -270,6 +304,18 @@ export default async function ReportsPage({ searchParams }: PageProps) {
           </CardContent>
         </Card>
       </div>
+
+      <FinanceAnalytics
+        points={trendPoints}
+        currency={currency}
+        hasData={trendPoints.length > 0}
+        distribution={[
+          { label: "Ventes", value: Number(salesReceived), color: "var(--chart-1)" },
+          { label: "Factures", value: Number(invoiceReceived), color: "var(--chart-2)" },
+          { label: "Autres revenus", value: Number(otherRevenue), color: "var(--chart-3)" },
+          { label: "Dépenses", value: Number(expenses), color: "var(--chart-5)" },
+        ]}
+      />
 
       <Card>
         <CardHeader>
