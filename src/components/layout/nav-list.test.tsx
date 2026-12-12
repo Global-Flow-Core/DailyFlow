@@ -8,10 +8,11 @@ import { NavList } from "./nav-list";
 vi.mock("next/navigation", () => ({ usePathname: () => "/stock" }));
 
 describe("NavList", () => {
-  it("affiche un lien par module (20 au total)", () => {
+  it("affiche les 19 modules de navigation, sans le raccourci Permissions", () => {
     render(<NavList />);
     const nav = screen.getByRole("navigation", { name: "Navigation principale" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(MODULES.length);
+    expect(within(nav).getAllByRole("link")).toHaveLength(MODULES.length - 1);
+    expect(within(nav).queryByRole("link", { name: /Permissions/ })).not.toBeInTheDocument();
   });
 
   it("affiche chaque groupe de navigation, dans l'ordre", () => {
