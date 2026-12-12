@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
 import { LockKeyhole, MapPin, Users } from "lucide-react";
 
+import { assignMemberLocation } from "@/app/actions/member-access";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getUserOrganizationRole } from "@/lib/organizations";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Membres et accès" };
+
+type PageProps = {
+  searchParams?: Promise<{ success?: string; error?: string }>;
+};
 
 const memberStatusLabels: Record<string, string> = {
   active: "Actif",
@@ -22,7 +28,14 @@ const invitationStatusLabels: Record<string, string> = {
   expired: "Expirée",
 };
 
-export default async function MembersPage() {
+const errors: Record<string, string> = {
+  duplicate: "Cet établissement est déjà attribué à ce membre.",
+  forbidden: "Votre rôle ne permet pas cette opération ou la ressource n'est pas accessible.",
+  invalid: "Les informations transmises sont invalides.",
+  save: "L'affectation n'a pas pu être enregistrée. Réessayez.",
+};
+
+export default async function MembersPage({ searchParams }: PageProps) {
   const context = await getActiveBusinessContext();
   const role = await getUserOrganizationRole(
     context.supabase,
@@ -30,6 +43,7 @@ export default async function MembersPage() {
     context.user.id,
   );
   const canManage = role === "owner" || role === "admin";
+  const params = searchParams ? await searchParams : {};
 
   if (!canManage) {
     return (
@@ -74,12 +88,19 @@ export default async function MembersPage() {
   const rolesById = new Map((rolesResult.data ?? []).map((item) => [item.id, item]));
   const locationsById = new Map(context.locations.map((item) => [item.id, item]));
   const locationsByMember = new Map<string, string[]>();
+  const locationIdsByMember = new Map<string, Set<string>>();
 
   for (const assignment of assignmentsResult.data ?? []) {
-    const current = locationsByMember.get(assignment.member_id) ?? [];
+    const currentIds = locationIdsByMember.get(assignment.member_id) ?? new Set<string>();
+    currentIds.add(assignment.location_id);
+    locationIdsByMember.set(assignment.member_id, currentIds);
+
     const location = locationsById.get(assignment.location_id);
-    if (location) current.push(location.name);
-    locationsByMember.set(assignment.member_id, current);
+    if (location) {
+      const currentNames = locationsByMember.get(assignment.member_id) ?? [];
+      currentNames.push(location.name);
+      locationsByMember.set(assignment.member_id, currentNames);
+    }
   }
 
   const members = membersResult.data ?? [];
@@ -92,6 +113,17 @@ export default async function MembersPage() {
         description={"Suivez les accès à " + context.activeOrganization.name + " et les établissements attribués."}
         badge={<Badge variant="outline">{members.length} membre(s)</Badge>}
       />
+
+      {params.success === "assignment" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+          L'établissement a été attribué au membre.
+        </p>
+      ) : null}
+      {params.error ? (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {errors[params.error] ?? "Une erreur est survenue."}
+        </p>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
@@ -128,19 +160,44 @@ export default async function MembersPage() {
           ) : members.map((member) => {
             const memberRole = rolesById.get(member.role_id);
             const assignedLocations = locationsByMember.get(member.id) ?? [];
+            const assignedIds = locationIdsByMember.get(member.id) ?? new Set<string>();
+            const availableLocations = context.locations.filter((location) => !assignedIds.has(location.id));
             return (
-              <div key={member.id} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 space-y-1">
-                  <p className="text-sm font-medium">Membre · {member.user_id.slice(0, 8)}…</p>
-                  <p className="text-xs text-muted-foreground">{memberRole?.name ?? "Rôle non identifié"} · {memberRole?.code ?? "—"}</p>
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <MapPin className="size-3.5" />
-                    <span>{assignedLocations.length ? assignedLocations.join(", ") : "Aucun établissement attribué"}</span>
+              <div key={member.id} className="rounded-lg border p-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-medium">Membre · {member.user_id.slice(0, 8)}…</p>
+                    <p className="text-xs text-muted-foreground">{memberRole?.name ?? "Rôle non identifié"} · {memberRole?.code ?? "—"}</p>
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <MapPin className="size-3.5" />
+                      <span>{assignedLocations.length ? assignedLocations.join(", ") : "Aucun établissement attribué"}</span>
+                    </div>
                   </div>
+                  <Badge variant={member.status === "active" ? "success" : member.status === "suspended" ? "destructive" : "secondary"}>
+                    {memberStatusLabels[member.status] ?? member.status}
+                  </Badge>
                 </div>
-                <Badge variant={member.status === "active" ? "success" : member.status === "suspended" ? "destructive" : "secondary"}>
-                  {memberStatusLabels[member.status] ?? member.status}
-                </Badge>
+                {member.status === "active" ? (
+                  <div className="mt-3 border-t pt-3">
+                    {availableLocations.length > 0 ? (
+                      <form action={assignMemberLocation} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                        <input type="hidden" name="memberId" value={member.id} />
+                        <label className="grid flex-1 gap-1.5 text-xs font-medium">
+                          Ajouter un établissement
+                          <select name="locationId" required defaultValue="" className="h-9 rounded-md border border-input bg-card px-3 text-sm">
+                            <option value="" disabled>Choisir un établissement</option>
+                            {availableLocations.map((location) => (
+                              <option key={location.id} value={location.id}>{location.name}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <Button type="submit" size="sm" variant="outline">Attribuer</Button>
+                      </form>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">Tous les établissements accessibles sont déjà attribués.</p>
+                    )}
+                  </div>
+                ) : null}
               </div>
             );
           })}
@@ -174,7 +231,7 @@ export default async function MembersPage() {
         </CardContent>
       </Card>
       <p className="text-xs text-muted-foreground">
-        Cette première version est en consultation. L'envoi, la révocation des invitations et la modification des affectations seront activés avec des contrôles serveur et une validation sécurisée des droits.
+        Les affectations peuvent être ajoutées par les propriétaires et administrateurs. Leur retrait et la modification des rôles seront activés après ajout de contrôles serveur et de politiques dédiées.
       </p>
     </div>
   );
