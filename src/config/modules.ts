@@ -290,7 +290,7 @@ export function requireModule(slug: string): ModuleDef {
 }
 
 export function modulesInGroup(group: ModuleGroupKey): ModuleDef[] {
-  return MODULES.filter((m) => m.group === group);
+  return MODULES.filter((m) => m.group === group && m.slug !== "permissions");
 }
 
 export function moduleHref(m: ModuleDef): string {
