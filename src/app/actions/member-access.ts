@@ -68,3 +68,77 @@ export async function assignMemberLocation(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/members?success=assignment");
 }
+
+import { createHash, randomBytes } from "node:crypto";
+
+export type InvitationActionResult =
+  | { ok: true; invitationUrl: string }
+  | { ok: false; error: "invalid" | "forbidden" | "save" };
+
+export async function createEmployeeInvitation(
+  _previous: InvitationActionResult | null,
+  formData: FormData,
+): Promise<InvitationActionResult> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const roleId = String(formData.get("roleId") ?? "").trim();
+  const locationIds = formData.getAll("locationIds").map((value) => String(value));
+  if (
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !UUID_PATTERN.test(roleId) ||
+    locationIds.length < 1 ||
+    locationIds.length > 20 ||
+    locationIds.some((id) => !UUID_PATTERN.test(id)) ||
+    new Set(locationIds).size !== locationIds.length
+  ) {
+    return { ok: false, error: "invalid" };
+  }
+
+  const context = await getActiveBusinessContext();
+  const organizationId = context.activeOrganization.id;
+  const role = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
+  if (role !== "owner" && role !== "admin") {
+    return { ok: false, error: "forbidden" };
+  }
+
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const { error } = await context.supabase.rpc("create_employee_invitation", {
+    p_organization_id: organizationId,
+    p_email: email,
+    p_role_id: roleId,
+    p_token_hash: tokenHash,
+    p_location_ids: locationIds,
+    p_expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+  });
+
+  if (error) {
+    if (error.code === "42501") return { ok: false, error: "forbidden" };
+    if (error.code === "22023" || error.code === "23505") return { ok: false, error: "invalid" };
+    return { ok: false, error: "save" };
+  }
+
+  const invitationUrl = new URL("/accept-invitation", process.env.NEXT_PUBLIC_APP_URL ?? "https://dailyflow.app");
+  invitationUrl.hash = token;
+  revalidatePath("/members");
+  return { ok: true, invitationUrl: invitationUrl.toString() };
+}
+
+export async function acceptEmployeeInvitation(token: string): Promise<
+  { ok: true } | { ok: false; error: "invalid" | "forbidden" | "save" }
+> {
+  if (!/^[a-f0-9]{64}$/i.test(token)) return { ok: false, error: "invalid" };
+  const context = await getActiveBusinessContext().catch(() => null);
+  if (!context) return { ok: false, error: "forbidden" };
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const { error } = await context.supabase.rpc("accept_employee_invitation", {
+    p_token_hash: tokenHash,
+  });
+  if (error) {
+    if (error.code === "42501" || error.code === "22023") return { ok: false, error: "invalid" };
+    if (error.code === "23505") return { ok: false, error: "forbidden" };
+    return { ok: false, error: "save" };
+  }
+  revalidatePath("/members");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
