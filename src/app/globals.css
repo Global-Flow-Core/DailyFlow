@@ -257,7 +257,8 @@ button:not(:disabled):active,
 }
 
 .df-card,
-[data-df-card] {
+[data-df-card],
+[data-slot="card"] {
   transition:
     transform 220ms ease,
     box-shadow 220ms ease,
@@ -267,7 +268,8 @@ button:not(:disabled):active,
 
 @media (hover: hover) and (pointer: fine) {
   .df-card:hover,
-  [data-df-card]:hover {
+  [data-df-card]:hover,
+  [data-slot="card"]:hover {
     transform: translateY(-2px);
     border-color: color-mix(in oklch, var(--primary) 28%, var(--border));
     box-shadow: 0 12px 28px -20px color-mix(in oklch, var(--primary) 38%, transparent);
