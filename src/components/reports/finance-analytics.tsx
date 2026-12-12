@@ -71,7 +71,7 @@ export function FinanceAnalytics({ points, distribution, currency, hasData }: Fi
                   {[18, 42, 66, 94].map((y) => <line key={y} x1="6" x2="94" y1={y} y2={y} stroke="currentColor" opacity=".12" strokeDasharray="1.5 2" />)}
                   <path d={area} fill="var(--primary)" opacity=".10" />
                   <path d={line} fill="none" stroke="var(--primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                  {chartPoints.map((point, index) => (
+                  {chartPoints.map((point) => (
                     <g key={point.label}>
                       <circle cx={point.x} cy={point.y} r="2.1" fill="var(--primary)" stroke="var(--card)" strokeWidth="1" vectorEffect="non-scaling-stroke">
                         <title>{point.label} : {money(point.value, currency)}</title>
