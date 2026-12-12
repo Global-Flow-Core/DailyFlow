@@ -53,7 +53,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
 
       {params.updated === "1" ? (
         <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
-          Les paramètres de l'entreprise ont été enregistrés.
+          Les paramètres de l&apos;entreprise ont été enregistrés.
         </p>
       ) : null}
       {params.error ? (
@@ -66,10 +66,10 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         <CardHeader>
           <div className="flex items-center gap-2">
             <Building2 className="size-5 text-primary" aria-hidden="true" />
-            <CardTitle className="text-base">Identité de l'entreprise</CardTitle>
+            <CardTitle className="text-base">Identité de l&apos;entreprise</CardTitle>
           </div>
           <CardDescription>
-            Ces informations servent de référence aux documents et aux opérations de l'entreprise.
+            Ces informations servent de référence aux documents et aux opérations de l&apos;entreprise.
           </CardDescription>
         </CardHeader>
         <CardContent>
