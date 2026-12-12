@@ -120,7 +120,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
       ) : null}
       {params.success === "assignment" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
-          L'établissement a été attribué au membre.
+          L&apos;établissement a été attribué au membre.
         </p>
       ) : null}
       {params.error ? (
@@ -145,7 +145,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Invitations en attente</CardDescription>
-            <CardTitle className="text-2xl">{invitations.filter((item) => item.status === "pending" && new Date(item.expires_at).getTime() > Date.now()).length}</CardTitle>
+            <CardTitle className="text-2xl">{invitations.filter((item) => item.status === "pending").length}</CardTitle>
           </CardHeader>
         </Card>
       </div>
@@ -162,7 +162,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
         </CardHeader>
         <CardContent className="space-y-3">
           {members.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun membre supplémentaire n'est encore enregistré.</p>
+            <p className="text-sm text-muted-foreground">Aucun membre supplémentaire n&apos;est encore enregistré.</p>
           ) : members.map((member) => {
             const memberRole = rolesById.get(member.role_id);
             const assignedLocations = locationsByMember.get(member.id) ?? [];
@@ -219,8 +219,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
           {invitations.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucune invitation enregistrée.</p>
           ) : invitations.map((invitation) => {
-            const expired = invitation.status === "pending" && new Date(invitation.expires_at).getTime() <= Date.now();
-            const status = expired ? "expired" : invitation.status;
+            const status = invitation.status;
             return (
               <div key={invitation.id} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-1">
