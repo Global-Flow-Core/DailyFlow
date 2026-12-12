@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getUserPermissionCodes } from "@/lib/permissions";
+import { getOrganizationSubscription } from "@/lib/subscriptions/server";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -80,6 +81,11 @@ export default async function ReportsPage({ searchParams }: PageProps) {
     context.activeOrganization.id,
     context.user.id,
   );
+  const subscription = await getOrganizationSubscription(
+    context.supabase,
+    context.activeOrganization.id,
+  );
+  const canCompareLocations = subscription.features["reports.multi_location"] === true;
 
   if (!permissions.has("finance.read") || !permissions.has("sales.read")) {
     return (
@@ -113,7 +119,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const params = (await searchParams) ?? {};
   const defaultLocationId = context.activeLocation?.id ?? context.locations[0].id;
   const selectedLocationId =
-    params.location === "all"
+    params.location === "all" && canCompareLocations
       ? null
       : context.locations.some((location) => location.id === params.location)
         ? params.location!
@@ -233,6 +239,15 @@ export default async function ReportsPage({ searchParams }: PageProps) {
         }
       />
 
+      {!canCompareLocations && params.location === "all" ? (
+        <Card>
+          <CardContent className="p-4 text-sm text-muted-foreground">
+            La comparaison de plusieurs établissements est disponible à partir de la formule Standard.
+            Le rapport affiche ici votre établissement actif.
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Période du rapport</CardTitle>
@@ -245,10 +260,10 @@ export default async function ReportsPage({ searchParams }: PageProps) {
               <select
                 id="report-location"
                 name="location"
-                defaultValue={selectedLocationId ?? "all"}
+                defaultValue={selectedLocationId ?? (canCompareLocations ? "all" : defaultLocationId)}
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               >
-                <option value="all">Tous les établissements accessibles</option>
+                {canCompareLocations ? <option value="all">Tous les établissements accessibles</option> : null}
                 {context.locations.map((location) => (
                   <option key={location.id} value={location.id}>{location.name}</option>
                 ))}
