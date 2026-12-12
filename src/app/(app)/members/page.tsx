@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LockKeyhole, MapPin, Users } from "lucide-react";
 
-import { assignMemberLocation } from "@/app/actions/member-access";
+import { assignMemberLocation, revokeEmployeeInvitation } from "@/app/actions/member-access";
 import { InvitationForm } from "@/components/members/invitation-form";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -115,6 +115,9 @@ export default async function MembersPage({ searchParams }: PageProps) {
         badge={<Badge variant="outline">{members.length} membre(s)</Badge>}
       />
 
+      {params.success === "revoked" ? (
+        <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">L&apos;invitation a été révoquée.</p>
+      ) : null}
       {params.success === "assignment" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           L'établissement a été attribué au membre.
@@ -225,9 +228,17 @@ export default async function MembersPage({ searchParams }: PageProps) {
                   <p className="text-xs text-muted-foreground">{rolesById.get(invitation.role_id)?.name ?? "Rôle non identifié"}</p>
                   <p className="text-xs text-muted-foreground">Expire le {new Date(invitation.expires_at).toLocaleDateString("fr-FR")}</p>
                 </div>
-                <Badge variant={status === "accepted" ? "success" : status === "revoked" || status === "expired" ? "secondary" : "outline"}>
-                  {invitationStatusLabels[status] ?? status}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant={status === "accepted" ? "success" : status === "revoked" || status === "expired" ? "secondary" : "outline"}>
+                    {invitationStatusLabels[status] ?? status}
+                  </Badge>
+                  {status === "pending" ? (
+                    <form action={revokeEmployeeInvitation}>
+                      <input type="hidden" name="invitationId" value={invitation.id} />
+                      <Button type="submit" size="sm" variant="outline">Révoquer</Button>
+                    </form>
+                  ) : null}
+                </div>
               </div>
             );
           })}
