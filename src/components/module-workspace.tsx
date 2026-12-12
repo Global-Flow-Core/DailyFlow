@@ -250,9 +250,9 @@ function SubscriptionPreview() {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Des offres adaptées au nombre d'établissements</CardTitle>
+          <CardTitle>Des offres adaptées au nombre d&apos;établissements</CardTitle>
           <CardDescription>
-            Abonnements mensuels par entreprise. Les établissements d'un même compte sont regroupés dans un seul espace DailyFlow.
+            Abonnements mensuels par entreprise. Les établissements d&apos;un même compte sont regroupés dans un seul espace DailyFlow.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -295,7 +295,7 @@ function SubscriptionPreview() {
         </CardContent>
       </Card>
       <p className="text-xs text-muted-foreground">
-        Les tarifs Standard et Premium restent à confirmer. Cette présentation est informative : aucun paiement ni changement d'offre n'est activé depuis cette page pour le moment.
+        Les tarifs Standard et Premium restent à confirmer. Cette présentation est informative : aucun paiement ni changement d&apos;offre n&apos;est activé depuis cette page pour le moment.
       </p>
     </div>
   );
