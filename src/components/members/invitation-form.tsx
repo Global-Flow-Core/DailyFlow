@@ -13,7 +13,7 @@ const messages: Record<string, string> = {
   save: "L'invitation n'a pas pu être créée. Vérifiez les accès et réessayez.",
 };
 
-export function InvitationForm({ roles, locations }: { roles: Choice[]; locations: Choice[] }) {
+export function InvitationForm({ roles, locations, canAssignAdmin }: { roles: Choice[]; locations: Choice[]; canAssignAdmin: boolean }) {
   const [state, action, pending] = useActionState<InvitationActionResult | null, FormData>(createEmployeeInvitation, null);
   const [copied, setCopied] = useState(false);
   const shareUrl = state?.ok && typeof window !== "undefined"
@@ -42,7 +42,7 @@ export function InvitationForm({ roles, locations }: { roles: Choice[]; location
             Rôle
             <select name="roleId" required defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 font-normal">
               <option value="" disabled>Choisir un rôle</option>
-              {roles.filter((role) => role.code !== "owner").map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+              {roles.filter((role) => role.code !== "owner" && (canAssignAdmin || role.code !== "admin")).map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
             </select>
           </label>
           <fieldset className="grid gap-2 sm:col-span-2">
