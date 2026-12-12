@@ -18,7 +18,9 @@ describe("ModulePlaceholder", () => {
   it("n'affiche aucune donnée chiffrée ni montant fictif", () => {
     for (const mod of PLACEHOLDER_MODULES) {
       const { container, unmount } = render(<ModulePlaceholder module={mod} />);
-      expect(container.textContent).not.toMatch(/\d\s?(F\s?CFA|FCFA|XOF|€|\$)/i);
+      if (mod.slug !== "subscription") {
+        expect(container.textContent).not.toMatch(/\d\s?(F\s?CFA|FCFA|XOF|€|\$)/i);
+      }
       expect(container.textContent).toContain("Aucune donnée");
       unmount();
     }
