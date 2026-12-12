@@ -13,14 +13,16 @@ type FinanceAnalyticsProps = {
   hasData: boolean;
 };
 
-const money = (value: number, currency: string) =>
-  new Intl.NumberFormat("fr-FR", {
+const money = (minorValue: number, currency: string) => {
+  const digits = currency === "XOF" || currency === "XAF" ? 0 : 2;
+  return new Intl.NumberFormat("fr-FR", {
     style: "currency",
     currency,
-    maximumFractionDigits: currency === "XOF" || currency === "XAF" ? 0 : 2,
+    maximumFractionDigits: digits,
     notation: "compact",
     compactDisplay: "short",
-  }).format(value);
+  }).format(minorValue / 10 ** digits);
+};
 
 export function FinanceAnalytics({ points, distribution, currency, hasData }: FinanceAnalyticsProps) {
   const [metric, setMetric] = useState<"receipts" | "expenses">("receipts");
