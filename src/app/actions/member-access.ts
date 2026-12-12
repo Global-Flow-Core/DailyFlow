@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getUserOrganizationRole } from "@/lib/organizations";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { createClient } from "@/lib/supabase/server";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -117,20 +118,19 @@ export async function createEmployeeInvitation(
     return { ok: false, error: "save" };
   }
 
-  const invitationUrl = new URL("/accept-invitation", process.env.NEXT_PUBLIC_APP_URL ?? "https://dailyflow.app");
-  invitationUrl.hash = token;
   revalidatePath("/members");
-  return { ok: true, invitationUrl: invitationUrl.toString() };
+  return { ok: true, invitationUrl: `/accept-invitation#${token}` };
 }
 
 export async function acceptEmployeeInvitation(token: string): Promise<
   { ok: true } | { ok: false; error: "invalid" | "forbidden" | "save" }
 > {
   if (!/^[a-f0-9]{64}$/i.test(token)) return { ok: false, error: "invalid" };
-  const context = await getActiveBusinessContext().catch(() => null);
-  if (!context) return { ok: false, error: "forbidden" };
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { ok: false, error: "forbidden" };
   const tokenHash = createHash("sha256").update(token).digest("hex");
-  const { error } = await context.supabase.rpc("accept_employee_invitation", {
+  const { error } = await supabase.rpc("accept_employee_invitation", {
     p_token_hash: tokenHash,
   });
   if (error) {
