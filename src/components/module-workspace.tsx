@@ -212,26 +212,93 @@ function AssistantPreview() {
 }
 
 function SubscriptionPreview() {
+  const plans = [
+    {
+      name: "Free",
+      range: "1 à 2 établissements",
+      price: "Gratuit",
+      description: "Pour découvrir DailyFlow et gérer une petite activité.",
+      features: ["Jusqu'à 2 établissements", "Fonctions de base"],
+      featured: false,
+    },
+    {
+      name: "Standard",
+      range: "3 à 5 établissements",
+      price: "Tarif à confirmer",
+      description: "Pour les entreprises qui développent leur présence.",
+      features: ["De 3 à 5 établissements", "Gestion centralisée"],
+      featured: false,
+    },
+    {
+      name: "Premium",
+      range: "6 à 15 établissements",
+      price: "Tarif à confirmer",
+      description: "Pour les entreprises qui pilotent plusieurs sites.",
+      features: ["De 6 à 15 établissements", "Vue multi-établissements"],
+      featured: true,
+    },
+    {
+      name: "Ultimate",
+      range: "16 à 25 établissements",
+      price: "65 000 FCFA",
+      description: "Pour les organisations avec un réseau étendu.",
+      features: ["De 16 à 25 établissements", "Pilotage multi-sites avancé"],
+      featured: false,
+    },
+  ];
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Gestion de votre abonnement</CardTitle>
-        <CardDescription>
-          Cette interface accueillera les offres, les limites d&apos;utilisation et l&apos;historique de facturation.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-3 md:grid-cols-3">
-        {["Offre et fonctionnalités", "Utilisation et limites", "Facturation et paiements"].map((item) => (
-          <div key={item} className="rounded-lg border bg-muted/30 p-4">
-            <div className="mb-3 flex size-9 items-center justify-center rounded-lg bg-secondary text-primary">
-              <CircleHelp className="size-4" aria-hidden="true" />
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Des offres adaptées au nombre d'établissements</CardTitle>
+          <CardDescription>
+            Abonnements mensuels par entreprise. Les établissements d'un même compte sont regroupés dans un seul espace DailyFlow.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {plans.map((plan) => (
+            <div
+              key={plan.name}
+              className={plan.featured
+                ? "flex h-full flex-col rounded-xl border-2 border-primary bg-primary/5 p-4 shadow-sm"
+                : "flex h-full flex-col rounded-xl border bg-card p-4"}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold">{plan.name}</p>
+                {plan.featured ? <Badge variant="default">Multi-sites</Badge> : null}
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">{plan.range}</p>
+              <p className="mt-5 text-xl font-semibold tracking-tight">{plan.price}</p>
+              <p className="text-xs text-muted-foreground">par mois</p>
+              <p className="mt-3 min-h-10 text-sm text-muted-foreground">{plan.description}</p>
+              <ul className="mt-4 space-y-2 text-sm">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2">
+                    <span className="mt-1 size-1.5 shrink-0 rounded-full bg-primary" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <p className="font-medium">{item}</p>
-            <p className="mt-1 text-sm text-muted-foreground">Disponible après activation du module.</p>
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-semibold">Offre Entreprise</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Plus de 25 établissements ou besoins spécifiques : accompagnement et tarif sur devis.
+            </p>
           </div>
-        ))}
-      </CardContent>
-    </Card>
+          <Badge variant="outline">Sur devis</Badge>
+        </CardContent>
+      </Card>
+      <p className="text-xs text-muted-foreground">
+        Les tarifs Standard et Premium restent à confirmer. Cette présentation est informative : aucun paiement ni changement d'offre n'est activé depuis cette page pour le moment.
+      </p>
+    </div>
   );
 }
 
