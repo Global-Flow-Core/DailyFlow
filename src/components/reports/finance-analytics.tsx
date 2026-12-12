@@ -37,14 +37,16 @@ export function FinanceAnalytics({ points, distribution, currency, hasData }: Fi
   const line = chartPoints.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
   const area = chartPoints.length ? `${line} L ${chartPoints[chartPoints.length - 1].x} 94 L ${chartPoints[0].x} 94 Z` : "";
   const total = distribution.reduce((sum, item) => sum + item.value, 0);
-  const segments = useMemo(() => {
-    let offset = 0;
-    return distribution.map((item) => {
-      const start = offset;
-      offset += total > 0 ? (item.value / total) * 100 : 0;
-      return `${item.color} ${start}% ${offset}%`;
-    });
-  }, [distribution, total]);
+  const segments = useMemo(() =>
+    distribution.map((item, index) => {
+      const start = distribution.slice(0, index).reduce(
+        (sum, previous) => sum + (total > 0 ? (previous.value / total) * 100 : 0),
+        0,
+      );
+      const end = start + (total > 0 ? (item.value / total) * 100 : 0);
+      return `${item.color} ${start}% ${end}%`;
+    }),
+  [distribution, total]);
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
