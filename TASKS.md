@@ -113,7 +113,8 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
   - barres comparatives et valeurs au survol ;
   - intervalles calculés à partir des données réelles de la période, sans données de démonstration ;
   - respect du périmètre établissement / tous les établissements accessibles et des permissions existantes.
-- ⬜ Étendre les visualisations aux ventes, stocks, clients, budgets, RH et abonnements.
+- 🔄 Clients : indicateurs réels du portefeuille (total, actifs, particuliers et entreprises) et diagramme de répartition par type, à partir des fiches de l'entreprise.
+- ⬜ Étendre les visualisations aux ventes, budgets, RH et abonnements, après vérification des données et permissions disponibles.
 - ⬜ Ajouter comparaisons de périodes, filtres rapides, export PDF/Excel et analyses DailyFlow AI.
 - ⚠️ Vérifier lint, TypeScript, tests et build avant fusion. Le déploiement Vercel reste soumis à la limite de déploiements Hobby déjà signalée ; ne pas lancer de déploiement de test inutile.
 
