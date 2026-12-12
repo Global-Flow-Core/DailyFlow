@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LockKeyhole, MapPin, Users } from "lucide-react";
 
 import { assignMemberLocation } from "@/app/actions/member-access";
+import { InvitationForm } from "@/components/members/invitation-form";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -145,6 +146,8 @@ export default async function MembersPage({ searchParams }: PageProps) {
           </CardHeader>
         </Card>
       </div>
+
+      <InvitationForm roles={rolesResult.data ?? []} locations={context.locations} />
 
       <Card>
         <CardHeader>
