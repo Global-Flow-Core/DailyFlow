@@ -81,6 +81,25 @@ export function FinanceAnalytics({ points, distribution, currency, hasData }: Fi
                   ))}
                 </svg>
               </div>
+              <div className="mt-4 space-y-3 border-t pt-4">
+                {[
+                  { label: "Encaissements", value: points.reduce((sum, point) => sum + point.receipts, 0), color: "var(--chart-1)" },
+                  { label: "Dépenses", value: points.reduce((sum, point) => sum + point.expenses, 0), color: "var(--chart-5)" },
+                ].map((item) => {
+                  const maximum = Math.max(1, ...points.map((point) => Math.max(point.receipts, point.expenses)));
+                  return (
+                    <div key={item.label} className="space-y-1.5">
+                      <div className="flex justify-between gap-3 text-xs">
+                        <span className="text-muted-foreground">{item.label}</span>
+                        <span className="font-medium tabular-nums">{money(item.value, currency)}</span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-muted">
+                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, item.value / (maximum * points.length) * 100)}%`, backgroundColor: item.color }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </>
           ) : (
             <div className="flex min-h-56 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Aucune donnée réelle sur cette période.</div>
