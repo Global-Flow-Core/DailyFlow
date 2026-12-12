@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getUserOrganizationRole } from "@/lib/organizations";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { formatXofMonthly, getSubscriptionTier, SUBSCRIPTION_TIERS } from "@/lib/billing/plans";
 
 export const metadata: Metadata = { title: "Abonnements" };
 
@@ -79,6 +80,7 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
     (item) => item.subscription_id && activeSubscriptionIds.has(item.subscription_id),
   );
   const primaryCount = locations.filter((item) => item.is_primary).length;
+  const currentTier = getSubscriptionTier(locations.length);
 
   return (
     <div className="space-y-6">
@@ -93,6 +95,51 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
           Pour ajouter un établissement supplémentaire, vous devez d'abord disposer d'un abonnement actif dédié.
         </p>
       ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Forfait de votre entreprise</CardTitle>
+          <CardDescription>
+            Le forfait mensuel est déterminé par le nombre total d'établissements rattachés au même compte.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="rounded-lg border p-3">
+            <p className="text-xs text-muted-foreground">Forfait correspondant à votre compte</p>
+            <p className="text-lg font-semibold">{currentTier.name}</p>
+            <p className="text-sm text-muted-foreground">
+              {locations.length} établissement(s) · {currentTier.maxLocations === null ? "26 établissements et plus" : currentTier.minLocations + " à " + currentTier.maxLocations + " établissements"}
+            </p>
+            <p className="mt-1 text-sm font-medium">
+              {currentTier.priceStatus === "confirmed" && currentTier.monthlyPriceXof !== null
+                ? formatXofMonthly(currentTier.monthlyPriceXof)
+                : currentTier.priceStatus === "quote"
+                  ? "Tarif sur devis"
+                  : "Tarif en attente de validation"}
+            </p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {SUBSCRIPTION_TIERS.map((tier) => (
+              <div key={tier.code} className="rounded-lg border p-3">
+                <p className="text-sm font-medium">{tier.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {tier.maxLocations === null ? "26 établissements et plus" : tier.minLocations + " à " + tier.maxLocations + " établissements"}
+                </p>
+                <p className="mt-1 text-sm">
+                  {tier.priceStatus === "confirmed" && tier.monthlyPriceXof !== null
+                    ? formatXofMonthly(tier.monthlyPriceXof)
+                    : tier.priceStatus === "quote"
+                      ? "Sur devis"
+                      : "Prix à confirmer"}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Les montants Standard (15 000 FCFA) et Premium (35 000 FCFA) sont encore des propositions et ne peuvent pas être facturés avant validation. Ultime est fixé à 65 000 FCFA par mois.
+          </p>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
