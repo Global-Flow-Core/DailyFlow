@@ -31,7 +31,7 @@ export function InvitationForm({ roles, locations, canAssignAdmin }: { roles: Ro
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Inviter un membre</CardTitle>
-        <CardDescription>Choisissez son rôle et les établissements auxquels il pourra accéder. Le lien est valable 7 jours et ne sera affiché qu'une seule fois.</CardDescription>
+        <CardDescription>Choisissez son rôle et les établissements auxquels il pourra accéder. Le lien est valable 7 jours et ne sera affiché qu&apos;une seule fois.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <form action={action} className="grid gap-3 sm:grid-cols-2">
