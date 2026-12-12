@@ -24,7 +24,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label="Navigation mobile"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-20px_color-mix(in_oklch,var(--primary)_35%,transparent)] backdrop-blur-xl md:hidden"
     >
       {primary.map((mod) => {
         const href = moduleHref(mod);
@@ -36,11 +36,14 @@ export function MobileNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors",
-              active ? "text-primary" : "text-muted-foreground",
+              "relative flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-medium transition-all duration-200",
+              active ? "text-primary" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <Icon className="size-5" aria-hidden="true" />
+            {active ? (
+              <span aria-hidden="true" className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary" />
+            ) : null}
+            <Icon className={cn("size-5 transition-transform duration-200", active && "scale-110")} aria-hidden="true" />
             {mod.shortLabel ?? mod.label}
           </Link>
         );
@@ -49,7 +52,7 @@ export function MobileNav() {
         <SheetTrigger asChild>
           <button
             type="button"
-            className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
+            className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <Menu className="size-5" aria-hidden="true" />
             Menu
