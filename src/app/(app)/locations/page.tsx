@@ -60,7 +60,7 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
       ) : null}
       {params.updated === "1" ? (
         <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
-          Les informations de l'établissement ont été mises à jour.
+          Les informations de l&apos;établissement ont été mises à jour.
         </p>
       ) : null}
       {params.error ? (
