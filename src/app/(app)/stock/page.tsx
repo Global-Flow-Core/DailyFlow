@@ -121,6 +121,19 @@ export default async function StockPage({ searchParams }: PageProps) {
     const level = levelByProduct.get(product.id);
     return Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0) <= 0;
   }).length;
+  const availableProducts = activeProducts
+    .map((product) => ({
+      id: product.id,
+      name: product.name,
+      unit: product.unit_code,
+      available: Number(levelByProduct.get(product.id)?.quantity_on_hand ?? 0) -
+        Number(levelByProduct.get(product.id)?.quantity_reserved ?? 0),
+    }))
+    .filter((product) => product.available > 0)
+    .sort((a, b) => b.available - a.available)
+    .slice(0, 6);
+  const maxAvailable = Math.max(1, ...availableProducts.map((product) => product.available));
+  const inStockCount = activeProducts.length - outOfStockCount;
 
   return (
     <div className="space-y-6">
@@ -172,6 +185,54 @@ export default async function StockPage({ searchParams }: PageProps) {
             <span className="flex size-10 items-center justify-center rounded-lg bg-secondary text-primary">
               <Boxes className="size-5" aria-hidden="true" />
             </span>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[1fr_1.4fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">État du stock</CardTitle>
+            <CardDescription>Répartition des produits suivis dans cet établissement.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {activeProducts.length > 0 ? (
+              <>
+                <div className="mx-auto flex size-40 items-center justify-center rounded-full" style={{ background: `conic-gradient(var(--chart-2) 0% ${inStockCount / activeProducts.length * 100}%, var(--chart-5) ${inStockCount / activeProducts.length * 100}% 100%)` }}>
+                  <div className="flex size-24 flex-col items-center justify-center rounded-full bg-card text-center">
+                    <span className="text-2xl font-semibold tabular-nums">{activeProducts.length}</span>
+                    <span className="text-xs text-muted-foreground">Produits suivis</span>
+                  </div>
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
+                  <div className="flex items-center gap-2"><span className="size-2.5 rounded-sm" style={{ background: "var(--chart-2)" }} /><span className="text-muted-foreground">En stock</span><strong className="ml-auto tabular-nums">{inStockCount}</strong></div>
+                  <div className="flex items-center gap-2"><span className="size-2.5 rounded-sm" style={{ background: "var(--chart-5)" }} /><span className="text-muted-foreground">Rupture</span><strong className="ml-auto tabular-nums">{outOfStockCount}</strong></div>
+                </div>
+              </>
+            ) : (
+              <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Aucun produit avec suivi de stock.</div>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Produits les mieux approvisionnés</CardTitle>
+            <CardDescription>Classement selon la quantité disponible, après déduction des réservations.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {availableProducts.length > 0 ? availableProducts.map((product) => (
+              <div key={product.id} className="space-y-1.5">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="truncate font-medium">{product.name}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{formatQuantity(product.available)} {product.unit}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full transition-all duration-500" style={{ width: `${product.available / maxAvailable * 100}%`, background: "var(--chart-1)" }} />
+                </div>
+              </div>
+            )) : (
+              <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Aucun stock disponible pour le moment.</div>
+            )}
           </CardContent>
         </Card>
       </div>
