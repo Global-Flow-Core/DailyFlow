@@ -150,7 +150,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
         </Card>
       </div>
 
-      <InvitationForm roles={rolesResult.data ?? []} locations={context.locations} />
+      <InvitationForm roles={rolesResult.data ?? []} locations={context.locations} canAssignAdmin={role === "owner"} />
 
       <Card>
         <CardHeader>
