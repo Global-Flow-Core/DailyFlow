@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PHASE_LABELS, type ModuleDef } from "@/config/modules";
+import { SUBSCRIPTION_PLANS } from "@/lib/subscriptions/plans";
 
 type WorkspaceConfig = {
   intro: string;
@@ -214,96 +215,29 @@ function AssistantPreview() {
 }
 
 function SubscriptionPreview() {
-  const plans = [
-    {
-      name: "Free",
-      range: "1 à 2 établissements",
-      price: "Gratuit",
-      description: "Pour découvrir DailyFlow et gérer une petite activité.",
-      features: [
-        "Gestion des produits, ventes, stocks, clients et fournisseurs",
-        "Devis, factures, revenus et dépenses",
-        "Tableau de bord et rapports simples",
-        "Comptes employeur et employés",
-        "Rôles et permissions de base",
-        "Assistant IA avec quota d'utilisation limité",
-      ],
-      featured: false,
-    },
-    {
-      name: "Standard",
-      range: "3 à 5 établissements",
-      price: "15 000 FCFA",
-      description: "Pour les entreprises qui développent leur présence.",
-      features: [
-        "Toutes les fonctions Free",
-        "Gestion centralisée de 3 à 5 établissements",
-        "Gestion avancée des employés et permissions personnalisées",
-        "Rapports comparatifs entre établissements",
-        "Alertes de stock et de dépenses",
-        "Export PDF et Excel et historique des opérations",
-        "Assistant IA avec capacité d'utilisation étendue",
-      ],
-      featured: false,
-    },
-    {
-      name: "Premium",
-      range: "6 à 15 établissements",
-      price: "35 000 FCFA",
-      description: "Pour les entreprises qui pilotent plusieurs sites.",
-      features: [
-        "Toutes les fonctions Standard",
-        "Analyses graphiques avancées et comparaisons multi-sites",
-        "Assistant IA avancé et recommandations",
-        "Prévisions de ventes et de trésorerie",
-        "Gestion RH et suivi des performances",
-        "Automatisation des tâches répétitives",
-        "Alertes intelligentes",
-      ],
-      featured: true,
-    },
-    {
-      name: "Ultimate",
-      range: "16 à 25 établissements",
-      price: "65 000 FCFA",
-      description: "Pour les organisations avec un réseau étendu.",
-      features: [
-        "Toutes les fonctions Premium",
-        "IA avancée avec analyses prédictives",
-        "Automatisations personnalisées",
-        "Gestion budgétaire avancée",
-        "Rapports consolidés pour toute l'entreprise",
-        "Gestion avancée des équipes et responsabilités",
-        "Journal d'audit détaillé et tableaux de bord personnalisables",
-        "Gestion centralisée de plusieurs entreprises",
-      ],
-      featured: false,
-    },
-  ];
-
   return (
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Des offres adaptées au nombre d&apos;établissements</CardTitle>
+          <CardTitle>Des formules adaptées à votre entreprise</CardTitle>
           <CardDescription>
-            Abonnements mensuels par entreprise. Les établissements d&apos;un même compte sont regroupés dans un seul espace DailyFlow. Les fonctions IA et les outils disponibles évoluent selon la formule.
+            Abonnements mensuels. Les établissements d&apos;un même compte sont regroupés dans un seul espace DailyFlow.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {plans.map((plan) => (
+          {SUBSCRIPTION_PLANS.map((plan) => (
             <div
-              key={plan.name}
-              className={plan.featured
+              key={plan.code}
+              className={plan.code === "premium"
                 ? "flex h-full flex-col rounded-xl border-2 border-primary bg-primary/5 p-4 shadow-sm"
                 : "flex h-full flex-col rounded-xl border bg-card p-4"}
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="font-semibold">{plan.name}</p>
-                {plan.featured ? <Badge variant="default">Recommandé</Badge> : null}
+                {plan.code === "premium" ? <Badge variant="default">Recommandé</Badge> : null}
               </div>
               <p className="mt-1 text-xs text-muted-foreground">{plan.range}</p>
-              <p className="mt-5 text-xl font-semibold tracking-tight">{plan.price}</p>
+              <p className="mt-5 text-xl font-semibold tracking-tight">{plan.priceLabel}</p>
               <p className="text-xs text-muted-foreground">par mois</p>
               <p className="mt-3 min-h-10 text-sm text-muted-foreground">{plan.description}</p>
               <ul className="mt-4 flex-1 space-y-2 text-sm">
@@ -318,19 +252,8 @@ function SubscriptionPreview() {
           ))}
         </CardContent>
       </Card>
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="font-semibold">Offre Entreprise</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Plus de 25 établissements ou besoins spécifiques : toutes les fonctions Ultimate, intégrations API personnalisées, accompagnement prioritaire et options adaptées sur devis.
-            </p>
-          </div>
-          <Badge variant="outline">Sur devis</Badge>
-        </CardContent>
-      </Card>
       <p className="text-xs text-muted-foreground">
-        Grille tarifaire validée pour présentation. Cette page reste informative : aucun paiement, quota IA contractuel ni changement d&apos;abonnement n&apos;est activé pour le moment. Les limites techniques et les droits devront être appliqués côté serveur avant la commercialisation.
+        Les paiements, les changements de formule et les quotas numériques de l&apos;IA restent désactivés jusqu&apos;à la finalisation du système de facturation.
       </p>
     </div>
   );
