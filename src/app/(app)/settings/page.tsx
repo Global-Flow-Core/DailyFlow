@@ -116,7 +116,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
             <CardTitle className="text-base">Établissement actif</CardTitle>
           </div>
           <CardDescription>
-            Les opérations sont rattachées à l'établissement sélectionné dans la barre supérieure.
+            Les opérations sont rattachées à l&apos;établissement sélectionné dans la barre supérieure.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
