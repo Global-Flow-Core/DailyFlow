@@ -1,3 +1,4 @@
+import { requireModuleReadPermission } from "@/lib/permissions";
 import type { Metadata } from "next";
 import { ArrowLeftRight, Check, MapPin, Plus } from "lucide-react";
 
@@ -25,6 +26,7 @@ const errorMessages: Record<string, string> = {
 };
 
 export default async function LocationsPage({ searchParams }: LocationsPageProps) {
+  await requireModuleReadPermission("locations");
   const [context, params] = await Promise.all([
     getActiveBusinessContext(),
     searchParams,
