@@ -24,7 +24,7 @@ export default async function CategoriesPage({ searchParams }: PageProps) {
     context.activeOrganization.id,
     context.user.id,
   );
-  const canManage = permissions.has("catalog.manage");
+  const canManage = permissions.has("categories.manage");
   const params = searchParams ? await searchParams : {};
 
   const { data: categories, error } = await context.supabase
