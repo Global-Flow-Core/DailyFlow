@@ -165,14 +165,11 @@ export default async function SalesPage({ searchParams }: PageProps) {
         title="Ventes"
         description={"Établissement : " + context.activeLocation.name}
         badge={<Badge variant="info">Données réelles</Badge>}
-        actions={
-          <Link
-            href="/customers"
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent"
-          >
+        actions={canReadCustomers ? (
+          <Link href="/customers" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
             Clients <ArrowUpRight className="size-4" aria-hidden="true" />
           </Link>
-        }
+        ) : null}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
