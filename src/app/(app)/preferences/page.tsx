@@ -48,7 +48,7 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
 
       <form action={saveInterfacePreferences} className="space-y-6">
         <Card>
-          <CardHeader><div className="flex items-center gap-2"><Palette className="size-5 text-primary" /><CardTitle className="text-base">Couleurs et ambiance</CardTitle></div><CardDescription>Choisissez votre couleur principale et votre mode d'affichage.</CardDescription></CardHeader>
+          <CardHeader><div className="flex items-center gap-2"><Palette className="size-5 text-primary" /><CardTitle className="text-base">Couleurs et ambiance</CardTitle></div><CardDescription>Choisissez votre couleur principale et votre mode d&apos;affichage.</CardDescription></CardHeader>
           <CardContent className="grid gap-5 sm:grid-cols-2">
             <fieldset className="space-y-2 sm:col-span-2">
               <legend className="text-sm font-medium">Couleur principale</legend>
@@ -62,12 +62,12 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
                 ))}
               </div>
             </fieldset>
-            <label className="grid gap-2 text-sm font-medium">Mode d'affichage
+            <label className="grid gap-2 text-sm font-medium">Mode d&apos;affichage
               <select name="color_mode" defaultValue={preferences.color_mode} className="h-10 rounded-lg border border-input bg-background px-3">
                 <option value="system">Automatique (appareil)</option><option value="light">Clair</option><option value="dark">Sombre</option>
               </select>
             </label>
-            <label className="grid gap-2 text-sm font-medium">Style de l'interface
+            <label className="grid gap-2 text-sm font-medium">Style de l&apos;interface
               <select name="interface_style" defaultValue={preferences.interface_style} className="h-10 rounded-lg border border-input bg-background px-3">
                 <option value="classic">Classique — équilibré</option><option value="soft">Doux — arrondi</option><option value="minimal">Minimal — épuré</option>
               </select>
@@ -76,11 +76,11 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
         </Card>
 
         <Card>
-          <CardHeader><div className="flex items-center gap-2"><SlidersHorizontal className="size-5 text-primary" /><CardTitle className="text-base">Organisation de l'écran</CardTitle></div><CardDescription>Adaptez l'espace et la barre latérale à votre façon de travailler.</CardDescription></CardHeader>
+          <CardHeader><div className="flex items-center gap-2"><SlidersHorizontal className="size-5 text-primary" /><CardTitle className="text-base">Organisation de l&apos;écran</CardTitle></div><CardDescription>Adaptez l'espace et la barre latérale à votre façon de travailler.</CardDescription></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm font-medium">Densité d'affichage
+            <label className="grid gap-2 text-sm font-medium">Densité d&apos;affichage
               <select name="density" defaultValue={preferences.density} className="h-10 rounded-lg border border-input bg-background px-3">
-                <option value="comfortable">Confortable — plus d'espace</option><option value="compact">Compact — plus d'informations</option>
+                <option value="comfortable">Confortable — plus d&apos;espace</option><option value="compact">Compact — plus d&apos;informations</option>
               </select>
             </label>
             <label className="grid gap-2 text-sm font-medium">Couleur du menu latéral
@@ -92,7 +92,7 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
         </Card>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">Les réglages sont liés à votre compte, pas à l'entreprise ni à l'établissement.</p>
+          <p className="text-xs text-muted-foreground">Les réglages sont liés à votre compte, pas à l&apos;entreprise ni à l&apos;établissement.</p>
           <Button type="submit">Enregistrer mon interface</Button>
         </div>
       </form>
