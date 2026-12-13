@@ -11,6 +11,9 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Promotions des abonnements — Administration plateforme" };
 
+// This console depends on the authenticated request and must not be prerendered.
+export const instant = false;
+
 type PageProps = {
   searchParams: Promise<{ success?: string; error?: string }>;
 };
