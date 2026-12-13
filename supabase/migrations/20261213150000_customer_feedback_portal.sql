@@ -26,7 +26,7 @@ create table public.customer_feedback (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   foreign key (location_id, organization_id)
-    references public.locations(id, organization_id) on delete set null
+    references public.locations(id, organization_id) on delete restrict
 );
 
 create index customer_feedback_org_created_idx
@@ -145,7 +145,7 @@ begin
     raise exception 'Invalid submission' using errcode = '22023';
   end if;
 
-  if length(btrim(coalesce(p_customer_name, ''))) not between 1 and 120
+  if p_organization_id is null\n    or p_rating is null\n    or p_feedback_type is null\n    or length(btrim(coalesce(p_customer_name, ''))) not between 1 and 120
     or length(btrim(coalesce(p_message, ''))) not between 10 and 4000
     or p_rating not between 1 and 5
     or p_feedback_type not in ('review', 'suggestion', 'complaint')
