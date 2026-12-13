@@ -96,8 +96,7 @@ from public.roles r
 cross join public.permissions p
 where r.code = 'viewer'
   and p.code in (
-    'dashboard.read','sales.read','products.read','categories.read',
-    'stock.read','customers.read','suppliers.read','invoices.read',
-    'quotes.read','locations.read','connect.read','notifications.read'
+    'sales.read','products.read','categories.read','stock.read',
+    'locations.read','connect.read','notifications.read'
   )
 on conflict do nothing;
