@@ -49,6 +49,20 @@ revoke all on function private.is_platform_admin() from public, anon;
 grant execute on function private.current_platform_admin_level() to authenticated;
 grant execute on function private.is_platform_admin() to authenticated;
 
+-- Expose only the caller's own platform level through the PostgREST public schema.
+create or replace function public.current_platform_admin_level()
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select private.current_platform_admin_level();
+$function$;
+
+revoke all on function public.current_platform_admin_level() from public, anon;
+grant execute on function public.current_platform_admin_level() to authenticated;
+
 create table public.platform_subscription_promotions (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(trim(name)) between 2 and 160),
