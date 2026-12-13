@@ -190,7 +190,7 @@ export default async function PlatformPromotionsPage({ searchParams }: PageProps
                     </div>
                   </CardContent>
                 </Card>
-              ))
+              ))}
             </div>
           ) : (
             <Card><CardContent className="p-6 text-sm text-muted-foreground">Aucune campagne de promotion plateforme n’a encore été créée.</CardContent></Card>
