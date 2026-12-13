@@ -24,7 +24,6 @@ function countryCode(value: string, fallback: string): string | null {
 export async function createCustomer(formData: FormData) {
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
-  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
   if (!permissions.has("customers.manage")) redirect("/customers?error=forbidden");
   const name = readText(formData, "name");
   const customerType = readText(formData, "customer_type") || "individual";
