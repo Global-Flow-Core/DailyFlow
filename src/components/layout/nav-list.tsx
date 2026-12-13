@@ -7,17 +7,17 @@ import { MODULE_GROUPS, isActivePath, modulesInGroup, moduleHref } from "@/confi
 import { cn } from "@/lib/utils";
 
 /** Liste des modules groupés, partagée par la barre latérale et le menu mobile. */
-export function NavList({ onNavigate }: { onNavigate?: () => void }) {
+export function NavList({ onNavigate, allowedModuleSlugs }: { onNavigate?: () => void; allowedModuleSlugs: string[] }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Navigation principale" className="flex flex-col gap-6 px-3 pb-6">
       {MODULE_GROUPS.map((group) => (
         <div key={group.key}>
-          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">
+          {modulesInGroup(group.key).some((mod) => allowedModuleSlugs.includes(mod.slug)) ? <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">
             {group.label}
-          </p>
-          <ul className="flex flex-col gap-1">
-            {modulesInGroup(group.key).map((mod) => {
+          </p> : null}
+          {modulesInGroup(group.key).some((mod) => allowedModuleSlugs.includes(mod.slug)) ? <ul className="flex flex-col gap-1">
+            {modulesInGroup(group.key).filter((mod) => allowedModuleSlugs.includes(mod.slug)).map((mod) => {
               const href = moduleHref(mod);
               const active = isActivePath(pathname, href);
               const Icon = mod.icon;
@@ -52,7 +52,7 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
                 </li>
               );
             })}
-          </ul>
+          </ul> : null}
         </div>
       ))}
     </nav>
