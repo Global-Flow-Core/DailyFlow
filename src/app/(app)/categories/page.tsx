@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Catégories" };
@@ -18,6 +18,7 @@ type PageProps = {
 };
 
 export default async function CategoriesPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("categories");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(
     context.supabase,
