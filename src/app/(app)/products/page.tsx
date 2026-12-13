@@ -27,7 +27,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
     context.activeOrganization.id,
     context.user.id,
   );
-  const canManage = permissions.has("catalog.manage");
+  const canManage = permissions.has("products.manage");
   const params = searchParams ? await searchParams : {};
 
   const [productsResult, categoriesResult] = await Promise.all([
