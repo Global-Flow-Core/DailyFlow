@@ -1,8 +1,8 @@
-"use server";
+import type { ReactNode } from "react";
 
 import { requireModuleReadPermission } from "@/lib/permissions";
 
-export default async function ModuleAccessLayout({ children }: { children: React.ReactNode }) {
+export default async function ModuleAccessLayout({ children }: { children: ReactNode }) {
   await requireModuleReadPermission("locations");
   return children;
 }
