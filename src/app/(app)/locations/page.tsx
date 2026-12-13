@@ -34,7 +34,7 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
     context.activeOrganization.id,
     context.user.id,
   );
-  const canManage = role === "owner" || role === "admin";
+  const canManage = role === "owner";
 
   const { data: locationDetails, error: locationDetailsError } = await context.supabase
     .from("locations")
@@ -137,7 +137,7 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
         </Card>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Seuls le propriétaire et les administrateurs peuvent gérer les établissements.
+          Seul le propriétaire peut créer ou modifier les établissements. Les autres membres peuvent uniquement basculer vers les sites qui leur sont attribués.
         </p>
       )}
     </div>
