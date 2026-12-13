@@ -54,7 +54,7 @@ export async function saveDashboardPreferences(formData: FormData) {
   await requireModuleReadPermission("dashboard");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
-  const canSeeFinancialDashboard = permissions.has("finance.read") && permissions.has("sales.read");
+  const canSeeFinancialDashboard = permissions.has("finances.read") && permissions.has("sales.read");
   const allowed = canSeeFinancialDashboard ? ["context", "kpis", "analytics", "finance_details", "shortcuts"] : ["context", "operations", "shortcuts"];
   const requestedOrder = String(formData.get("dashboard_widget_order") ?? "").split(",").filter(Boolean);
   const requestedVisible = String(formData.get("dashboard_visible_widgets") ?? "").split(",").filter(Boolean);
