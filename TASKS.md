@@ -273,3 +273,5 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 
 - 🔄 Interface `/connect` reliée aux tables : liste des espaces accessibles, création d'espace pour `members.manage`, messages texte, création de sondages, vote unique, résultats agrégés après vote et notifications à marquer comme lues.
 - ⚠️ Cette interface est enregistrée dans la branche mais pas validée par un build CI ; elle dépend de l'application préalable des migrations Connect. Les accusés de lecture des messages ne sont pas encore présentés dans l'interface.
+
+- 🔄 Accusés de lecture : action serveur qui enregistre la lecture des messages reçus et affichage de l'état « Lu » lorsqu'un membre a confirmé la lecture d'un message.
