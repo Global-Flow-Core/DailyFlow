@@ -15,9 +15,12 @@ export function UserAppearanceProvider({
   const { setTheme, resolvedTheme } = useTheme();
 
   useEffect(() => {
+    setTheme(preferences.color_mode);
+  }, [preferences.color_mode, setTheme]);
+
+  useEffect(() => {
     const root = document.documentElement;
     const palette = ACCENT_PALETTES[preferences.accent_color] ?? ACCENT_PALETTES.violet;
-    setTheme(preferences.color_mode);
     root.style.setProperty("--primary", resolvedTheme === "dark" ? palette.primaryDark : palette.primary);
     root.style.setProperty("--ring", palette.primary);
     root.style.setProperty("--accent", palette.soft);
@@ -39,7 +42,7 @@ export function UserAppearanceProvider({
 
     root.dataset.dfStyle = preferences.interface_style;
     root.dataset.dfDensity = preferences.density;
-  }, [preferences, setTheme, resolvedTheme]);
+  }, [preferences, resolvedTheme]);
 
   return <>{children}</>;
 }
