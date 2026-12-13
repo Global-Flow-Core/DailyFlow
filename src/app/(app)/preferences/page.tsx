@@ -76,7 +76,7 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
         </Card>
 
         <Card>
-          <CardHeader><div className="flex items-center gap-2"><SlidersHorizontal className="size-5 text-primary" /><CardTitle className="text-base">Organisation de l&apos;écran</CardTitle></div><CardDescription>Adaptez l'espace et la barre latérale à votre façon de travailler.</CardDescription></CardHeader>
+          <CardHeader><div className="flex items-center gap-2"><SlidersHorizontal className="size-5 text-primary" /><CardTitle className="text-base">Organisation de l&apos;écran</CardTitle></div><CardDescription>Adaptez l&apos;espace et la barre latérale à votre façon de travailler.</CardDescription></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-2 text-sm font-medium">Densité d&apos;affichage
               <select name="density" defaultValue={preferences.density} className="h-10 rounded-lg border border-input bg-background px-3">
