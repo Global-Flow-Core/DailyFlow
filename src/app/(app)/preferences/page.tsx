@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Palette, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, LayoutDashboard, Palette, SlidersHorizontal } from "lucide-react";
 
 import { saveInterfacePreferences } from "@/app/actions/interface-preferences";
 import { PageHeader } from "@/components/page-header";
@@ -32,6 +32,14 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
 
       {params.saved === "1" ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">Votre interface a été personnalisée.</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{params.error === "invalid" ? "Choix non valide. Sélectionnez une option proposée." : "Impossible d'enregistrer vos préférences. La configuration de la base peut être en attente."}</p> : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+        <div className="flex items-center gap-3">
+          <LayoutDashboard className="size-5 text-primary" />
+          <div><p className="text-sm font-medium">Personnaliser mon tableau de bord</p><p className="text-xs text-muted-foreground">Déplacer les blocs, masquer des cartes et organiser les raccourcis.</p></div>
+        </div>
+        <Link href="/preferences/dashboard" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent">Organiser mon tableau de bord</Link>
+      </div>
 
       <form action={saveInterfacePreferences} className="space-y-6">
         <Card>
