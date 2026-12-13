@@ -7,10 +7,10 @@ import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { MODULES, moduleReadPermission } from "@/config/modules";
-import { DEFAULT_INTERFACE_PREFERENCES } from "@/lib/interface-preferences";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Personnaliser mon tableau de bord" };
+type Props = { searchParams: Promise<{ saved?: string; error?: string }> };
 
 const widgetDefinitions = {
   context: { label: "Contexte de l'entreprise", description: "Établissement actif et informations de contexte." },
@@ -22,9 +22,9 @@ const widgetDefinitions = {
   shortcuts: { label: "Mes raccourcis", description: "Accès rapides aux modules autorisés par votre rôle." },
 } as const;
 
-export default async function DashboardPreferencesPage() {
+export default async function DashboardPreferencesPage({ searchParams }: Props) {
   await requireModuleReadPermission("dashboard");
-  const context = await getActiveBusinessContext();
+  const [context, params] = await Promise.all([getActiveBusinessContext(), searchParams]);
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
   const canSeeFinancialDashboard = permissions.has("finance.read") && permissions.has("sales.read");
   const allowedIds = canSeeFinancialDashboard
@@ -35,7 +35,7 @@ export default async function DashboardPreferencesPage() {
     .select("dashboard_widget_order, dashboard_hidden_widgets")
     .eq("user_id", context.user.id)
     .maybeSingle();
-  const storedOrder = (data?.dashboard_widget_order ?? DEFAULT_INTERFACE_PREFERENCES.dashboard_widget_order) as string[];
+  const storedOrder = (data?.dashboard_widget_order ?? ["context", "kpis", "analytics", "finance_activity", "data_scope", "operations", "shortcuts"]) as string[];
   const hidden = (data?.dashboard_hidden_widgets ?? []) as string[];
   const orderedIds = [...storedOrder.filter((id) => allowedIds.includes(id)), ...allowedIds.filter((id) => !storedOrder.includes(id))];
   const widgets: DashboardWidgetOption[] = orderedIds.map((id) => ({
@@ -52,6 +52,8 @@ export default async function DashboardPreferencesPage() {
         description="Déplacez les blocs, masquez ceux qui ne vous servent pas et gardez vos raccourcis utiles."
         actions={<Link href="/preferences" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent"><ArrowLeft className="size-4" /> Personnalisation</Link>}
       />
+      {params.saved === "1" ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">Votre tableau de bord a été enregistré.</p> : null}
+      {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">Impossible d’enregistrer vos préférences. Vérifiez que la migration est appliquée puis réessayez.</p> : null}
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2"><LayoutDashboard className="size-5 text-primary" /><CardTitle className="text-base">Organiser mes blocs</CardTitle></div>
