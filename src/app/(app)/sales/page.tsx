@@ -119,4 +119,8 @@ export default async function SalesPage({ searchParams }: PageProps) {
       .limit(50);
     if (error) throw new Error("Impossible de charger les ventes.");
     saleList = (data ?? []).map((sale) => ({ ...sale, currency: context.activeOrganization.base_currency, total_minor: null, paid_minor: null }));
-  }
+  }        actions={canReadCustomers ? (
+          <Link href="/customers" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
+            Clients <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+        ) : null}
