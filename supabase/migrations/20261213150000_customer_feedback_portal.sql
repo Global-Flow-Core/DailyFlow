@@ -84,7 +84,7 @@ create or replace function public.get_public_feedback_form(p_organization_id uui
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, private
+set search_path = ''
 as $$
 declare
   v_name text;
@@ -138,7 +138,7 @@ create or replace function public.submit_customer_feedback(
 returns uuid
 language plpgsql
 security definer
-set search_path = public, private
+set search_path = ''
 as $$
 declare
   v_feedback_id uuid;
@@ -205,7 +205,7 @@ create or replace function public.save_organization_feedback_settings(
 returns void
 language plpgsql
 security definer
-set search_path = public, private
+set search_path = ''
 as $$
 begin
   if auth.uid() is null
@@ -238,7 +238,7 @@ create or replace function public.update_customer_feedback_status(
 returns void
 language plpgsql
 security definer
-set search_path = public, private
+set search_path = ''
 as $$
 begin
   if auth.uid() is null
