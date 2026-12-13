@@ -1,4 +1,14 @@
 -- Restrict structural business settings and establishment management to the legal owner.
+
+-- Subscription details are confidential business/billing information.
+drop policy if exists "organization members can read their subscription" on public.organization_subscriptions;
+create policy "only organization owners can read their subscription"
+  on public.organization_subscriptions
+  for select
+  to authenticated
+  using (private.is_org_owner(organization_id));
+
+
 -- Admin and manager roles remain operationally delegated; they do not own the company.
 
 drop policy if exists "owners and admins can update organizations" on public.organizations;
