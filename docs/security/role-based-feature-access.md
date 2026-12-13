@@ -1,0 +1,55 @@
+# Matrice d'accès par grade et affichage conditionnel
+
+## Objectif
+Chaque membre ne voit que les modules et actions autorisés par son rôle dans l'organisation active. Un module sans droit de lecture est absent de la navigation desktop et mobile et sa route directe est refusée. Les contrôles serveur et RLS restent obligatoires : masquer un lien n'est jamais une mesure de sécurité suffisante.
+
+## Principes de sécurité
+- Les droits sont évalués pour le membre, l'organisation et l'établissement actifs.
+- Le propriétaire légal conserve le contrôle complet de l'organisation.
+- Les administrateurs et managers ne reçoivent aucun droit implicite sur les données financières ou personnelles.
+- Les permissions de lecture, création, modification, suppression, validation et export sont distinctes.
+- Les données retournées doivent être limitées aux champs autorisés ; ne jamais envoyer au navigateur un chiffre d'affaires ou des données personnelles qu'un rôle ne peut pas consulter.
+- Toute Server Action, Route Handler et requête Supabase doit revalider les droits côté serveur/RLS.
+- Un changement de rôle ou de permissions doit être pris en compte à la requête suivante et invalider les caches pertinents.
+
+## Grades de départ
+| Grade | Base |
+|---|---|
+| Propriétaire | Tous les modules et toutes les actions, y compris finances, paramètres, membres et établissements. |
+| Administrateur | Gestion déléguée explicitement par le propriétaire ; aucun accès financier/personnel implicite. |
+| Responsable / manager | Outils opérationnels attribués et supervision des activités de ses établissements. |
+| Employé | Outils strictement nécessaires au poste, sans accès aux paramètres d'entreprise, abonnements, finances ni données personnelles des autres membres par défaut. |
+| Consultation | Lecture seule des seuls modules et champs expressément accordés. |
+
+Ces grades sont des profils de départ, pas des permissions irrévocables : le propriétaire peut créer des rôles personnalisés et ajuster les droits sans pouvoir se retirer son propre accès propriétaire.
+
+## Granularité attendue
+Pour chaque module, configurer séparément : consulter (*.read), créer (*.create), modifier (*.update), supprimer/archiver (*.delete), valider/annuler (*.approve, *.void) et exporter (*.export) lorsque pertinent.
+Modules : tableau de bord, ventes, produits, catégories, stocks, clients, fournisseurs, rapports, factures, devis, finances, dépenses, revenus, budgets, établissements, membres/employés, permissions, notifications, DailyFlow Connect, paramètres, promotions, avis clients et abonnements.
+
+## Confidentialité commerciale et RH
+- Les employés n'ont pas accès au chiffre d'affaires global, aux marges, bénéfices, trésorerie, dépenses, revenus, budgets, rapports financiers ni aux abonnements par défaut.
+- Le tableau de bord employé est opérationnel : tâches/alertes, ventes autorisées, niveaux de stock et actions récentes. Aucun KPI financier agrégé ne doit être transmis.
+- Les fiches personnelles et coordonnées des autres employés sont masquées sauf permission RH explicite.
+- Les journaux d'activité ne montrent que les événements utiles au rôle et ne révèlent pas de montants confidentiels.
+
+## Interface attendue
+- Navigation desktop, menu mobile et raccourcis affichent uniquement les modules ayant le droit de lecture.
+- Une URL non autorisée retourne une 404 ou une redirection sûre sans révéler l'existence ou le contenu du module.
+- Les boutons/actions d'une page sont conditionnés par les permissions de l'action.
+- Une page n'est pas chargée puis masquée côté client : le contrôle se fait avant lecture des données.
+
+## Écran de gestion des droits
+Dans Paramètres / Permissions, le propriétaire voit la liste des membres et leur grade, une matrice modules/actions, des profils prédéfinis modifiables et des rôles personnalisés, les établissements autorisés, un aperçu de l'application par rôle sans usurper une session réelle, et un historique des changements (qui, quoi, quand).
+
+## Migration et livraison
+1. Auditer les politiques RLS, Server Actions, pages et requêtes sensibles existantes.
+2. Ajouter un catalogue stable de permissions granulaires et les tables de rôles personnalisés/attributions avec contraintes organisationnelles.
+3. Créer des helpers serveur centralisés et une garde de route avant toute lecture de données.
+4. Filtrer la navigation côté serveur pour desktop et mobile.
+5. Adapter chaque page, action et requête pour ne charger que les champs autorisés.
+6. Ajouter des tests positifs et négatifs par grade, organisation et établissement, y compris accès direct aux URL et appels RPC.
+7. Ne pas appliquer les migrations à la base Supabase active avant validation isolée et explicite.
+
+## Point de vigilance existant
+Le catalogue actuel de rôles/permissions est surtout consultatif sur l'écran Permissions et la navigation est commune à tous les membres. Il ne faut donc pas annoncer que les grades filtrent déjà l'application. L'implémentation complète exige une évolution coordonnée de la navigation, des pages/actions et des politiques RLS.
