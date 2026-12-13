@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { FinanceAnalytics } from "@/components/reports/finance-analytics";
 import { BusinessContextCard } from "@/components/dashboard/business-context-card";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { getUserPermissionCodes } from "@/lib/permissions";
 import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,6 +40,52 @@ function money(minor: number, currency: string) {
 
 export default async function DashboardPage() {
   const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+
+  // Never load financial aggregates for members without explicit finance access.
+  if (!permissions.has("finance.read") || !permissions.has("sales.read")) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Mon espace de travail"
+          description={`Activité opérationnelle de ${context.activeOrganization.name}.`}
+          badge={<Badge variant="info">Accès opérationnel</Badge>}
+        />
+        <BusinessContextCard
+          organization={context.activeOrganization}
+          locations={context.locations}
+          activeLocationId={context.activeLocation?.id ?? null}
+        />
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Suivi des opérations</CardTitle>
+            <CardDescription>
+              Retrouvez uniquement les informations utiles à vos tâches et aux établissements qui vous sont attribués.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border p-4">
+              <p className="font-medium">Ventes</p>
+              <p className="mt-1 text-sm text-muted-foreground">Consultez et suivez les opérations autorisées pour votre poste.</p>
+            </div>
+            <div className="rounded-lg border p-4">
+              <p className="font-medium">Stocks</p>
+              <p className="mt-1 text-sm text-muted-foreground">Surveillez les quantités et signalez les ruptures ou anomalies.</p>
+            </div>
+            <div className="rounded-lg border p-4 sm:col-span-2">
+              <p className="font-medium">Consignes et signalements</p>
+              <p className="mt-1 text-sm text-muted-foreground">Faites remonter les incidents et demandez une validation pour les opérations sensibles.</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   const timezone = context.activeOrganization.timezone;
   const { year, month, day } = datePartsInTimezone(timezone);
   const startDate = `${year}-${month}-01`;
