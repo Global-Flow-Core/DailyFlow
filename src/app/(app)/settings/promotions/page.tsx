@@ -135,6 +135,10 @@ export default async function PromotionsSettingsPage({ searchParams }: PageProps
                   <span className="text-xs font-normal text-muted-foreground">Pour un pourcentage, la valeur maximale est 100.</span>
                 </label>
                 <label className="grid gap-2 text-sm font-medium">
+                  Commande minimum ({context.activeOrganization.base_currency})
+                  <Input name="minimumOrder" type="number" min="0" step={context.activeOrganization.base_currency === "XOF" || context.activeOrganization.base_currency === "XAF" ? "1" : "0.01"} placeholder="Aucune condition si vide" />
+                </label>
+                <label className="grid gap-2 text-sm font-medium">
                   Nombre maximum d’utilisations
                   <Input name="maxRedemptions" type="number" min="1" step="1" placeholder="Illimité si vide" />
                 </label>
@@ -225,6 +229,11 @@ export default async function PromotionsSettingsPage({ searchParams }: PageProps
                       <p className="text-xs text-muted-foreground">
                         {promotion.max_redemptions ? `Maximum : ${promotion.max_redemptions} utilisations` : "Sans limite d’utilisations"}
                       </p>
+                      {promotion.minimum_order_minor !== null ? (
+                        <p className="text-xs text-muted-foreground">
+                          Commande minimum : {(Number(promotion.minimum_order_minor) / (context.activeOrganization.base_currency === "XOF" || context.activeOrganization.base_currency === "XAF" ? 1 : 100)).toLocaleString("fr-FR")} {context.activeOrganization.base_currency}
+                        </p>
+                      ) : null}
                     </div>
                   </CardContent>
                 </Card>
