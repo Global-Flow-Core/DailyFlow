@@ -217,3 +217,17 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ⚠️ Vercel Hobby a bloqué les nouveaux déploiements par limite de fréquence. Ne pas multiplier les déploiements de prévisualisation ; attendre la levée de la limite.
 - ⚠️ La rubrique « Avis des clients » (`/settings/feedback`) est une fonctionnalité distincte destinée aux clients des entreprises ; elle doit être conservée. « Votre avis sur DailyFlow » est le canal privé des gérants vers l'équipe DailyFlow.
 - ⚠️ PR #61 reste en brouillon, non fusionnée. Aucun déploiement en production ni changement de base de production effectué.
+
+
+## Sécurité employeur / employés et prévention des détournements (13 décembre 2026)
+
+- ✅ Exigence produit formalisée : l'employeur propriétaire conserve le contrôle de l'entreprise ; les employés ont des droits limités au rôle, aux permissions et aux établissements attribués.
+- ✅ Abonnements et facturation réservés au propriétaire côté serveur ; les rôles admin/manager ne reçoivent aucun accès implicite aux abonnements.
+- ✅ Vérification explicite owner/admin ajoutée à l'action serveur de création d'établissement.
+- ✅ Principes et matrice d'accès documentés dans `docs/security/employer-employee-access-and-fraud-controls.md`.
+- ⬜ Compléter les permissions granulaires configurables par le propriétaire, sans possibilité d'auto-élévation ni de modification du rôle owner.
+- ⬜ Définir les quotas d'utilisation employés par formule et rôle ; aucun quota numérique n'est inventé ou activé sans décision produit.
+- ⬜ Implémenter journal d'audit append-only et contrôles spécifiques pour remises, annulations, remboursements, dépenses, caisse, exports et corrections de stock.
+- ⬜ Ajouter séparation des tâches / double validation pour les opérations financières à risque, avec seuils configurables par le propriétaire.
+- ⬜ Ajouter et réussir les tests négatifs d'accès employé aux abonnements, aux paramètres sensibles, aux établissements non attribués et aux actions financières non autorisées.
+- ⚠️ Ces changements sont sur la branche de travail uniquement ; ne pas fusionner ni déployer en production sans validation.
