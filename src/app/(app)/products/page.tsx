@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { formatMoney, currencyExponent, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -19,6 +19,7 @@ type PageProps = {
 };
 
 export default async function ProductsPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("products");
   const context = await getActiveBusinessContext();
   const currency = context.activeOrganization.base_currency as CurrencyCode;
   const exponent = currencyExponent(currency);
