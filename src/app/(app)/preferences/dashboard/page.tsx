@@ -16,8 +16,7 @@ const widgetDefinitions = {
   context: { label: "Contexte de l'entreprise", description: "Établissement actif et informations de contexte." },
   kpis: { label: "Indicateurs clés", description: "Encaissements, dépenses, solde et nombre d'opérations." },
   analytics: { label: "Graphiques et analyses", description: "Évolution et répartition des données financières." },
-  finance_activity: { label: "Activité financière", description: "Détail des encaissements et dépenses enregistrés." },
-  data_scope: { label: "Périmètre des données", description: "Période et règles de calcul des indicateurs." },
+  finance_details: { label: "Détails financiers", description: "Activité financière et périmètre des données." },
   operations: { label: "Suivi des opérations", description: "Ventes, stocks, consignes et signalements opérationnels." },
   shortcuts: { label: "Mes raccourcis", description: "Accès rapides aux modules autorisés par votre rôle." },
 } as const;
@@ -28,14 +27,14 @@ export default async function DashboardPreferencesPage({ searchParams }: Props) 
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
   const canSeeFinancialDashboard = permissions.has("finance.read") && permissions.has("sales.read");
   const allowedIds = canSeeFinancialDashboard
-    ? ["context", "kpis", "analytics", "finance_activity", "data_scope", "shortcuts"]
+    ? ["context", "kpis", "analytics", "finance_details", "shortcuts"]
     : ["context", "operations", "shortcuts"];
   const { data } = await context.supabase
     .from("user_interface_preferences")
     .select("dashboard_widget_order, dashboard_hidden_widgets")
     .eq("user_id", context.user.id)
     .maybeSingle();
-  const storedOrder = (data?.dashboard_widget_order ?? ["context", "kpis", "analytics", "finance_activity", "data_scope", "operations", "shortcuts"]) as string[];
+  const storedOrder = (data?.dashboard_widget_order ?? ["context", "kpis", "analytics", "finance_details", "operations", "shortcuts"]) as string[];
   const hidden = (data?.dashboard_hidden_widgets ?? []) as string[];
   const orderedIds = [...storedOrder.filter((id) => allowedIds.includes(id)), ...allowedIds.filter((id) => !storedOrder.includes(id))];
   const widgets: DashboardWidgetOption[] = orderedIds.map((id) => ({
