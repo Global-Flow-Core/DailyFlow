@@ -63,14 +63,29 @@ grant select, insert, delete
 -- The initial UI is intentionally limited to members with the existing
 -- members.manage permission until a dedicated promotions.manage permission
 -- is introduced through the project's role/permission catalogue migration.
-create policy organization_promotions_manage
+create policy organization_promotions_read
   on public.organization_promotions
-  for all to authenticated
-  using (private.has_permission(organization_id, 'members.manage'))
+  for select to authenticated
+  using (private.has_permission(organization_id, 'members.manage'));
+
+create policy organization_promotions_insert
+  on public.organization_promotions
+  for insert to authenticated
   with check (
     private.has_permission(organization_id, 'members.manage')
     and created_by = (select auth.uid())
   );
+
+create policy organization_promotions_update
+  on public.organization_promotions
+  for update to authenticated
+  using (private.has_permission(organization_id, 'members.manage'))
+  with check (private.has_permission(organization_id, 'members.manage'));
+
+create policy organization_promotions_delete
+  on public.organization_promotions
+  for delete to authenticated
+  using (private.has_permission(organization_id, 'members.manage'));
 
 create policy organization_promotion_locations_manage
   on public.organization_promotion_locations
