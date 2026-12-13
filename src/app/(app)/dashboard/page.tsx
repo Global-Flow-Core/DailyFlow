@@ -197,6 +197,7 @@ export default async function DashboardPage() {
             <CardContent className="flex flex-wrap gap-2">{shortcutModules.filter((module) => module.slug !== "dashboard").map((module) => <Link key={module.slug} href={moduleHref(module)} className="rounded-lg border px-3 py-2 text-sm hover:bg-accent">{module.label}</Link>)}</CardContent>
           </Card>
         </div>
-      </div>    </div>
+      </div>
+    </div>
   );
 }
