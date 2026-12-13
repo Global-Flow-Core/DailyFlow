@@ -106,3 +106,34 @@ export async function markCommunicationNotificationRead(formData: FormData) {
   if (error) fail("save");
   revalidatePath("/connect");
 }
+
+export async function markCommunicationSpaceRead(formData: FormData) {
+  const spaceId = String(formData.get("spaceId") ?? "");
+  if (!UUID_PATTERN.test(spaceId)) fail("invalid");
+  const context = await getActiveBusinessContext();
+  const { data: incoming, error: messagesError } = await context.supabase
+    .from("communication_messages").select("id")
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("space_id", spaceId).neq("sender_id", context.user.id)
+    .is("deleted_at", null);
+  if (messagesError) fail("save");
+  const messageIds = (incoming ?? []).map((message) => message.id);
+  if (messageIds.length) {
+    const { data: existing, error: receiptsError } = await context.supabase
+      .from("communication_message_receipts").select("message_id")
+      .eq("user_id", context.user.id).in("message_id", messageIds);
+    if (receiptsError) fail("save");
+    const readIds = new Set((existing ?? []).map((receipt) => receipt.message_id));
+    const newReceipts = messageIds.filter((id) => !readIds.has(id)).map((messageId) => ({
+      organization_id: context.activeOrganization.id,
+      message_id: messageId,
+      user_id: context.user.id,
+    }));
+    if (newReceipts.length) {
+      const { error } = await context.supabase.from("communication_message_receipts").insert(newReceipts);
+      if (error) fail("save");
+    }
+  }
+  revalidatePath("/connect");
+  redirect(`/connect?space=${spaceId}&success=read-confirmed`);
+}
