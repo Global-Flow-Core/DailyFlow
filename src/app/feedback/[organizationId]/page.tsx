@@ -15,6 +15,8 @@ type PublicFeedbackForm = {
   locations: { id: string; name: string }[];
 };
 
+export const instant = false;
+
 export const metadata = {
   title: "Donner votre avis",
   robots: { index: false, follow: false },
