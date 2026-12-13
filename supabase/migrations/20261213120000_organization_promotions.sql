@@ -66,29 +66,29 @@ grant select, insert, delete
 create policy organization_promotions_read
   on public.organization_promotions
   for select to authenticated
-  using (private.has_permission(organization_id, 'members.manage'));
+  using (private.has_permission(organization_id, 'promotions.manage'));
 
 create policy organization_promotions_insert
   on public.organization_promotions
   for insert to authenticated
   with check (
-    private.has_permission(organization_id, 'members.manage')
+    private.has_permission(organization_id, 'promotions.manage')
     and created_by = (select auth.uid())
   );
 
 create policy organization_promotions_update
   on public.organization_promotions
   for update to authenticated
-  using (private.has_permission(organization_id, 'members.manage'))
-  with check (private.has_permission(organization_id, 'members.manage'));
+  using (private.has_permission(organization_id, 'promotions.manage'))
+  with check (private.has_permission(organization_id, 'promotions.manage'));
 
 create policy organization_promotions_delete
   on public.organization_promotions
   for delete to authenticated
-  using (private.has_permission(organization_id, 'members.manage'));
+  using (private.has_permission(organization_id, 'promotions.manage'));
 
 create policy organization_promotion_locations_manage
   on public.organization_promotion_locations
   for all to authenticated
-  using (private.has_permission(organization_id, 'members.manage'))
-  with check (private.has_permission(organization_id, 'members.manage'));
+  using (private.has_permission(organization_id, 'promotions.manage'))
+  with check (private.has_permission(organization_id, 'promotions.manage'));
