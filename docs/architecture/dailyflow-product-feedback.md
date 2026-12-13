@@ -9,7 +9,7 @@ Recueillir les retours privés des propriétaires et administrateurs des entrepr
 - Formulaire : catégorie, note de 1 à 5 et message de 10 à 5 000 caractères.
 - Contexte joint : organisation, compte utilisateur, établissement actif, date et identifiant du retour.
 - Stockage central : table dailyflow_product_feedback, inaccessible directement aux comptes clients.
-- Notification : e-mail central via Resend si RESEND_API_KEY, RESEND_FROM_EMAIL et DAILYFLOW_FEEDBACK_EMAIL sont configurés dans Vercel.
+- Notification : e-mail central via Resend si RESEND_API_KEY, DAILYFLOW_EMAIL_FROM et DAILYFLOW_FEEDBACK_EMAIL sont configurés dans Vercel.
 
 ## Confidentialité et sécurité
 - Soumission par RPC SECURITY DEFINER avec authentification et permission members.manage.
