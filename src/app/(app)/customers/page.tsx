@@ -24,7 +24,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
     context.activeOrganization.id,
     context.user.id,
   );
-  const canManage = permissions.has("crm.manage");
+  const canManage = permissions.has("customers.manage");
   const params = searchParams ? await searchParams : {};
 
   const { data: customers, error } = await context.supabase
