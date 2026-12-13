@@ -112,3 +112,10 @@ Ne pas supprimer les données ni les fonctions métier utiles à l'employeur : s
 - Un responsable ne reçoit pas automatiquement les droits financiers ou les droits de propriétaire.
 - Les actions sensibles sont journalisées et soumises à validation selon les permissions.
 - Les écrans et menus changent selon le rôle, mais les mêmes restrictions sont testées côté serveur et base de données.
+
+
+### Première correction d'interface réalisée sur la branche
+
+- Le tableau de bord vérifie désormais `finance.read` et `sales.read` avant même de charger les agrégats financiers. Sans ces droits, il affiche un espace opérationnel sans chiffre d'affaires ni indicateur financier.
+- La page Ventes masque désormais les cartes de montants cumulés, la valeur agrégée des ventes finalisées et les colonnes Total/Payé de l'historique lorsque `finance.read` n'est pas accordé.
+- **Limite importante :** ces changements protègent l'affichage de l'interface. Ils ne remplacent pas encore le durcissement des accès directs aux colonnes/API/RPC dans Supabase. Les montants nécessaires à l'encaissement d'une transaction précise peuvent encore être utilisés par le parcours de caisse autorisé. Les tests et contrôles RLS/API restent obligatoires avant lancement.
