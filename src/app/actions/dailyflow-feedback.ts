@@ -8,7 +8,7 @@ import { getUserOrganizationRole } from "@/lib/organizations";
 export async function submitDailyFlowFeedback(formData: FormData) {
   const context = await getActiveBusinessContext();
   const role = await getUserOrganizationRole(context.supabase, context.activeOrganization.id, context.user.id);
-  if (role !== "owner" && role !== "admin") redirect("/settings/feedback?error=forbidden");
+  if (role !== "owner" && role !== "admin") redirect("/settings/dailyflow-feedback?error=forbidden");
 
   const category = String(formData.get("category") ?? "").trim();
   const rating = Number(formData.get("rating"));
@@ -16,7 +16,7 @@ export async function submitDailyFlowFeedback(formData: FormData) {
   if (!["suggestion", "bug", "experience", "feature", "other"].includes(category) ||
       !Number.isInteger(rating) || rating < 1 || rating > 5 ||
       message.length < 10 || message.length > 5000) {
-    redirect("/settings/feedback?error=invalid");
+    redirect("/settings/dailyflow-feedback?error=invalid");
   }
 
   const { data: feedbackId, error } = await context.supabase.rpc("submit_dailyflow_feedback", {
@@ -25,7 +25,7 @@ export async function submitDailyFlowFeedback(formData: FormData) {
     p_rating: rating,
     p_message: message,
   });
-  if (error || !feedbackId) redirect("/settings/feedback?error=save");
+  if (error || !feedbackId) redirect("/settings/dailyflow-feedback?error=save");
 
   const apiKey = process.env.RESEND_API_KEY;
   const recipient = process.env.DAILYFLOW_FEEDBACK_EMAIL;
@@ -56,6 +56,6 @@ export async function submitDailyFlowFeedback(formData: FormData) {
     }
   }
 
-  revalidatePath("/settings/feedback");
-  redirect(emailSent ? "/settings/feedback?success=sent" : "/settings/feedback?success=saved");
+  revalidatePath("/settings/dailyflow-feedback");
+  redirect(emailSent ? "/settings/dailyflow-feedback?success=sent" : "/settings/dailyflow-feedback?success=saved");
 }
