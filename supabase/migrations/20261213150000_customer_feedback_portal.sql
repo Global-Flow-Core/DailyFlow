@@ -40,7 +40,9 @@ alter table public.customer_feedback enable row level security;
 revoke all on public.organization_feedback_settings from public, anon, authenticated;
 revoke all on public.customer_feedback from public, anon, authenticated;
 grant select on public.organization_feedback_settings to authenticated;
-grant select on public.customer_feedback to authenticated;\ngrant select on public.organization_feedback_settings to service_role;\ngrant update (notification_status) on public.customer_feedback to service_role;
+grant select on public.customer_feedback to authenticated;
+grant select on public.organization_feedback_settings to service_role;
+grant update (notification_status) on public.customer_feedback to service_role;
 
 insert into public.permissions (code, name, description)
 values
@@ -145,7 +147,10 @@ begin
     raise exception 'Invalid submission' using errcode = '22023';
   end if;
 
-  if p_organization_id is null\n    or p_rating is null\n    or p_feedback_type is null\n    or length(btrim(coalesce(p_customer_name, ''))) not between 1 and 120
+  if p_organization_id is null
+    or p_rating is null
+    or p_feedback_type is null
+    or length(btrim(coalesce(p_customer_name, ''))) not between 1 and 120
     or length(btrim(coalesce(p_message, ''))) not between 10 and 4000
     or p_rating not between 1 and 5
     or p_feedback_type not in ('review', 'suggestion', 'complaint')
