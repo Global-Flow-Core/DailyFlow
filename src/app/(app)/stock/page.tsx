@@ -41,8 +41,8 @@ export default async function StockPage({ searchParams }: PageProps) {
     context.activeOrganization.id,
     context.user.id,
   );
-  const canRead = permissions.has("inventory.read");
-  const canManage = permissions.has("inventory.manage");
+  const canRead = permissions.has("stock.read");
+  const canManage = permissions.has("stock.manage");
   const params = searchParams ? await searchParams : {};
 
   if (!canRead) {
