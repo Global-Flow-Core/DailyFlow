@@ -17,7 +17,7 @@ type SettingsPageProps = {
 };
 
 const errors: Record<string, string> = {
-  forbidden: "Seuls le propriétaire et les administrateurs peuvent modifier ces paramètres.",
+  forbidden: "Seul le propriétaire peut modifier l’identité et les paramètres fondamentaux de l’entreprise.",
   invalid: "Vérifiez le nom, le pays et la devise sélectionnés.",
   timezone: "Le fuseau horaire indiqué n'est pas reconnu.",
   save: "Les paramètres n'ont pas pu être enregistrés. Vérifiez vos droits puis réessayez.",
@@ -36,7 +36,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
     context.activeOrganization.id,
     context.user.id,
   );
-  const canManage = role === "owner" || role === "admin";
+  const canManage = role === "owner";
   const organization = context.activeOrganization;
   const { data: organizationProfile } = await context.supabase
     .from("organizations")
