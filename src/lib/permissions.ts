@@ -1,4 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { notFound } from "next/navigation";
+
+import { moduleReadPermission } from "@/config/modules";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 /**
  * Lit les permissions effectives depuis le catalogue de rôles.
@@ -66,4 +70,18 @@ export async function getUserPermissionCodes(
   }
 
   return new Set((permissions ?? []).map((permission) => permission.code));
+}
+
+
+/** Bloque une route avant son rendu si le membre ne possède pas le droit de lecture du module. */
+export async function requireModuleReadPermission(moduleSlug: string): Promise<void> {
+  const context = await getActiveBusinessContext();
+  const permissionCodes = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  if (!permissionCodes.has(moduleReadPermission(moduleSlug))) {
+    notFound();
+  }
 }
