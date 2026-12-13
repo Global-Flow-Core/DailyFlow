@@ -21,7 +21,7 @@ create table public.customer_feedback (
   feedback_type text not null check (feedback_type in ('review', 'suggestion', 'complaint')),
   message text not null check (length(btrim(message)) between 10 and 4000),
   status text not null default 'new' check (status in ('new', 'in_progress', 'resolved')),
-  notification_status text not null default 'pending'
+  notification_status text not null default 'not_configured'
     check (notification_status in ('pending', 'sent', 'failed', 'not_configured')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
