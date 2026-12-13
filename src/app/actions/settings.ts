@@ -20,7 +20,7 @@ export async function updateOrganizationSettings(formData: FormData) {
     context.user.id,
   );
 
-  if (role !== "owner" && role !== "admin") {
+  if (role !== "owner") {
     redirect("/settings?error=forbidden");
   }
 
