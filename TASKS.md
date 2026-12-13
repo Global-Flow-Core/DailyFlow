@@ -231,3 +231,12 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ⬜ Ajouter séparation des tâches / double validation pour les opérations financières à risque, avec seuils configurables par le propriétaire.
 - ⬜ Ajouter et réussir les tests négatifs d'accès employé aux abonnements, aux paramètres sensibles, aux établissements non attribués et aux actions financières non autorisées.
 - ⚠️ Ces changements sont sur la branche de travail uniquement ; ne pas fusionner ni déployer en production sans validation.
+
+
+## Renforcement RLS — contrôle exclusif du propriétaire (13 décembre 2026)
+
+- ✅ Vérification en lecture seule des politiques actives Supabase : les policies `owners and admins can update organizations`, `managers can create locations` et `managers can update locations` permettaient aux admins de modifier directement l'identité de l'entreprise et la structure des établissements via l'API.
+- ✅ Server Actions et interface ajustées : identité de l'entreprise et création/modification des établissements réservées au rôle owner.
+- ✅ Migration préparée `20261213160000_owner_only_business_structure.sql` : politiques RLS d'UPDATE organisations, INSERT/UPDATE établissements réservées au propriétaire légal ; helper de limite de création aligné sur cette règle.
+- ⚠️ Migration uniquement dans GitHub ; non appliquée à Supabase. Ne pas prétendre que la protection RLS est active avant son application contrôlée et les tests négatifs.
+- ⬜ Tester avec deux comptes distincts : owner autorisé ; admin, manager, employee et viewer refusés en écriture directe API ; vérifier que les opérations métier déléguées restent possibles.
