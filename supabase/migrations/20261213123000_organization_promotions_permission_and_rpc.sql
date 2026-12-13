@@ -94,3 +94,13 @@ $function$;
 
 revoke all on function public.create_organization_promotion(uuid,text,text,text,text,numeric,timestamptz,timestamptz,bigint,integer,uuid[]) from public, anon;
 grant execute on function public.create_organization_promotion(uuid,text,text,text,text,numeric,timestamptz,timestamptz,bigint,integer,uuid[]) to authenticated;
+
+
+-- All writes go through the validated transactional RPC. Clients can only read
+-- rows allowed by RLS; direct table writes remain unavailable.
+revoke insert, update, delete
+  on public.organization_promotions, public.organization_promotion_locations
+  from authenticated, anon, public;
+grant select
+  on public.organization_promotions, public.organization_promotion_locations
+  to authenticated;
