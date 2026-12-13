@@ -1,3 +1,4 @@
+import { requireModuleReadPermission } from "@/lib/permissions";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, BadgePercent, Building2, Globe2, MessageSquareHeart, Save } from "lucide-react";
@@ -27,6 +28,7 @@ const inputClass =
   "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring";
 
 export default async function SettingsPage({ searchParams }: SettingsPageProps) {
+  await requireModuleReadPermission("settings");
   const [context, params] = await Promise.all([
     getActiveBusinessContext(),
     searchParams,
