@@ -138,11 +138,15 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 ## Nouvelle exigence produit — Promotions (12 décembre 2026)
 
 - ✅ Le propriétaire du produit confirme que DailyFlow doit gérer les deux familles de promotions.
-- ⬜ **Promotions commerciales des entreprises** : gestion depuis Paramètres, données isolées par organisation, avec possibilité de cibler un ou plusieurs établissements.
-  - Campagnes avec nom, description et code promotionnel facultatif.
-  - Réduction en pourcentage ou montant fixe, dates de début et de fin, statut actif/inactif.
-  - Conditions à prévoir : produits/catégories concernés, montant minimum et limite d'utilisations, sans inventer de valeurs par défaut non validées.
-  - Contrôle des droits côté serveur et RLS ; application à une vente uniquement après intégration et tests du calcul de remise dans le flux de vente.
+- 🔄 **Promotions commerciales des entreprises** : première interface intégrée dans Paramètres → Promotions, avec données isolées par organisation et ciblage de plusieurs établissements.
+  - ✅ Migration SQL préparée pour les tables `organization_promotions` et `organization_promotion_locations`, avec clés étrangères composites, contraintes, index et RLS.
+  - ✅ Permission dédiée `promotions.manage` attribuée aux rôles owner/admin et vérifiée côté serveur/RLS.
+  - ✅ RPC transactionnelle de création : la promotion et ses établissements ciblés sont enregistrés ensemble, avec validation des dates, montants, codes et appartenance des établissements.
+  - ✅ Formulaire : nom, description, code facultatif, pourcentage/montant fixe, dates, commande minimum, plafond d'utilisations et ciblage de tous ou certains établissements.
+  - ✅ Liste des promotions réelles, affichage du statut et des conditions ; les créations restent en brouillon.
+  - ⬜ Tests SQL/RLS sur environnement isolé et tests d'interface ; la branche Supabase isolée n'est pas disponible sur le forfait actuel.
+  - ⬜ Édition, archivage, activation et ciblage produits/catégories.
+  - ⚠️ Aucune remise n'est appliquée aux ventes tant que le calcul sécurisé et l'enregistrement atomique de la remise ne sont pas intégrés au flux de vente.
 - ⬜ **Promotions sur les abonnements DailyFlow** : gestion distincte dans un espace d'administration de la plateforme, réservé aux administrateurs Global Flow Core IX ; jamais dans les paramètres des entreprises clientes.
   - Codes promotionnels, réduction en pourcentage ou montant fixe, formules éligibles, période de validité et plafond d'utilisations.
   - Prévoir les règles d'éligibilité et la traçabilité des utilisations.
@@ -157,3 +161,12 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ✅ RLS activée et accès limité à la permission existante `members.manage` pour cette première étape. Une permission dédiée `promotions.manage` devra être ajoutée proprement au catalogue des rôles avant l'ouverture plus large de la fonctionnalité.
 - ⚠️ Migration commitée dans la branche de développement GitHub uniquement ; non appliquée à Supabase, car la branche Supabase isolée nécessite le forfait Pro ou supérieur.
 - ⬜ Étape suivante : tests SQL sur environnement isolé, permission dédiée, actions serveur et interface Paramètres. Ne pas appliquer sur la base de production.
+
+
+## Avancement technique — Interface des promotions (13 décembre 2026)
+
+- ✅ Page `/settings/promotions` créée et accessible depuis Paramètres.
+- ✅ Action serveur protégée par `promotions.manage`; la création passe par une RPC transactionnelle et ne fait pas d'écriture directe depuis le navigateur.
+- ✅ Une promotion nouvellement créée reste en brouillon : aucune remise n'est appliquée à une vente.
+- ⚠️ Les deux migrations SQL sont enregistrées dans la branche GitHub, mais pas appliquées à Supabase. L'environnement Supabase de développement isolé reste bloqué par l'exigence du plan Pro.
+- ⬜ Exécuter les tests de migration, RLS et parcours utilisateur sur un environnement isolé avant tout déploiement.
