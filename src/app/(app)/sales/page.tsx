@@ -7,7 +7,7 @@ import { SaleComposer } from "@/components/sales/sale-composer";
 import { completeSale, recordSalePayment } from "@/app/actions/sales";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
+import { getUserPermissionCodes } from "@/lib/permissions";
 import { currencyExponent, formatMoney, fromMinorUnits, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -35,7 +35,6 @@ function saleStatusVariant(status: string): "info" | "success" | "secondary" | "
 }
 
 export default async function SalesPage({ searchParams }: PageProps) {
-  await requireModuleReadPermission("sales");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(
     context.supabase,
@@ -43,11 +42,10 @@ export default async function SalesPage({ searchParams }: PageProps) {
     context.user.id,
   );
   const canRead = permissions.has("sales.read");
-  const canViewFinancials = permissions.has("finances.read");
-  const canCreate = permissions.has("sales.create");
-  const canUpdate = permissions.has("sales.update");
-  const canReadCatalog = permissions.has("products.read");
-  const canReadCustomers = permissions.has("customers.read");
+  const canViewFinancials = permissions.has("finance.read");
+  const canManage = permissions.has("sales.manage");
+  const canReadCatalog = permissions.has("catalog.read");
+  const canReadCustomers = permissions.has("crm.read");
   const params = searchParams ? await searchParams : {};
 
   if (!canRead) {
@@ -94,34 +92,313 @@ export default async function SalesPage({ searchParams }: PageProps) {
 
   const organizationId = context.activeOrganization.id;
   const locationId = context.activeLocation.id;
-  type SaleRow = {
-    id: string; sale_number: string; customer_id: string | null; status: string;
-    currency: string; total_minor: number | null; paid_minor: number | null;
-    sold_at: string | null; created_at: string;
-  };
-  let saleList: SaleRow[] = [];
-  if (canViewFinancials) {
+  const { data: sales, error: salesError } = await context.supabase
+    .from("sales")
+    .select("id, sale_number, customer_id, status, currency, subtotal_minor, discount_minor, tax_minor, total_minor, paid_minor, sold_at, created_at")
+    .eq("organization_id", organizationId)
+    .eq("location_id", locationId)
+    .order("sold_at", { ascending: false })
+    .limit(50);
+
+  if (salesError) {
+    throw new Error("Impossible de charger les ventes.");
+  }
+
+  const saleList = sales ?? [];
+  const saleIds = saleList.map((sale) => sale.id);
+
+  let products: Array<{ id: string; name: string; sku: string | null; price_minor: number; unit_code: string }> = [];
+  if (canManage && canReadCatalog) {
     const { data, error } = await context.supabase
-      .from("sales")
-      .select("id, sale_number, customer_id, status, currency, total_minor, paid_minor, sold_at, created_at")
+      .from("products")
+      .select("id, name, sku, price_minor, unit_code")
+      .eq("organization_id", organizationId)
+      .eq("is_active", true)
+      .order("name");
+    if (error) throw new Error("Impossible de charger les produits.");
+    products = (data ?? []).map((product) => ({ ...product, price_minor: Number(product.price_minor) }));
+  }
+
+  let customers: Array<{ id: string; name: string }> = [];
+  if (canReadCustomers) {
+    const { data, error } = await context.supabase
+      .from("customers")
+      .select("id, name")
+      .eq("organization_id", organizationId)
+      .eq("is_active", true)
+      .order("name");
+    if (error) throw new Error("Impossible de charger les clients.");
+    customers = data ?? [];
+  }
+
+  let saleItemCounts = new Map<string, number>();
+  if (saleIds.length > 0) {
+    const { data, error } = await context.supabase
+      .from("sale_items")
+      .select("sale_id")
       .eq("organization_id", organizationId)
       .eq("location_id", locationId)
-      .order("sold_at", { ascending: false })
-      .limit(50);
-    if (error) throw new Error("Impossible de charger les ventes.");
-    saleList = (data ?? []).map((sale) => ({ ...sale, total_minor: Number(sale.total_minor), paid_minor: Number(sale.paid_minor) }));
-  } else {
-    const { data, error } = await context.supabase
-      .from("sales")
-      .select("id, sale_number, customer_id, status, sold_at, created_at")
-      .eq("organization_id", organizationId)
-      .eq("location_id", locationId)
-      .order("sold_at", { ascending: false })
-      .limit(50);
-    if (error) throw new Error("Impossible de charger les ventes.");
-    saleList = (data ?? []).map((sale) => ({ ...sale, currency: context.activeOrganization.base_currency, total_minor: null, paid_minor: null }));
-  }        actions={canReadCustomers ? (
-          <Link href="/customers" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
+      .in("sale_id", saleIds);
+    if (error) throw new Error("Impossible de charger les lignes de vente.");
+    saleItemCounts = (data ?? []).reduce((counts, item) => {
+      counts.set(item.sale_id, (counts.get(item.sale_id) ?? 0) + 1);
+      return counts;
+    }, new Map<string, number>());
+  }
+
+  const customerNames = new Map(customers.map((customer) => [customer.id, customer.name]));
+  const currency = context.activeOrganization.base_currency as CurrencyCode;
+  const completedSales = saleList.filter((sale) => sale.status === "completed");
+  const draftSales = saleList.filter((sale) => sale.status === "draft");
+  const collectedAmount = completedSales.reduce((sum, sale) => sum + Number(sale.paid_minor), 0);
+  const completedAmount = completedSales.reduce((sum, sale) => sum + Number(sale.total_minor), 0);
+  const voidedSales = saleList.filter((sale) => sale.status === "voided").length;
+  const refundedSales = saleList.filter((sale) => sale.status === "refunded").length;
+  const statusTotal = saleList.length || 1;
+  const completedShare = (completedSales.length / statusTotal) * 100;
+  const draftShare = (draftSales.length / statusTotal) * 100;
+  const voidedShare = (voidedSales / statusTotal) * 100;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Ventes"
+        description={"Établissement : " + context.activeLocation.name}
+        badge={<Badge variant="info">Données réelles</Badge>}
+        actions={
+          <Link
+            href="/customers"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent"
+          >
             Clients <ArrowUpRight className="size-4" aria-hidden="true" />
           </Link>
-        ) : null}
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="df-card">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">Ventes affichées</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{saleList.length}</p>
+            <p className="mt-1 text-xs text-muted-foreground">50 opérations récentes au maximum</p>
+          </CardContent>
+        </Card>
+        <Card className="df-card">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">Ventes finalisées</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{completedSales.length}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Sur cet établissement</p>
+          </CardContent>
+        </Card>
+        <Card className="df-card">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">En brouillon</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{draftSales.length}</p>
+            <p className="mt-1 text-xs text-muted-foreground">À vérifier ou finaliser</p>
+          </CardContent>
+        </Card>
+        {canViewFinancials ? (
+          <Card className="df-card">
+            <CardContent className="p-5">
+              <p className="text-sm text-muted-foreground">Montant encaissé</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums">{formatMoney(collectedAmount, currency)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Paiements enregistrés sur les ventes finalisées</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="df-card">
+            <CardContent className="p-5">
+              <p className="text-sm text-muted-foreground">Suivi opérationnel</p>
+              <p className="mt-2 text-lg font-semibold">Actif</p>
+              <p className="mt-1 text-xs text-muted-foreground">Les montants globaux sont réservés aux personnes autorisées.</p>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      <Card className="df-card">
+        <CardHeader>
+          <CardTitle className="text-base">Vue d&apos;ensemble des ventes</CardTitle>
+          <CardDescription>Répartition des opérations récentes par statut.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {saleList.length > 0 ? (
+            <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
+              <div
+                className="flex size-40 shrink-0 items-center justify-center rounded-full"
+                role="img"
+                aria-label={`Statuts : ${completedSales.length} finalisées, ${draftSales.length} brouillons, ${voidedSales} annulées et ${refundedSales} remboursées`}
+                style={{ background: `conic-gradient(var(--chart-1) 0% ${completedShare}%, var(--chart-2) ${completedShare}% ${completedShare + draftShare}%, var(--chart-3) ${completedShare + draftShare}% ${completedShare + draftShare + voidedShare}%, var(--muted-foreground) ${completedShare + draftShare + voidedShare}% 100%)` }}
+              >
+                <div className="flex size-24 flex-col items-center justify-center rounded-full bg-card text-center">
+                  <span className="text-2xl font-semibold tabular-nums">{saleList.length}</span>
+                  <span className="text-xs text-muted-foreground">Opérations</span>
+                </div>
+              </div>
+              <div className="grid w-full max-w-sm gap-4">
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="size-3 rounded-sm" style={{ background: "var(--chart-1)" }} />
+                  <span className="text-muted-foreground">Finalisées</span>
+                  <strong className="ml-auto tabular-nums">{completedSales.length}</strong>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="size-3 rounded-sm" style={{ background: "var(--chart-2)" }} />
+                  <span className="text-muted-foreground">Brouillons</span>
+                  <strong className="ml-auto tabular-nums">{draftSales.length}</strong>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="size-3 rounded-sm" style={{ background: "var(--chart-3)" }} />
+                  <span className="text-muted-foreground">Annulées</span>
+                  <strong className="ml-auto tabular-nums">{voidedSales}</strong>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="size-3 rounded-sm bg-muted-foreground" />
+                  <span className="text-muted-foreground">Remboursées</span>
+                  <strong className="ml-auto tabular-nums">{refundedSales}</strong>
+                </div>
+                {canViewFinancials ? (
+                  <div className="mt-2 border-t pt-3 text-sm">
+                    <span className="text-muted-foreground">Valeur des ventes finalisées</span>
+                    <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(completedAmount, currency)}</p>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+              Les statistiques apparaîtront après les premières ventes.
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {params.success === "payment-recorded" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le paiement a été enregistré.</p>
+      ) : params.success === "sale-completed" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La vente est validée et le stock a été mis à jour. Aucun paiement n&apos;a été enregistré pour le moment.</p>
+      ) : params.success === "draft-created" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+          Le brouillon de vente a été créé. Il n&apos;est pas encore validé ni encaissé.
+        </p>
+      ) : null}
+      {params.error ? (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {errorMessages[params.error] ?? "Une erreur est survenue."}
+        </p>
+      ) : null}
+
+      {canManage ? (
+        <SaleComposer products={products} customers={customers} currency={currency} />
+      ) : (
+        <Card>
+          <CardContent className="flex items-center gap-3 p-4">
+            <Badge variant="outline">Lecture seule</Badge>
+            <p className="text-sm text-muted-foreground">Votre rôle peut consulter les ventes, mais pas en créer.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Historique des ventes</CardTitle>
+          <CardDescription>{saleList.length} vente(s) récente(s) pour cet établissement.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {saleList.length === 0 ? (
+            <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center">
+              <ReceiptText className="mb-2 size-6 text-muted-foreground" aria-hidden="true" />
+              <p className="text-sm font-medium">Aucune vente enregistrée</p>
+              <p className="mt-1 text-xs text-muted-foreground">Les brouillons et ventes validées apparaîtront ici.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border">
+              <table className={`w-full ${canViewFinancials ? "min-w-[900px]" : "min-w-[680px]"} text-left text-sm`}>
+                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-medium">Vente</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Client</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Lignes</th>
+                    {canViewFinancials ? (
+                      <>
+                        <th scope="col" className="px-4 py-3 text-right font-medium">Total</th>
+                        <th scope="col" className="px-4 py-3 text-right font-medium">Payé</th>
+                      </>
+                    ) : null}
+                    <th scope="col" className="px-4 py-3 font-medium">Statut</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {saleList.map((sale) => (
+                    <tr key={sale.id} className="hover:bg-muted/20">
+                      <td className="px-4 py-3">
+                        <p className="font-medium">{sale.sale_number}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(sale.sold_at ?? sale.created_at))}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {sale.customer_id ? customerNames.get(sale.customer_id) ?? "Client" : "Sans client"}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">{saleItemCounts.get(sale.id) ?? 0}</td>
+                      {canViewFinancials ? (
+                        <>
+                          <td className="px-4 py-3 text-right font-medium tabular-nums">
+                            {formatMoney(Number(sale.total_minor), sale.currency as CurrencyCode)}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
+                            {formatMoney(Number(sale.paid_minor), sale.currency as CurrencyCode)}
+                          </td>
+                        </>
+                      ) : null}
+                      <td className="px-4 py-3">
+                        <Badge variant={saleStatusVariant(sale.status)}>{saleStatusLabel(sale.status)}</Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        {sale.status === "draft" && canManage ? (
+                          <form action={completeSale}>
+                            <input type="hidden" name="sale_id" value={sale.id} />
+                            <button type="submit" className="text-xs font-medium text-primary hover:underline">
+                              Finaliser
+                            </button>
+                          </form>
+                        ) : sale.status === "completed" && Number(sale.paid_minor) < Number(sale.total_minor) && canManage ? (
+                          <form action={recordSalePayment} className="flex min-w-[250px] flex-col gap-2">
+                            <input type="hidden" name="sale_id" value={sale.id} />
+                            <input
+                              name="payment_amount"
+                              type="number"
+                              min={currencyExponent(sale.currency as CurrencyCode) === 0 ? "1" : "0.01"}
+                              step={currencyExponent(sale.currency as CurrencyCode) === 0 ? "1" : "0.01"}
+                              max={String(fromMinorUnits(Number(sale.total_minor) - Number(sale.paid_minor), sale.currency as CurrencyCode))}
+                              placeholder={"Solde : " + formatMoney(Number(sale.total_minor) - Number(sale.paid_minor), sale.currency as CurrencyCode)}
+                              required
+                              className="h-8 rounded-md border border-input bg-card px-2 text-xs"
+                            />
+                            <select name="payment_method" required defaultValue="cash" className="h-8 rounded-md border border-input bg-card px-2 text-xs">
+                              <option value="cash">Espèces</option>
+                              <option value="mobile_money">Mobile Money</option>
+                              <option value="bank_transfer">Virement</option>
+                              <option value="card">Carte</option>
+                              <option value="other">Autre</option>
+                            </select>
+                            <button type="submit" className="text-left text-xs font-medium text-primary hover:underline">
+                              Enregistrer le paiement
+                            </button>
+                          </form>
+                        ) : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      <p className="text-xs text-muted-foreground">
+        Les brouillons peuvent être finalisés depuis l’historique. La finalisation vérifie le stock et enregistre automatiquement sa sortie ; l’encaissement sera ajouté dans une prochaine étape.
+      </p>
+    </div>
+  );
+}
