@@ -7,7 +7,7 @@ import { SaleComposer } from "@/components/sales/sale-composer";
 import { completeSale, recordSalePayment } from "@/app/actions/sales";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { currencyExponent, formatMoney, fromMinorUnits, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -35,6 +35,7 @@ function saleStatusVariant(status: string): "info" | "success" | "secondary" | "
 }
 
 export default async function SalesPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("sales");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(
     context.supabase,
@@ -42,10 +43,11 @@ export default async function SalesPage({ searchParams }: PageProps) {
     context.user.id,
   );
   const canRead = permissions.has("sales.read");
-  const canViewFinancials = permissions.has("finance.read");
-  const canManage = permissions.has("sales.manage");
-  const canReadCatalog = permissions.has("catalog.read");
-  const canReadCustomers = permissions.has("crm.read");
+  const canViewFinancials = permissions.has("finances.read");
+  const canCreate = permissions.has("sales.create");
+  const canUpdate = permissions.has("sales.update");
+  const canReadCatalog = permissions.has("products.read");
+  const canReadCustomers = permissions.has("customers.read");
   const params = searchParams ? await searchParams : {};
 
   if (!canRead) {
@@ -92,23 +94,21 @@ export default async function SalesPage({ searchParams }: PageProps) {
 
   const organizationId = context.activeOrganization.id;
   const locationId = context.activeLocation.id;
-  const { data: sales, error: salesError } = await context.supabase
-    .from("sales")
-    .select("id, sale_number, customer_id, status, currency, subtotal_minor, discount_minor, tax_minor, total_minor, paid_minor, sold_at, created_at")
-    .eq("organization_id", organizationId)
-    .eq("location_id", locationId)
-    .order("sold_at", { ascending: false })
-    .limit(50);
-
-  if (salesError) {
-    throw new Error("Impossible de charger les ventes.");
+  type SaleRow = { id: string; sale_number: string; customer_id: string | null; status: string; currency: string; total_minor: number | null; paid_minor: number | null; sold_at: string | null; created_at: string };
+  let saleList: SaleRow[] = [];
+  if (canViewFinancials) {
+    const { data, error } = await context.supabase.from("sales").select("id, sale_number, customer_id, status, currency, total_minor, paid_minor, sold_at, created_at").eq("organization_id", organizationId).eq("location_id", locationId).order("sold_at", { ascending: false }).limit(50);
+    if (error) throw new Error("Impossible de charger les ventes.");
+    saleList = (data ?? []).map((sale) => ({ ...sale, total_minor: Number(sale.total_minor), paid_minor: Number(sale.paid_minor) }));
+  } else {
+    const { data, error } = await context.supabase.from("sales").select("id, sale_number, customer_id, status, sold_at, created_at").eq("organization_id", organizationId).eq("location_id", locationId).order("sold_at", { ascending: false }).limit(50);
+    if (error) throw new Error("Impossible de charger les ventes.");
+    saleList = (data ?? []).map((sale) => ({ ...sale, currency: context.activeOrganization.base_currency, total_minor: null, paid_minor: null }));
   }
-
-  const saleList = sales ?? [];
   const saleIds = saleList.map((sale) => sale.id);
 
   let products: Array<{ id: string; name: string; sku: string | null; price_minor: number; unit_code: string }> = [];
-  if (canManage && canReadCatalog) {
+  if (canCreate && canReadCatalog) {
     const { data, error } = await context.supabase
       .from("products")
       .select("id, name, sku, price_minor, unit_code")
@@ -150,8 +150,8 @@ export default async function SalesPage({ searchParams }: PageProps) {
   const currency = context.activeOrganization.base_currency as CurrencyCode;
   const completedSales = saleList.filter((sale) => sale.status === "completed");
   const draftSales = saleList.filter((sale) => sale.status === "draft");
-  const collectedAmount = completedSales.reduce((sum, sale) => sum + Number(sale.paid_minor), 0);
-  const completedAmount = completedSales.reduce((sum, sale) => sum + Number(sale.total_minor), 0);
+  const collectedAmount = canViewFinancials ? completedSales.reduce((sum, sale) => sum + Number(sale.paid_minor), 0) : 0;
+  const completedAmount = canViewFinancials ? completedSales.reduce((sum, sale) => sum + Number(sale.total_minor), 0) : 0;
   const voidedSales = saleList.filter((sale) => sale.status === "voided").length;
   const refundedSales = saleList.filter((sale) => sale.status === "refunded").length;
   const statusTotal = saleList.length || 1;
@@ -287,7 +287,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
         </p>
       ) : null}
 
-      {canManage ? (
+      {canCreate ? (
         <SaleComposer products={products} customers={customers} currency={currency} />
       ) : (
         <Card>
@@ -355,14 +355,14 @@ export default async function SalesPage({ searchParams }: PageProps) {
                         <Badge variant={saleStatusVariant(sale.status)}>{saleStatusLabel(sale.status)}</Badge>
                       </td>
                       <td className="px-4 py-3">
-                        {sale.status === "draft" && canManage ? (
+                        {sale.status === "draft" && canUpdate ? (
                           <form action={completeSale}>
                             <input type="hidden" name="sale_id" value={sale.id} />
                             <button type="submit" className="text-xs font-medium text-primary hover:underline">
                               Finaliser
                             </button>
                           </form>
-                        ) : sale.status === "completed" && Number(sale.paid_minor) < Number(sale.total_minor) && canManage ? (
+                        ) : sale.status === "completed" && Number(sale.paid_minor) < Number(sale.total_minor) && canUpdate && canViewFinancials ? (
                           <form action={recordSalePayment} className="flex min-w-[250px] flex-col gap-2">
                             <input type="hidden" name="sale_id" value={sale.id} />
                             <input
