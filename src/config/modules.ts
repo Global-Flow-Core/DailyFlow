@@ -277,7 +277,7 @@ export const MODULES: ModuleDef[] = [
     group: "compte",
     phase: 1,
     description: "Paramètres de l'entreprise, devise, taxes et langue.",
-    features: ["Informations de l'entreprise", "Devise de référence et fuseau horaire", "Langue", "Promotions et réductions commerciales", "Collecte des avis clients et notifications par e-mail"],
+    features: ["Informations de l'entreprise", "Devise de référence et fuseau horaire", "Langue", "Promotions et réductions commerciales", "Retours privés des gérants sur DailyFlow"],
   },
   {
     slug: "subscription",
