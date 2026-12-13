@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, BadgePercent, Building2, Globe2, Save } from "lucide-react";
+import { ArrowUpRight, BadgePercent, Building2, Globe2, MessageSquareHeart, Save } from "lucide-react";
 
 import { updateOrganizationSettings } from "@/app/actions/settings";
 import { PageHeader } from "@/components/page-header";
