@@ -28,26 +28,20 @@ export default async function ProductsPage({ searchParams }: PageProps) {
     context.user.id,
   );
   const canManage = permissions.has("products.manage");
+  const canViewCosts = permissions.has("finances.read");
   const params = searchParams ? await searchParams : {};
 
-  const [productsResult, categoriesResult] = await Promise.all([
-    context.supabase
-      .from("products")
-      .select("id, name, sku, barcode, category_id, unit_code, price_minor, cost_minor, track_inventory, is_active, created_at")
-      .eq("organization_id", context.activeOrganization.id)
-      .order("name"),
-    context.supabase
-      .from("product_categories")
-      .select("id, name, is_active")
-      .eq("organization_id", context.activeOrganization.id)
-      .order("name"),
-  ]);
+  const categoriesPromise = context.supabase.from("product_categories").select("id, name, is_active").eq("organization_id", context.activeOrganization.id).order("name");
+  const productsPromise = canViewCosts
+    ? context.supabase.from("products").select("id, name, sku, barcode, category_id, unit_code, price_minor, cost_minor, track_inventory, is_active, created_at").eq("organization_id", context.activeOrganization.id).order("name")
+    : context.supabase.from("products").select("id, name, sku, barcode, category_id, unit_code, price_minor, track_inventory, is_active, created_at").eq("organization_id", context.activeOrganization.id).order("name");
+  const [productsResult, categoriesResult] = await Promise.all([productsPromise, categoriesPromise]);
 
   if (productsResult.error || categoriesResult.error) {
     throw new Error("Impossible de charger le catalogue.");
   }
 
-  const products = productsResult.data ?? [];
+  const products = (productsResult.data ?? []).map((product) => ({ ...product, cost_minor: "cost_minor" in product ? product.cost_minor : null }));
   const categories = categoriesResult.data ?? [];
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
 
