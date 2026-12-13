@@ -1,7 +1,7 @@
 -- Each authenticated user controls only their own dashboard arrangement.
 alter table public.user_interface_preferences
   add column if not exists dashboard_widget_order text[] not null
-    default array['context','kpis','analytics','finance_activity','data_scope','operations','shortcuts']::text[],
+    default array['context','kpis','analytics','finance_details','operations','shortcuts']::text[],
   add column if not exists dashboard_hidden_widgets text[] not null
     default '{}'::text[];
 
