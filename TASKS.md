@@ -242,3 +242,16 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ⬜ Tester avec deux comptes distincts : owner autorisé ; admin, manager, employee et viewer refusés en écriture directe API ; vérifier que les opérations métier déléguées restent possibles.
 
 - 🔒 Complément à la migration `20261213160000_owner_only_business_structure.sql` : la lecture de `organization_subscriptions` est également réservée au propriétaire légal (auparavant tous les membres actifs pouvaient lire la ligne d'abonnement via RLS).
+
+
+## Nouvelle exigence — confidentialité et espace employé simplifié (13 décembre 2026)
+
+- 🔄 Concevoir un tableau de bord employé séparé du tableau de bord employeur.
+- ⬜ Masquer et bloquer côté serveur/RLS/API les données personnelles privées du propriétaire, les données bancaires et d'abonnement, ainsi que le chiffre d'affaires global, les revenus, bénéfices, marges, dépenses, trésorerie, budgets, prévisions et rapports financiers.
+- ⬜ Donner à l'employé une vue opérationnelle simple : ventes à traiter/consulter selon son poste, stocks et alertes, tâches, consignes, notifications et signalements.
+- ⬜ Autoriser le total d'une vente individuelle uniquement si nécessaire à son traitement ; ne jamais exposer les totaux cumulés de l'entreprise dans l'espace employé.
+- ⬜ Faire passer les remises exceptionnelles, annulations, remboursements, corrections de stock et autres opérations sensibles par une validation autorisée et un journal d'audit.
+- ⬜ Ne pas accorder de droits financiers automatiquement aux responsables/admins ; permission financière explicite requise.
+- ⬜ Simplifier les menus par rôle et différer les fonctions avancées inutiles aux employés débutants, sans supprimer les outils nécessaires à l'employeur.
+- ⬜ Ajouter des tests négatifs sur URL directe, API, recherche, exports et assistant IA pour vérifier l'absence de fuite des données confidentielles.
+- ⚠️ Cette exigence est documentée et planifiée ; elle n'est pas encore entièrement appliquée dans l'interface, les Server Actions et les politiques RLS.
