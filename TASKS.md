@@ -184,6 +184,19 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ⬜ CI, tests RLS et tests fonctionnels à valider. Les migrations restent non appliquées à Supabase.
 
 
+## Administration plateforme Global Flow Core IX — fondations (13 décembre 2026)
+
+- ✅ Table globale `platform_admins` distincte des membres et rôles des organisations clientes.
+- ✅ Niveaux d'accès séparés : `super_admin`, `billing_admin`, `support_admin`.
+- ✅ Les utilisateurs authentifiés ne peuvent ni créer, ni modifier, ni révoquer les administrateurs plateforme ; l'attribution initiale doit être faite par un opérateur de confiance avec les privilèges de propriétaire de base.
+- ✅ RPC de lecture limitée au niveau d'accès du compte connecté ; aucun accès à la liste complète des administrateurs.
+- ✅ Console indépendante `/admin/promotions`, avec vérification de session et de l'identité plateforme côté serveur.
+- ✅ Création des campagnes d'abonnement en brouillon, réservée à `super_admin` et `billing_admin`, avec contrôle SQL des plans, codes, montants et dates.
+- ⚠️ Les migrations et la console sont préparées dans la branche de développement ; les migrations ne sont pas appliquées à Supabase.
+- ⬜ Provisionner le premier compte `super_admin` après confirmation de l'identité Auth à autoriser, via procédure opérateur contrôlée.
+- ⬜ Ajouter l'audit des actions d'administration, l'édition/suspension/archivage des campagnes et les tests RLS.
+- ⬜ Intégrer le prestataire de paiement, les événements de confirmation et le registre idempotent des utilisations avant toute activation ou réduction facturée.
+
 ## Promotions des abonnements — prérequis
 
 - 🔄 **Promotions des abonnements DailyFlow** : conception fonctionnelle enregistrée dans `docs/architecture/platform-subscription-promotions.md`. La future administration est réservée aux administrateurs plateforme Global Flow Core IX, avec codes, plans éligibles, périodes, plafonds d'utilisation et journal des redemptions.
