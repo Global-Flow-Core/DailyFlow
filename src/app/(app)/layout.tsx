@@ -4,6 +4,8 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { Topbar } from "@/components/layout/topbar";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { getUserPermissionCodes } from "@/lib/permissions";
+import { MODULES, moduleReadPermission } from "@/config/modules";
 
 // Les contrôles de session ne doivent pas être pré-rendus dans le shell public.
 export const instant = false;
@@ -16,10 +18,12 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
     locations,
     activeLocation,
   } = await getActiveBusinessContext();
+  const permissionCodes = await getUserPermissionCodes(supabase, activeOrganization.id, user.id);
+  const allowedModuleSlugs = MODULES.filter((module) => permissionCodes.has(moduleReadPermission(module.slug))).map((module) => module.slug);
 
   return (
     <div className="flex min-h-screen">
-      <AppSidebar />
+      <AppSidebar allowedModuleSlugs={allowedModuleSlugs} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           userEmail={user.email ?? undefined}
@@ -32,7 +36,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </div>
-      <MobileNav />
+      <MobileNav allowedModuleSlugs={allowedModuleSlugs} />
     </div>
   );
 }
