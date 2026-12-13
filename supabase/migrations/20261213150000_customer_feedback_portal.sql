@@ -40,7 +40,7 @@ alter table public.customer_feedback enable row level security;
 revoke all on public.organization_feedback_settings from public, anon, authenticated;
 revoke all on public.customer_feedback from public, anon, authenticated;
 grant select on public.organization_feedback_settings to authenticated;
-grant select on public.customer_feedback to authenticated;
+grant select on public.customer_feedback to authenticated;\ngrant select on public.organization_feedback_settings to service_role;\ngrant update (notification_status) on public.customer_feedback to service_role;
 
 insert into public.permissions (code, name, description)
 values
