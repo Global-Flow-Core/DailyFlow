@@ -315,6 +315,11 @@ export const MODULES: ModuleDef[] = [
 /** Modules sans page dédiée : ils utilisent la page « module en préparation ». */
 export const PLACEHOLDER_MODULES = MODULES.filter((m) => m.slug !== "dashboard");
 
+/** Permission minimale requise pour afficher un module dans la navigation. */
+export function moduleReadPermission(slug: string): string {
+  return slug === "permissions" ? "permissions.manage" : `${slug}.read`;
+}
+
 export function getModuleBySlug(slug: string): ModuleDef | undefined {
   return MODULES.find((m) => m.slug === slug);
 }
