@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MapPinned } from "lucide-react";
+import { MapPinned, Palette } from "lucide-react";
 
 import { Brand } from "@/components/brand";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -54,6 +54,7 @@ export function Topbar({
           >
             <MapPinned className="size-4" />
           </Link>
+          <Link href="/preferences" className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Personnaliser mon interface" title="Personnaliser mon interface"><Palette className="size-4" aria-hidden="true" /></Link>
           <ThemeToggle />
           <SignOutButton />
         </div>
