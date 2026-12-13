@@ -62,3 +62,53 @@ Les permissions d'administration opérationnelle ne donnent jamais implicitement
 - Tests multi-établissements : aucune opération hors des établissements attribués.
 - Tests de rôles : owner, admin, manager, employee et viewer vérifiés séparément.
 - Tests financiers : remises, annulations, remboursements, dépenses, encaissements et mouvements de stock vérifiés avec audit.
+
+
+## Confidentialité renforcée — vue employé (nouvelle exigence produit)
+
+### Informations qui restent privées à l'employeur
+
+Par défaut, un employé ne peut pas consulter :
+- les données personnelles privées du propriétaire (coordonnées personnelles, documents d'identité, adresse privée) ;
+- les coordonnées bancaires, moyens de paiement, factures d'abonnement et informations de facturation de l'entreprise ;
+- le chiffre d'affaires global, les revenus, les bénéfices, les marges, les dépenses, la trésorerie, les budgets, les prévisions et les rapports financiers ;
+- les résultats consolidés de plusieurs établissements ;
+- les paramètres juridiques, fiscaux, contractuels et stratégiques de l'entreprise.
+
+Cette interdiction s'applique aussi aux recherches, exports, tableaux de bord, API, assistant IA et liens directs, pas seulement aux menus masqués. Un rôle de responsable ne donne pas automatiquement accès aux finances : l'employeur doit accorder une permission financière explicite.
+
+### Espace de travail simple pour l'employé
+
+La vue employé doit privilégier les tâches quotidiennes :
+- consulter les ventes et opérations de son établissement dans la limite de son poste ;
+- enregistrer ou suivre une vente si sa fonction l'exige ; voir le détail et le total de la transaction qu'il traite pour servir le client, sans voir le chiffre d'affaires cumulé de l'entreprise ;
+- consulter les quantités de stock et les alertes utiles à son établissement ;
+- signaler une rupture, une anomalie, une erreur de caisse ou un incident ;
+- consulter ses tâches, consignes, notifications et actions qui le concernent ;
+- consulter l'historique opérationnel nécessaire, sans exposer les données financières confidentielles ;
+- demander une validation à un responsable pour une remise exceptionnelle, une annulation, un remboursement, une correction de stock ou une autre opération sensible.
+
+Le tableau de bord employé ne doit afficher aucun montant de chiffre d'affaires global, graphique de revenus, bénéfice, marge, dépenses ou comparaison financière. Il peut afficher des indicateurs opérationnels non financiers (tâches à faire, alertes de stock, ventes à traiter, opérations en attente) et, si nécessaire au poste, le nombre d'opérations traitées par l'employé sans agrégation financière.
+
+### Tableau de bord par niveau
+
+- **Employeur / propriétaire** : vue complète de l'entreprise, finances, chiffre d'affaires, rapports, établissements, abonnements et permissions.
+- **Administrateur / responsable** : vue opérationnelle des établissements et équipes délégués ; aucune donnée financière ou personnelle privée sans permission explicite.
+- **Employé** : interface simplifiée centrée sur ventes à traiter, stocks, tâches, alertes et signalements ; pas de chiffre d'affaires global ni de finances.
+- **Consultation** : uniquement les pages et données explicitement autorisées, en lecture seule.
+
+### Simplicité et fonctions à différer
+
+Pour éviter de surcharger les débutants, l'interface employé masque les outils avancés non nécessaires à son poste. Les fonctions avancées (rapports financiers détaillés, budgets, paie, exports massifs, configuration, abonnements et gestion des permissions) restent réservées aux profils autorisés. Les opérations rares ou risquées passent par une demande de validation plutôt que par une action directe.
+
+Ne pas supprimer les données ni les fonctions métier utiles à l'employeur : simplifier l'interface par rôle et différer les fonctions non essentielles. Toute permission doit être refusée par défaut et vérifiée côté serveur et RLS/RPC.
+
+### Tests obligatoires avant activation
+
+- Un employé ne voit aucun chiffre d'affaires agrégé, bénéfice, marge, dépense, budget, trésorerie ou rapport financier, même via URL directe, API, recherche, export ou assistant IA.
+- Un employé ne peut pas lire les données personnelles privées de l'employeur ni ses informations bancaires/abonnement.
+- Un employé ne voit que les ventes et stocks des établissements qui lui sont attribués.
+- Le total d'une transaction individuelle peut être visible uniquement lorsque cela est nécessaire au traitement de cette vente ; cela ne doit jamais révéler les totaux cumulés de l'entreprise.
+- Un responsable ne reçoit pas automatiquement les droits financiers ou les droits de propriétaire.
+- Les actions sensibles sont journalisées et soumises à validation selon les permissions.
+- Les écrans et menus changent selon le rôle, mais les mêmes restrictions sont testées côté serveur et base de données.
