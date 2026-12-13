@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, BadgePercent, CalendarDays, MapPin, Tag } from "lucide-react";
 
-import { createOrganizationPromotion } from "@/app/actions/promotions";
+import { changeOrganizationPromotionStatus, createOrganizationPromotion } from "@/app/actions/promotions";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -85,6 +85,9 @@ export default async function PromotionsSettingsPage({ searchParams }: PageProps
         }
       />
 
+      {params.success === "updated" ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">La promotion a été mise à jour.</p> : null}
+      {params.success === "paused" ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">La promotion a été suspendue.</p> : null}
+      {params.success === "archived" ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">La promotion a été archivée.</p> : null}
       {params.success === "created" ? (
         <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
           La promotion a été enregistrée en brouillon. Elle n’est pas encore appliquée aux ventes.
@@ -235,6 +238,29 @@ export default async function PromotionsSettingsPage({ searchParams }: PageProps
                         </p>
                       ) : null}
                     </div>
+                    {canManage ? (
+                      <div className="flex flex-wrap gap-2 sm:justify-end">
+                        {(promotion.status === "draft" || promotion.status === "paused") ? (
+                          <Button variant="outline" size="sm" asChild>
+                            <Link href={"/settings/promotions/" + promotion.id + "/edit"}>Modifier</Link>
+                          </Button>
+                        ) : null}
+                        {promotion.status === "active" ? (
+                          <form action={changeOrganizationPromotionStatus}>
+                            <input type="hidden" name="promotionId" value={promotion.id} />
+                            <input type="hidden" name="status" value="paused" />
+                            <Button type="submit" size="sm" variant="outline">Suspendre</Button>
+                          </form>
+                        ) : null}
+                        {(promotion.status === "draft" || promotion.status === "paused") ? (
+                          <form action={changeOrganizationPromotionStatus}>
+                            <input type="hidden" name="promotionId" value={promotion.id} />
+                            <input type="hidden" name="status" value="archived" />
+                            <Button type="submit" size="sm" variant="ghost">Archiver</Button>
+                          </form>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </CardContent>
                 </Card>
               );
