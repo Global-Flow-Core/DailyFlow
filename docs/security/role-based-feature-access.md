@@ -77,3 +77,5 @@ Le catalogue actuel de rôles/permissions est surtout consultatif sur l'écran P
 - The dashboard exposes only the widget set permitted by the user's current effective permissions. Financial widgets are not rendered for users without both `finance.read` and `sales.read`; the server action also filters submitted widget IDs against that role-specific allowlist.
 - Shortcuts are generated from the modules the user can read. The dashboard layout editor is available only to users with `dashboard.read`.
 - The migration `20261213210000_dashboard_layout_preferences.sql` extends the per-user preferences table. It remains pending until safely applied to a development Supabase database.
+
+- Les raccourcis du tableau de bord sont personnalisables par utilisateur ; l'action serveur ne conserve que les modules actuellement autorisés. Une sélection vide masque tous les raccourcis sans modifier les permissions.
