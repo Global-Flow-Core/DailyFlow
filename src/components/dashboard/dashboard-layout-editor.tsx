@@ -15,7 +15,6 @@ export type DashboardWidgetOption = {
 
 export function DashboardLayoutEditor({ widgets }: { widgets: DashboardWidgetOption[] }) {
   const [items, setItems] = useState(widgets);
-  const [saved, setSaved] = useState(false);
 
   function move(index: number, direction: -1 | 1) {
     const target = index + direction;
@@ -25,7 +24,6 @@ export function DashboardLayoutEditor({ widgets }: { widgets: DashboardWidgetOpt
       [next[index], next[target]] = [next[target], next[index]];
       return next;
     });
-    setSaved(false);
   }
 
   function toggle(id: string) {
@@ -34,7 +32,7 @@ export function DashboardLayoutEditor({ widgets }: { widgets: DashboardWidgetOpt
   }
 
   return (
-    <form action={async (formData) => { await saveDashboardPreferences(formData); setSaved(true); }} className="space-y-4">
+    <form action={saveDashboardPreferences} className="space-y-4">
       <input type="hidden" name="dashboard_widget_order" value={items.map((item) => item.id).join(",")} />
       <input type="hidden" name="dashboard_visible_widgets" value={items.filter((item) => item.visible).map((item) => item.id).join(",")} />
       <ol className="space-y-2">
