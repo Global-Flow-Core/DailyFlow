@@ -35,6 +35,11 @@ function datePartsInTimezone(timeZone: string) {
 
 function widgetOrder(id: string, order: string[]) { const index = order.indexOf(id); return index < 0 ? 100 : index; }
 
+function safeStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((item): item is string => typeof item === "string" && item.length <= 64))].slice(0, 50);
+}
+
 function money(minor: number, currency: string) {
   const digits = currency === "XOF" || currency === "XAF" ? 0 : 2;
   return new Intl.NumberFormat("fr-FR", {
@@ -51,13 +56,27 @@ export default async function DashboardPage() {
     context.user.id,
   );
   const { data: dashboardPreferences } = await context.supabase.from("user_interface_preferences").select("dashboard_widget_order, dashboard_hidden_widgets, dashboard_shortcuts").eq("user_id", context.user.id).maybeSingle();
-  const dashboardOrder = (dashboardPreferences?.dashboard_widget_order ?? ["context", "kpis", "analytics", "finance_details", "operations", "shortcuts"]) as string[];
-  const dashboardHidden = (dashboardPreferences?.dashboard_hidden_widgets ?? []) as string[];
-  const selectedShortcuts = dashboardPreferences?.dashboard_shortcuts as string[] | null;
-  const shortcutModules = MODULES.filter((module) => module.slug !== "dashboard" && permissions.has(moduleReadPermission(module.slug)) && (selectedShortcuts === null || selectedShortcuts === undefined || selectedShortcuts.includes(module.slug)));
+  const canSeeFinancialDashboard = permissions.has("finances.read") && permissions.has("sales.read");
+  const allowedWidgets = canSeeFinancialDashboard
+    ? ["context", "kpis", "analytics", "finance_details", "shortcuts"]
+    : ["context", "operations", "shortcuts"];
+  const storedOrder = safeStringList(dashboardPreferences?.dashboard_widget_order);
+  const dashboardOrder = [
+    ...storedOrder.filter((id) => allowedWidgets.includes(id)),
+    ...allowedWidgets.filter((id) => !storedOrder.includes(id)),
+  ];
+  const dashboardHidden = safeStringList(dashboardPreferences?.dashboard_hidden_widgets)
+    .filter((id) => allowedWidgets.includes(id));
+  const storedShortcuts = dashboardPreferences?.dashboard_shortcuts;
+  const selectedShortcuts = Array.isArray(storedShortcuts) ? new Set(safeStringList(storedShortcuts)) : null;
+  const shortcutModules = MODULES.filter((module) =>
+    module.slug !== "dashboard" &&
+    permissions.has(moduleReadPermission(module.slug)) &&
+    (selectedShortcuts === null || selectedShortcuts.has(module.slug)),
+  );
 
   // Never load financial aggregates for members without explicit finance access.
-  if (!permissions.has("finances.read") || !permissions.has("sales.read")) {
+  if (!canSeeFinancialDashboard) {
     return (
       <div className="space-y-6">
         <PageHeader title="Mon espace de travail" description={"Activité opérationnelle de " + context.activeOrganization.name + "."} badge={<Badge variant="info">Accès opérationnel</Badge>} />
