@@ -145,7 +145,9 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
   - ✅ Formulaire : nom, description, code facultatif, pourcentage/montant fixe, dates, commande minimum, plafond d'utilisations et ciblage de tous ou certains établissements.
   - ✅ Liste des promotions réelles, affichage du statut et des conditions ; les créations restent en brouillon.
   - ⬜ Tests SQL/RLS sur environnement isolé et tests d'interface ; la branche Supabase isolée n'est pas disponible sur le forfait actuel.
-  - ⬜ Édition, archivage, activation et ciblage produits/catégories.
+  - ✅ Édition des promotions en brouillon ou suspendues via une page dédiée, avec validation serveur et RPC transactionnelle.
+  - ✅ Archivage des promotions en brouillon/suspendues et suspension des promotions actives via RPC sécurisée.
+  - ⬜ Activation volontaire et ciblage produits/catégories : restent bloqués jusqu’à l’intégration du moteur de remises et du registre des utilisations.
   - ⚠️ Aucune remise n'est appliquée aux ventes tant que le calcul sécurisé et l'enregistrement atomique de la remise ne sont pas intégrés au flux de vente.
 - ⬜ **Promotions sur les abonnements DailyFlow** : gestion distincte dans un espace d'administration de la plateforme, réservé aux administrateurs Global Flow Core IX ; jamais dans les paramètres des entreprises clientes.
   - Codes promotionnels, réduction en pourcentage ou montant fixe, formules éligibles, période de validité et plafond d'utilisations.
@@ -170,3 +172,12 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ✅ Une promotion nouvellement créée reste en brouillon : aucune remise n'est appliquée à une vente.
 - ⚠️ Les deux migrations SQL sont enregistrées dans la branche GitHub, mais pas appliquées à Supabase. L'environnement Supabase de développement isolé reste bloqué par l'exigence du plan Pro.
 - ⬜ Exécuter les tests de migration, RLS et parcours utilisateur sur un environnement isolé avant tout déploiement.
+
+
+## Avancement technique — Cycle de vie des promotions (13 décembre 2026)
+
+- ✅ Page de modification `/settings/promotions/[promotionId]/edit` ajoutée pour les promotions en brouillon ou suspendues.
+- ✅ Mise à jour atomique des informations et du ciblage multi-établissements par RPC avec vérification d'organisation et de permission.
+- ✅ Archivage des promotions en brouillon/suspendues ; suspension réservée aux promotions actives.
+- ⚠️ Activation non proposée : les promotions restent inapplicables aux ventes tant que le calcul de remise sécurisé et le registre des utilisations ne sont pas prêts.
+- ⬜ CI, tests RLS et tests fonctionnels à valider. Les migrations restent non appliquées à Supabase.
