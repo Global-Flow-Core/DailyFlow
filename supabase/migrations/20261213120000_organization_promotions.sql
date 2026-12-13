@@ -60,9 +60,8 @@ grant select, insert, update, delete
 grant select, insert, delete
   on public.organization_promotion_locations to authenticated;
 
--- The initial UI is intentionally limited to members with the existing
--- members.manage permission until a dedicated promotions.manage permission
--- is introduced through the project's role/permission catalogue migration.
+-- Access is limited to members with the dedicated promotions.manage permission.
+-- Its role assignments are added by the following permission/RPC migration.
 create policy organization_promotions_read
   on public.organization_promotions
   for select to authenticated
