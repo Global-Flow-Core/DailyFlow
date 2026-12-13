@@ -6,6 +6,8 @@ import { Topbar } from "@/components/layout/topbar";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 import { getUserPermissionCodes } from "@/lib/permissions";
 import { MODULES, moduleReadPermission } from "@/config/modules";
+import { UserAppearanceProvider } from "@/components/user-appearance-provider";
+import { DEFAULT_INTERFACE_PREFERENCES, type InterfacePreferences } from "@/lib/interface-preferences";
 
 // Les contrôles de session ne doivent pas être pré-rendus dans le shell public.
 export const instant = false;
@@ -20,9 +22,12 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
     supabase,
   } = await getActiveBusinessContext();
   const permissionCodes = await getUserPermissionCodes(supabase, activeOrganization.id, user.id);
+  const { data: savedAppearance } = await supabase.from("user_interface_preferences").select("color_mode, accent_color, interface_style, density, sidebar_style").eq("user_id", user.id).maybeSingle();
+  const appearance = { ...DEFAULT_INTERFACE_PREFERENCES, ...(savedAppearance ?? {}) } as InterfacePreferences;
   const allowedModuleSlugs = MODULES.filter((module) => permissionCodes.has(moduleReadPermission(module.slug))).map((module) => module.slug);
 
   return (
+    <UserAppearanceProvider preferences={appearance}>
     <div className="flex min-h-screen">
       <AppSidebar allowedModuleSlugs={allowedModuleSlugs} />
       <div className="flex min-w-0 flex-1 flex-col">
@@ -39,6 +44,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
       </div>
       <MobileNav allowedModuleSlugs={allowedModuleSlugs} />
     </div>
+    </UserAppearanceProvider>
   );
 }
 
