@@ -24,7 +24,6 @@ function countryCode(value: string, fallback: string): string | null {
 export async function createCustomer(formData: FormData) {
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
-  if (!permissions.has("suppliers.manage")) redirect("/suppliers?error=forbidden");
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
   if (!permissions.has("customers.manage")) redirect("/customers?error=forbidden");
   const name = readText(formData, "name");
@@ -84,6 +83,8 @@ export async function createCustomer(formData: FormData) {
 
 export async function createSupplier(formData: FormData) {
   const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("suppliers.manage")) redirect("/suppliers?error=forbidden");
   const name = readText(formData, "name");
   const contactName = readText(formData, "contact_name");
   const email = readText(formData, "email").toLowerCase();
