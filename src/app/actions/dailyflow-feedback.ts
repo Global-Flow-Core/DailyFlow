@@ -29,7 +29,7 @@ export async function submitDailyFlowFeedback(formData: FormData) {
 
   const apiKey = process.env.RESEND_API_KEY;
   const recipient = process.env.DAILYFLOW_FEEDBACK_EMAIL;
-  const from = process.env.RESEND_FROM_EMAIL;
+  const from = process.env.DAILYFLOW_EMAIL_FROM;
   let emailSent = false;
   if (apiKey && recipient && from) {
     try {
