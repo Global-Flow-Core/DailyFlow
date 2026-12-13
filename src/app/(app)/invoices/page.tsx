@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -27,6 +27,7 @@ const paymentLabels: Record<string,string> = { cash:"Espèces", mobile_money:"Mo
 const statusLabels: Record<string,string> = { sent:"Envoyée", partially_paid:"Partiellement payée", paid:"Payée", cancelled:"Annulée" };
 
 export default async function InvoicesPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("invoices");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase,context.activeOrganization.id,context.user.id);
   const canRead = permissions.has("finance.read");
