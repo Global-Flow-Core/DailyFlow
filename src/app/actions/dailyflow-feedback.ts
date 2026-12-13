@@ -46,7 +46,7 @@ export async function submitDailyFlowFeedback(formData: FormData) {
             `Compte : ${context.user.email ?? "Non renseigné"}`,
             `Catégorie : ${category}`, `Note : ${rating}/5`, "", message,
             `Référence : ${feedbackId}`,
-          ].join("\\n"),
+          ].join("\n"),
         }),
         cache: "no-store",
       });
