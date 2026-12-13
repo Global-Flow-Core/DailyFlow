@@ -42,6 +42,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
     context.user.id,
   );
   const canRead = permissions.has("sales.read");
+  const canViewFinancials = permissions.has("finance.read");
   const canManage = permissions.has("sales.manage");
   const canReadCatalog = permissions.has("catalog.read");
   const canReadCustomers = permissions.has("crm.read");
@@ -196,19 +197,29 @@ export default async function SalesPage({ searchParams }: PageProps) {
             <p className="mt-1 text-xs text-muted-foreground">À vérifier ou finaliser</p>
           </CardContent>
         </Card>
-        <Card className="df-card">
-          <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">Montant encaissé</p>
-            <p className="mt-2 text-2xl font-semibold tabular-nums">{formatMoney(collectedAmount, currency)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Paiements enregistrés sur les ventes finalisées</p>
-          </CardContent>
-        </Card>
+        {canViewFinancials ? (
+          <Card className="df-card">
+            <CardContent className="p-5">
+              <p className="text-sm text-muted-foreground">Montant encaissé</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums">{formatMoney(collectedAmount, currency)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Paiements enregistrés sur les ventes finalisées</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="df-card">
+            <CardContent className="p-5">
+              <p className="text-sm text-muted-foreground">Suivi opérationnel</p>
+              <p className="mt-2 text-lg font-semibold">Actif</p>
+              <p className="mt-1 text-xs text-muted-foreground">Les montants globaux sont réservés aux personnes autorisées.</p>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <Card className="df-card">
         <CardHeader>
           <CardTitle className="text-base">Vue d&apos;ensemble des ventes</CardTitle>
-          <CardDescription>Répartition des opérations récentes par statut et montant encaissé.</CardDescription>
+          <CardDescription>Répartition des opérations récentes par statut.</CardDescription>
         </CardHeader>
         <CardContent>
           {saleList.length > 0 ? (
@@ -245,10 +256,12 @@ export default async function SalesPage({ searchParams }: PageProps) {
                   <span className="text-muted-foreground">Remboursées</span>
                   <strong className="ml-auto tabular-nums">{refundedSales}</strong>
                 </div>
-                <div className="mt-2 border-t pt-3 text-sm">
-                  <span className="text-muted-foreground">Valeur des ventes finalisées</span>
-                  <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(completedAmount, currency)}</p>
-                </div>
+                {canViewFinancials ? (
+                  <div className="mt-2 border-t pt-3 text-sm">
+                    <span className="text-muted-foreground">Valeur des ventes finalisées</span>
+                    <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(completedAmount, currency)}</p>
+                  </div>
+                ) : null}
               </div>
             </div>
           ) : (
@@ -299,14 +312,18 @@ export default async function SalesPage({ searchParams }: PageProps) {
             </div>
           ) : (
             <div className="overflow-x-auto rounded-lg border">
-              <table className="w-full min-w-[900px] text-left text-sm">
+              <table className={`w-full ${canViewFinancials ? "min-w-[900px]" : "min-w-[680px]"} text-left text-sm`}>
                 <thead className="bg-muted/60 text-xs text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">Vente</th>
                     <th scope="col" className="px-4 py-3 font-medium">Client</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Lignes</th>
-                    <th scope="col" className="px-4 py-3 text-right font-medium">Total</th>
-                    <th scope="col" className="px-4 py-3 text-right font-medium">Payé</th>
+                    {canViewFinancials ? (
+                      <>
+                        <th scope="col" className="px-4 py-3 text-right font-medium">Total</th>
+                        <th scope="col" className="px-4 py-3 text-right font-medium">Payé</th>
+                      </>
+                    ) : null}
                     <th scope="col" className="px-4 py-3 font-medium">Statut</th>
                     <th scope="col" className="px-4 py-3 font-medium">Action</th>
                   </tr>
@@ -324,12 +341,16 @@ export default async function SalesPage({ searchParams }: PageProps) {
                         {sale.customer_id ? customerNames.get(sale.customer_id) ?? "Client" : "Sans client"}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{saleItemCounts.get(sale.id) ?? 0}</td>
-                      <td className="px-4 py-3 text-right font-medium tabular-nums">
-                        {formatMoney(Number(sale.total_minor), sale.currency as CurrencyCode)}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
-                        {formatMoney(Number(sale.paid_minor), sale.currency as CurrencyCode)}
-                      </td>
+                      {canViewFinancials ? (
+                        <>
+                          <td className="px-4 py-3 text-right font-medium tabular-nums">
+                            {formatMoney(Number(sale.total_minor), sale.currency as CurrencyCode)}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
+                            {formatMoney(Number(sale.paid_minor), sale.currency as CurrencyCode)}
+                          </td>
+                        </>
+                      ) : null}
                       <td className="px-4 py-3">
                         <Badge variant={saleStatusVariant(sale.status)}>{saleStatusLabel(sale.status)}</Badge>
                       </td>
