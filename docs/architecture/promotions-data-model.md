@@ -1,6 +1,6 @@
 # DailyFlow — modèle technique des promotions
 
-Statut : conception validée, non déployée. Cette note prépare l'implémentation sans modifier la base Supabase de production.
+Statut : première implémentation du périmètre commercial enregistrée dans la branche GitHub, non déployée. Aucune modification de la base Supabase de production.
 
 ## Principes non négociables
 
@@ -47,7 +47,7 @@ Statut : conception validée, non déployée. Cette note prépare l'implémentat
 
 - RLS activée sur toutes les tables exposées.
 - Lecture limitée aux membres actifs de l'organisation qui peuvent accéder à la ressource.
-- Création/modification/archivage réservés à une permission explicite `promotions.manage`, vérifiée côté serveur. La permission doit être ajoutée au catalogue global et attribuée selon une règle de rôle validée; ne pas modifier arbitrairement les permissions globales existantes.
+- Création/modification/archivage réservés à une permission explicite `promotions.manage`, vérifiée côté serveur et par RLS. La migration suivante ajoute cette permission au catalogue et l'attribue aux rôles `owner` et `admin`; le propriétaire est également reconnu par `private.has_permission`.
 - Les politiques UPDATE doivent contenir `USING` et `WITH CHECK`.
 - Aucun accès direct `anon`; privilèges minimaux pour `authenticated`.
 - Les limites d'utilisation doivent être contrôlées sous verrou dans la transaction qui enregistre la vente et la remise.
@@ -86,7 +86,7 @@ Statut : conception validée, non déployée. Cette note prépare l'implémentat
 
 1. Vérifier les migrations et permissions existantes; confirmer le modèle exact de clés étrangères et les helpers d'autorisation.
 2. Préparer une base de développement Supabase isolée. Le projet actuellement connecté ne présente que sa branche `main`; ne pas appliquer ces changements à la production.
-3. Implémenter d'abord les promotions commerciales : migration, RLS, fonctions serveur, page Paramètres, tests d'isolation multi-organisation et multi-établissement.
+3. ✅ Première version enregistrée dans GitHub : tables, RLS, permission dédiée, RPC transactionnelle de création, action serveur et page Paramètres → Promotions. Les tests d'isolation multi-organisation et multi-établissement restent à exécuter sur un environnement isolé.
 4. Intégrer ensuite l'application d'une remise dans une vente, avec tests de concurrence et de non-double-utilisation.
 5. Définir le provisionnement des administrateurs plateforme, puis construire les promotions d'abonnements.
 6. Activer l'application des offres aux abonnements uniquement après l'intégration de la facturation et des webhooks vérifiés.
@@ -96,4 +96,4 @@ Statut : conception validée, non déployée. Cette note prépare l'implémentat
 - Aucun paiement, abonnement ou prix n'est modifié par cette conception.
 - Les tarifs mensuels validés restent : Free 0 FCFA, Standard 15 000 FCFA, Premium 35 000 FCFA, Ultimate 65 000 FCFA, Entreprise sur devis.
 - Aucun quota d'employés ou de requêtes IA n'est inventé.
-- Aucun schéma n'a été appliqué à Supabase et aucune donnée de production n'a été modifiée.
+- Les migrations sont enregistrées dans GitHub, mais aucun schéma n'a été appliqué à Supabase et aucune donnée de production n'a été modifiée.
