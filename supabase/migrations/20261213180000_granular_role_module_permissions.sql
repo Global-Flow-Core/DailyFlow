@@ -24,6 +24,8 @@ values
   ('quotes.read','Consulter les devis','Consulter les devis autorisés'),
   ('quotes.manage','Gérer les devis','Créer et modifier les devis'),
   ('finances.read','Consulter les finances','Accéder aux données financières confidentielles'),
+  ('finance.manage','Gérer les opérations financières','Créer et modifier les opérations financières'),
+  ('hr.manage','Gérer les dossiers RH','Créer et modifier les dossiers employés'),
   ('expenses.read','Consulter les dépenses','Consulter les dépenses'),
   ('expenses.manage','Gérer les dépenses','Créer et modifier les dépenses'),
   ('revenues.read','Consulter les revenus','Consulter les revenus'),
