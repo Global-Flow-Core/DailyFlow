@@ -85,7 +85,7 @@ export async function createLocation(formData: FormData) {
   }
 
   const role = await getUserOrganizationRole(supabase, organizationId, user.id);
-  if (role !== "owner" && role !== "admin") {
+  if (role !== "owner") {
     redirect("/locations?error=forbidden");
   }
 
@@ -152,7 +152,7 @@ export async function updateLocation(formData: FormData) {
     context.user.id,
   );
 
-  if (role !== "owner" && role !== "admin") {
+  if (role !== "owner") {
     redirect("/locations?error=forbidden");
   }
 
