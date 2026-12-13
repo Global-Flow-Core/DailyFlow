@@ -56,7 +56,7 @@ export async function createSale(formData: FormData) {
     context.activeOrganization.id,
     context.user.id,
   );
-  if (!permissions.has("sales.manage")) {
+  if (!permissions.has("sales.create")) {
     redirect("/sales?error=forbidden");
   }
 
@@ -126,7 +126,7 @@ export async function completeSale(formData: FormData) {
     context.activeOrganization.id,
     context.user.id,
   );
-  if (!permissions.has("sales.manage")) {
+  if (!permissions.has("sales.update")) {
     redirect("/sales?error=forbidden");
   }
 
@@ -197,7 +197,7 @@ export async function recordSalePayment(formData: FormData) {
     context.activeOrganization.id,
     context.user.id,
   );
-  if (!permissions.has("sales.manage")) {
+  if (!permissions.has("sales.update")) {
     redirect("/sales?error=forbidden");
   }
 
