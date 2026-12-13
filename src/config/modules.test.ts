@@ -45,9 +45,9 @@ describe("configuration des modules", () => {
 
   it("répartit tous les modules dans les groupes de navigation", () => {
     const total = MODULE_GROUPS.reduce((n, g) => n + modulesInGroup(g.key).length, 0);
-    expect(total).toBe(MODULES.length - 1);
+    expect(total).toBe(MODULES.length);
     expect(MODULES.some((module) => module.slug === "permissions")).toBe(true);
-    expect(modulesInGroup("entreprise").some((module) => module.slug === "permissions")).toBe(false);
+    expect(modulesInGroup("entreprise").some((module) => module.slug === "permissions")).toBe(true);
   });
 
   it("exclut le tableau de bord des pages « en préparation »", () => {
