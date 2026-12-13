@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { getUserPermissionCodes } from "@/lib/permissions";
 import { currencyExponent, type CurrencyCode } from "@/lib/money";
 
 function readText(formData: FormData, key: string): string {
@@ -34,6 +35,8 @@ function parseMinorAmount(
 
 export async function createCategory(formData: FormData) {
   const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("categories.manage")) redirect("/categories?error=forbidden");
   const name = readText(formData, "name");
   const description = readText(formData, "description");
   const parentId = readText(formData, "parent_id");
@@ -67,6 +70,8 @@ export async function createCategory(formData: FormData) {
 
 export async function createProduct(formData: FormData) {
   const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("products.manage")) redirect("/products?error=forbidden");
   const name = readText(formData, "name");
   const sku = readText(formData, "sku");
   const barcode = readText(formData, "barcode");
