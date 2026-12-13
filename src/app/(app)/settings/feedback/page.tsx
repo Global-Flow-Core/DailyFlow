@@ -1,4 +1,5 @@
-import type { Metadata } from "next";\nimport { headers } from "next/headers";
+import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Mail, MessageSquareHeart, Star } from "lucide-react";
 
@@ -82,7 +83,12 @@ export default async function FeedbackSettingsPage({
   const locationNames = new Map(
     context.locations.map((location) => [location.id, location.name]),
   );
-  const publicUrl = `/feedback/${context.activeOrganization.id}`;
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
+  const publicUrl = host
+    ? `${protocol}://${host}/feedback/${context.activeOrganization.id}`
+    : `/feedback/${context.activeOrganization.id}`;
 
   return (
     <div className="space-y-6">
