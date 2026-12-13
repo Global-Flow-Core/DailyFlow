@@ -17,6 +17,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
     activeOrganization,
     locations,
     activeLocation,
+    supabase,
   } = await getActiveBusinessContext();
   const permissionCodes = await getUserPermissionCodes(supabase, activeOrganization.id, user.id);
   const allowedModuleSlugs = MODULES.filter((module) => permissionCodes.has(moduleReadPermission(module.slug))).map((module) => module.slug);
