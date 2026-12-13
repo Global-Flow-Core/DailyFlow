@@ -141,6 +141,7 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - 🔄 **Promotions commerciales des entreprises** : première interface intégrée dans Paramètres → Promotions, avec données isolées par organisation et ciblage de plusieurs établissements.
   - ✅ Migration SQL préparée pour les tables `organization_promotions` et `organization_promotion_locations`, avec clés étrangères composites, contraintes, index et RLS.
   - ✅ Permission dédiée `promotions.manage` attribuée aux rôles owner/admin et vérifiée côté serveur/RLS.
+  - ✅ Permission distincte `promotions.read` attribuée aux rôles owner/admin/manager/viewer ; consultation séparée de la gestion.
   - ✅ RPC transactionnelle de création : la promotion et ses établissements ciblés sont enregistrés ensemble, avec validation des dates, montants, codes et appartenance des établissements.
   - ✅ Formulaire : nom, description, code facultatif, pourcentage/montant fixe, dates, commande minimum, plafond d'utilisations et ciblage de tous ou certains établissements.
   - ✅ Liste des promotions réelles, affichage du statut et des conditions ; les créations restent en brouillon.
