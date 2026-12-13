@@ -240,3 +240,5 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ✅ Migration préparée `20261213160000_owner_only_business_structure.sql` : politiques RLS d'UPDATE organisations, INSERT/UPDATE établissements réservées au propriétaire légal ; helper de limite de création aligné sur cette règle.
 - ⚠️ Migration uniquement dans GitHub ; non appliquée à Supabase. Ne pas prétendre que la protection RLS est active avant son application contrôlée et les tests négatifs.
 - ⬜ Tester avec deux comptes distincts : owner autorisé ; admin, manager, employee et viewer refusés en écriture directe API ; vérifier que les opérations métier déléguées restent possibles.
+
+- 🔒 Complément à la migration `20261213160000_owner_only_business_structure.sql` : la lecture de `organization_subscriptions` est également réservée au propriétaire légal (auparavant tous les membres actifs pouvaient lire la ligne d'abonnement via RLS).
