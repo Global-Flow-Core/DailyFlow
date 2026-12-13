@@ -28,7 +28,6 @@ export function DashboardLayoutEditor({ widgets }: { widgets: DashboardWidgetOpt
 
   function toggle(id: string) {
     setItems((current) => current.map((item) => item.id === id ? { ...item, visible: !item.visible } : item));
-    setSaved(false);
   }
 
   return (
