@@ -270,3 +270,6 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ⬜ Ajouter les tests SQL/RLS négatifs multi-entreprises et multi-établissements, tests de clôture et confidentialité des votes.
 - ⬜ Ajouter signalement/modération et politique de conservation avant ouverture générale.
 - ⚠️ Les migrations sont uniquement sur la branche GitHub ; elles ne sont pas appliquées au projet Supabase actif. La page Connect n'est pas encore opérationnelle. Aucun déploiement ni fusion en production.
+
+- 🔄 Interface `/connect` reliée aux tables : liste des espaces accessibles, création d'espace pour `members.manage`, messages texte, création de sondages, vote unique, résultats agrégés après vote et notifications à marquer comme lues.
+- ⚠️ Cette interface est enregistrée dans la branche mais pas validée par un build CI ; elle dépend de l'application préalable des migrations Connect. Les accusés de lecture des messages ne sont pas encore présentés dans l'interface.
