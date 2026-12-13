@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "DailyFlow Connect" };
@@ -40,6 +40,7 @@ function dateLabel(value: string) {
 }
 
 export default async function ConnectPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("connect");
   const [context, params] = await Promise.all([getActiveBusinessContext(), searchParams]);
   const organizationId = context.activeOrganization.id;
   const permissions = await getUserPermissionCodes(context.supabase, organizationId, context.user.id);
