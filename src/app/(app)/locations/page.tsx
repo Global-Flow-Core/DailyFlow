@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowLeftRight, Building2, Check, MapPin, Plus } from "lucide-react";
+import { ArrowLeftRight, Check, MapPin, Plus } from "lucide-react";
 
 import { selectActiveLocation } from "@/app/actions/location";
 import { LocationCreateForm } from "@/components/organizations/location-create-form";
@@ -96,7 +96,7 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
                       {details?.city ? <p className="text-xs text-muted-foreground">{details.city}</p> : null}
                     </div>
                   </div>
-                  {<div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {location.is_primary ? <Badge variant="info">Principal</Badge> : null}
                     {context.activeLocation?.id === location.id ? (
                       <Badge variant="success"><Check className="mr-1 size-3" />Actuellement actif</Badge>
@@ -111,7 +111,7 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
                         </button>
                       </form>
                     )}
-                  </div>}
+                  </div>
                 </div>
                 {canManage ? (
                   <LocationEditForm location={{ ...location, ...details }} />
