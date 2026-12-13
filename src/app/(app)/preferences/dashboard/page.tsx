@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, LayoutDashboard } from "lucide-react";
 
-import { DashboardLayoutEditor, type DashboardWidgetOption } from "@/components/dashboard/dashboard-layout-editor";
+import { DashboardLayoutEditor, type DashboardShortcutOption, type DashboardWidgetOption } from "@/components/dashboard/dashboard-layout-editor";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
@@ -31,7 +31,7 @@ export default async function DashboardPreferencesPage({ searchParams }: Props) 
     : ["context", "operations", "shortcuts"];
   const { data } = await context.supabase
     .from("user_interface_preferences")
-    .select("dashboard_widget_order, dashboard_hidden_widgets")
+    .select("dashboard_widget_order, dashboard_hidden_widgets, dashboard_shortcuts")
     .eq("user_id", context.user.id)
     .maybeSingle();
   const storedOrder = (data?.dashboard_widget_order ?? ["context", "kpis", "analytics", "finance_details", "operations", "shortcuts"]) as string[];
@@ -42,7 +42,9 @@ export default async function DashboardPreferencesPage({ searchParams }: Props) 
     ...widgetDefinitions[id as keyof typeof widgetDefinitions],
     visible: !hidden.includes(id),
   }));
-  const shortcuts = MODULES.filter((module) => permissions.has(moduleReadPermission(module.slug)));
+  const availableShortcuts = MODULES.filter((module) => module.slug !== "dashboard" && permissions.has(moduleReadPermission(module.slug)));
+  const selectedShortcutIds = data?.dashboard_shortcuts == null ? availableShortcuts.map((module) => module.slug) : data.dashboard_shortcuts as string[];
+  const shortcuts: DashboardShortcutOption[] = availableShortcuts.map((module) => ({ slug: module.slug, label: module.label, enabled: selectedShortcutIds.includes(module.slug) }));
 
   return (
     <div className="space-y-6">
@@ -58,12 +60,12 @@ export default async function DashboardPreferencesPage({ searchParams }: Props) 
           <div className="flex items-center gap-2"><LayoutDashboard className="size-5 text-primary" /><CardTitle className="text-base">Organiser mes blocs</CardTitle></div>
           <CardDescription>Utilisez les flèches pour modifier l'ordre et le bouton Affiché/Masqué pour choisir les blocs visibles.</CardDescription>
         </CardHeader>
-        <CardContent><DashboardLayoutEditor widgets={widgets} /></CardContent>
+        <CardContent><DashboardLayoutEditor widgets={widgets} shortcuts={shortcuts} /></CardContent>
       </Card>
       <Card>
         <CardHeader><CardTitle className="text-base">Raccourcis disponibles</CardTitle><CardDescription>Ils dépendent de vos permissions et ne peuvent pas ouvrir un module qui vous est interdit.</CardDescription></CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          {shortcuts.map((module) => <span key={module.slug} className="rounded-full border bg-muted/40 px-3 py-1.5 text-xs">{module.label}</span>)}
+          {shortcuts.filter((shortcut) => shortcut.enabled).map((shortcut) => <span key={shortcut.slug} className="rounded-full border bg-muted/40 px-3 py-1.5 text-xs">{shortcut.label}</span>)}
         </CardContent>
       </Card>
     </div>
