@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -26,6 +26,7 @@ const errors: Record<string,string> = {
 const statusLabels: Record<string,string> = { sent:"Envoyé", accepted:"Accepté", rejected:"Refusé", cancelled:"Annulé", converted:"Converti" };
 
 export default async function QuotesPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("quotes");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase,context.activeOrganization.id,context.user.id);
   const canRead = permissions.has("finance.read");
