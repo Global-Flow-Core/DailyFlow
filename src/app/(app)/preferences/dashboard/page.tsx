@@ -58,7 +58,7 @@ export default async function DashboardPreferencesPage({ searchParams }: Props) 
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2"><LayoutDashboard className="size-5 text-primary" /><CardTitle className="text-base">Organiser mes blocs</CardTitle></div>
-          <CardDescription>Utilisez les flèches pour modifier l'ordre et le bouton Affiché/Masqué pour choisir les blocs visibles.</CardDescription>
+          <CardDescription>Utilisez les flèches pour modifier l&apos;ordre et le bouton Affiché/Masqué pour choisir les blocs visibles.</CardDescription>
         </CardHeader>
         <CardContent><DashboardLayoutEditor widgets={widgets} shortcuts={shortcuts} /></CardContent>
       </Card>
