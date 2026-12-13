@@ -181,3 +181,11 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ✅ Archivage des promotions en brouillon/suspendues ; suspension réservée aux promotions actives.
 - ⚠️ Activation non proposée : les promotions restent inapplicables aux ventes tant que le calcul de remise sécurisé et le registre des utilisations ne sont pas prêts.
 - ⬜ CI, tests RLS et tests fonctionnels à valider. Les migrations restent non appliquées à Supabase.
+
+
+## Promotions des abonnements — prérequis
+
+- 🔄 **Promotions des abonnements DailyFlow** : conception fonctionnelle enregistrée dans `docs/architecture/platform-subscription-promotions.md`. La future administration est réservée aux administrateurs plateforme Global Flow Core IX, avec codes, plans éligibles, périodes, plafonds d'utilisation et journal des redemptions.
+  - ⬜ Définir l'identité administrateur plateforme distincte des rôles d'entreprise.
+  - ⬜ Choisir le prestataire et le parcours de paiement/facturation avant tout calcul et enregistrement de remise.
+  - ⬜ Développer la console plateforme, les RPC sécurisées et le journal idempotent après validation de ces dépendances.
