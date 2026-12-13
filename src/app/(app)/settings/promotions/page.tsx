@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { fromMinorUnits, type CurrencyCode } from "@/lib/money";
 import { getUserPermissionCodes } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -42,6 +43,15 @@ export default async function PromotionsSettingsPage({ searchParams }: PageProps
     context.user.id,
   );
   const canManage = permissions.has("promotions.manage");
+  const canRead = canManage || permissions.has("promotions.read");
+  if (!canRead) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Promotions commerciales" description="Consultez les offres commerciales de votre entreprise." />
+        <Card><CardContent className="p-5 text-sm text-muted-foreground">Votre rôle ne vous autorise pas à consulter les promotions de cette entreprise.</CardContent></Card>
+      </div>
+    );
+  }
   const { data: promotions, error } = await context.supabase
     .from("organization_promotions")
     .select("id, name, description, code, discount_type, discount_value, status, starts_at, ends_at, minimum_order_minor, max_redemptions, created_at")
@@ -236,7 +246,7 @@ export default async function PromotionsSettingsPage({ searchParams }: PageProps
                       </p>
                       {promotion.minimum_order_minor !== null ? (
                         <p className="text-xs text-muted-foreground">
-                          Commande minimum : {(Number(promotion.minimum_order_minor) / (context.activeOrganization.base_currency === "XOF" || context.activeOrganization.base_currency === "XAF" ? 1 : 100)).toLocaleString("fr-FR")} {context.activeOrganization.base_currency}
+                          Commande minimum : {fromMinorUnits(Number(promotion.minimum_order_minor), context.activeOrganization.base_currency as CurrencyCode).toLocaleString("fr-FR")} {context.activeOrganization.base_currency}
                         </p>
                       ) : null}
                     </div>
