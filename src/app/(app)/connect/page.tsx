@@ -85,7 +85,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   const messageIds = (messagesResult.data ?? []).map((message) => message.id);
   const receiptsResult = messageIds.length
     ? await context.supabase.from("communication_message_receipts").select("message_id")
-        .eq("organization_id", organizationId).eq("user_id", context.user.id).in("message_id", messageIds)
+        .eq("organization_id", organizationId).in("message_id", messageIds)
     : { data: [], error: null };
   if (receiptsResult.error) throw new Error("Impossible de charger les accusés de lecture.");
   const readMessageIds = new Set((receiptsResult.data ?? []).map((receipt) => receipt.message_id));
