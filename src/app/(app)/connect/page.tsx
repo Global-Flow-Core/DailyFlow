@@ -1,12 +1,208 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Bell, CheckCheck, LockKeyhole, MessageSquare, Megaphone, Plus, Send, Vote } from "lucide-react";
 
-import { ModulePlaceholder } from "@/components/module-placeholder";
-import { requireModule } from "@/config/modules";
+import {
+  createCommunicationPoll,
+  createCommunicationSpace,
+  markCommunicationNotificationRead,
+  sendCommunicationMessage,
+  voteCommunicationPoll,
+} from "@/app/actions/connect";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { getUserPermissionCodes } from "@/lib/permissions";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
-const mod = requireModule("connect");
+export const metadata: Metadata = { title: "DailyFlow Connect" };
 
-export const metadata: Metadata = { title: mod.label };
+type PageProps = { searchParams: Promise<{ space?: string; success?: string; error?: string }> };
 
-export default function Page() {
-  return <ModulePlaceholder module={mod} />;
+const messages: Record<string, string> = {
+  "space-created": "L’espace de communication a été créé.",
+  "message-sent": "Votre message a été envoyé.",
+  "poll-created": "Le sondage a été publié.",
+  voted: "Votre vote a été enregistré.",
+};
+const errors: Record<string, string> = {
+  invalid: "Vérifiez les informations saisies.",
+  forbidden: "Vous n’avez pas l’autorisation d’effectuer cette action.",
+  save: "L’opération n’a pas pu être enregistrée. Réessayez.",
+  "already-voted": "Vous avez déjà participé à ce sondage.",
+};
+
+function dateLabel(value: string) {
+  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+}
+
+export default async function ConnectPage({ searchParams }: PageProps) {
+  const [context, params] = await Promise.all([getActiveBusinessContext(), searchParams]);
+  const organizationId = context.activeOrganization.id;
+  const permissions = await getUserPermissionCodes(context.supabase, organizationId, context.user.id);
+  const canCreateSpace = permissions.has("members.manage");
+
+  const { data: spaces, error: spacesError } = await context.supabase
+    .from("communication_spaces")
+    .select("id,title,description,space_type,location_id,created_at")
+    .eq("organization_id", organizationId)
+    .is("archived_at", null)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (spacesError) throw new Error("Impossible de charger les espaces Connect.");
+
+  const selectedSpaceId = spaces?.some((space) => space.id === params.space)
+    ? params.space!
+    : spaces?.[0]?.id;
+
+  const [membersResult, notificationsResult, messagesResult, pollsResult] = await Promise.all([
+    context.supabase.from("organization_members")
+      .select("user_id,role_id,roles(name)")
+      .eq("organization_id", organizationId).eq("status", "active").limit(100),
+    context.supabase.from("communication_notifications")
+      .select("id,notification_type,created_at,read_at,space_id")
+      .eq("recipient_id", context.user.id).is("read_at", null)
+      .order("created_at", { ascending: false }).limit(10),
+    selectedSpaceId
+      ? context.supabase.from("communication_messages")
+          .select("id,sender_id,body,created_at")
+          .eq("organization_id", organizationId).eq("space_id", selectedSpaceId)
+          .is("deleted_at", null).order("created_at", { ascending: true }).limit(100)
+      : Promise.resolve({ data: [], error: null }),
+    selectedSpaceId
+      ? context.supabase.from("communication_polls")
+          .select("id,question,closes_at,results_visibility,created_at,communication_poll_options(id,label,sort_order),communication_poll_votes(user_id)")
+          .eq("organization_id", organizationId).eq("space_id", selectedSpaceId)
+          .order("created_at", { ascending: false }).limit(20)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  const memberRows = membersResult.data ?? [];
+  const userIds = memberRows.map((member) => member.user_id);
+  const memberLabels = new Map(userIds.map((id, index) => [id, `Membre ${index + 1}`]));
+  const locationNames = new Map(context.locations.map((location) => [location.id, location.name]));
+  const selectedSpace = (spaces ?? []).find((space) => space.id === selectedSpaceId);
+  const selectedSpaceLabel = selectedSpace?.location_id
+    ? locationNames.get(selectedSpace.location_id) ?? "Établissement"
+    : "Toute l’entreprise";
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="DailyFlow Connect"
+        description="Les informations et les échanges de votre équipe, au même endroit."
+        badge={<Badge variant="info">Communication interne</Badge>}
+      />
+
+      {params.success && messages[params.success] ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">{messages[params.success]}</p> : null}
+      {params.error && errors[params.error] ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{errors[params.error]}</p> : null}
+
+      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <aside className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3"><CardTitle className="text-base">Mes espaces</CardTitle><CardDescription>Uniquement les espaces auxquels vous avez accès.</CardDescription></CardHeader>
+            <CardContent className="space-y-2">
+              {(spaces ?? []).map((space) => (
+                <Link key={space.id} href={`/connect?space=${space.id}`}
+                  className={`flex items-start gap-2 rounded-lg border px-3 py-3 text-sm transition hover:bg-muted/60 ${space.id === selectedSpaceId ? "border-primary bg-primary/5" : "border-border"}`}>
+                  {space.space_type === "announcement" ? <Megaphone className="mt-0.5 size-4 shrink-0 text-primary" /> : <MessageSquare className="mt-0.5 size-4 shrink-0 text-primary" />}
+                  <span className="min-w-0"><span className="block truncate font-medium">{space.title}</span><span className="block text-xs text-muted-foreground">{space.location_id ? locationNames.get(space.location_id) ?? "Établissement" : "Entreprise"}</span></span>
+                </Link>
+              ))}
+              {!spaces?.length ? <p className="py-4 text-sm text-muted-foreground">Aucun espace ne vous est encore attribué.</p> : null}
+            </CardContent>
+          </Card>
+
+          {canCreateSpace ? (
+            <Card>
+              <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-base"><Plus className="size-4" /> Nouvel espace</CardTitle><CardDescription>Créez une annonce ou un groupe et choisissez ses membres.</CardDescription></CardHeader>
+              <CardContent>
+                <form action={createCommunicationSpace} className="space-y-3">
+                  <Input name="title" minLength={2} maxLength={120} placeholder="Nom de l’espace" required />
+                  <textarea name="description" maxLength={500} rows={2} placeholder="Description (facultative)" className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm" />
+                  <select name="spaceType" defaultValue="group" className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"><option value="group">Groupe de discussion</option><option value="announcement">Annonces officielles</option></select>
+                  <select name="locationId" defaultValue="" className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"><option value="">Toute l’entreprise</option>{context.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
+                  <fieldset className="space-y-2"><legend className="text-xs font-medium text-muted-foreground">Membres à ajouter</legend><div className="max-h-40 space-y-2 overflow-y-auto rounded-md border p-2">
+                    {memberRows.map((member) => <label key={member.user_id} className="flex items-center gap-2 text-xs"><input type="checkbox" name="memberIds" value={member.user_id} defaultChecked={member.user_id === context.user.id} className="accent-primary" />{memberLabels.get(member.user_id)}</label>)}
+                  </div></fieldset>
+                  <Button type="submit" className="w-full">Créer l’espace</Button>
+                </form>
+              </CardContent>
+            </Card>
+          ) : null}
+        </aside>
+
+        <div className="min-w-0 space-y-4">
+          {selectedSpace ? (
+            <>
+              <Card>
+                <CardContent className="flex items-center justify-between gap-3 p-4">
+                  <div className="min-w-0"><h2 className="truncate font-semibold">{selectedSpace.title}</h2><p className="text-xs text-muted-foreground">{selectedSpaceLabel} · {selectedSpace.space_type === "announcement" ? "Annonces" : "Discussion d’équipe"}</p></div>
+                  <Badge variant="outline"><LockKeyhole className="mr-1 size-3" /> Privé</Badge>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2"><CardTitle className="text-base">Messages et annonces</CardTitle><CardDescription>Les messages sont visibles uniquement par les membres de cet espace.</CardDescription></CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="max-h-[440px] space-y-3 overflow-y-auto rounded-lg bg-muted/20 p-3">
+                    {(messagesResult.data ?? []).map((message) => {
+                      const mine = message.sender_id === context.user.id;
+                      return <div key={message.id} className={`max-w-[90%] rounded-xl border p-3 text-sm ${mine ? "ml-auto border-primary/20 bg-primary/5" : "border-border bg-card"}`}>
+                        <p className="mb-1 text-[11px] text-muted-foreground">{mine ? "Vous" : memberLabels.get(message.sender_id) ?? "Membre"} · {dateLabel(message.created_at)}</p>
+                        <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                      </div>;
+                    })}
+                    {!messagesResult.data?.length ? <p className="py-8 text-center text-sm text-muted-foreground">Pas encore de message. Lancez la conversation.</p> : null}
+                  </div>
+                  <form action={sendCommunicationMessage} className="flex gap-2">
+                    <input type="hidden" name="spaceId" value={selectedSpace.id} />
+                    <Input name="body" minLength={1} maxLength={5000} placeholder="Écrire un message…" required />
+                    <Button type="submit" aria-label="Envoyer le message"><Send className="size-4" /></Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Vote className="size-4" /> Sondages de l’équipe</CardTitle><CardDescription>Un vote par personne. Les résultats sont visibles après votre participation.</CardDescription></CardHeader>
+                <CardContent className="space-y-4">
+                  {(pollsResult.data ?? []).map((poll) => {
+                    const options = [...(poll.communication_poll_options ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+                    const alreadyVoted = (poll.communication_poll_votes ?? []).some((vote) => vote.user_id === context.user.id);
+                    const closed = poll.closes_at ? new Date(poll.closes_at).getTime() <= Date.now() : false;
+                    return <div key={poll.id} className="rounded-xl border p-3">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{poll.question}</p><Badge variant={closed ? "secondary" : "outline"}>{closed ? "Clôturé" : "Ouvert"}</Badge></div>
+                      {!alreadyVoted && !closed ? <form action={voteCommunicationPoll} className="space-y-2"><input type="hidden" name="pollId" value={poll.id} />{options.map((option) => <label key={option.id} className="flex items-center gap-2 text-sm"><input type="radio" name="optionId" value={option.id} required className="accent-primary" />{option.label}</label>)}<Button type="submit" size="sm">Voter</Button></form> : <div className="space-y-1 text-sm text-muted-foreground">{alreadyVoted ? "Votre vote a été enregistré. Les résultats agrégés sont consultables après participation." : "Ce sondage est clôturé."}</div>}
+                    </div>;
+                  })}
+                  {!pollsResult.data?.length ? <p className="text-sm text-muted-foreground">Aucun sondage dans cet espace.</p> : null}
+                  <form action={createCommunicationPoll} className="space-y-3 rounded-lg bg-muted/30 p-3">
+                    <input type="hidden" name="spaceId" value={selectedSpace.id} />
+                    <p className="text-sm font-semibold">Créer un sondage</p>
+                    <Input name="question" minLength={5} maxLength={500} placeholder="Votre question…" required />
+                    <textarea name="options" rows={3} placeholder={"Une réponse par ligne\nOui\nNon"} className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm" required />
+                    <label className="block space-y-1 text-xs text-muted-foreground">Date de clôture (facultative)<Input name="closesOn" type="datetime-local" /></label>
+                    <Button type="submit" size="sm" variant="outline">Publier le sondage</Button>
+                  </form>
+                </CardContent>
+              </Card>
+            </>
+          ) : (
+            <Card><CardContent className="flex min-h-64 flex-col items-center justify-center p-8 text-center"><MessageSquare className="mb-3 size-8 text-muted-foreground" /><h2 className="font-semibold">Bienvenue dans DailyFlow Connect</h2><p className="mt-2 max-w-md text-sm text-muted-foreground">Les annonces, discussions et sondages auxquels vous êtes autorisé apparaîtront ici. Un responsable peut créer votre premier espace.</p></CardContent></Card>
+          )}
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Bell className="size-4" /> Notifications récentes</CardTitle></CardHeader>
+        <CardContent className="space-y-2">
+          {(notificationsResult.data ?? []).map((notification) => <div key={notification.id} className="flex items-center justify-between gap-3 rounded-lg border p-3"><div className="min-w-0"><p className="text-sm font-medium">{notification.notification_type === "announcement" ? "Nouvelle annonce" : notification.notification_type === "new_poll" ? "Nouveau sondage" : "Nouveau message"}</p><p className="text-xs text-muted-foreground">{dateLabel(notification.created_at)}</p></div><form action={markCommunicationNotificationRead}><input type="hidden" name="notificationId" value={notification.id} /><Button type="submit" variant="ghost" size="sm"><CheckCheck className="size-4" /><span className="sr-only">Marquer comme lu</span></Button></form></div>)}
+          {!notificationsResult.data?.length ? <p className="text-sm text-muted-foreground">Aucune nouvelle notification.</p> : null}
+        </CardContent>
+      </Card>
+      <p className="flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-3" /> Les espaces et messages sont isolés par entreprise et par membres autorisés. Les données financières ne sont pas affichées dans Connect.</p>
+    </div>
+  );
 }
