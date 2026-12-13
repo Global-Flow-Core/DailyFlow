@@ -66,17 +66,12 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   const spaces = spacesResult.data ?? [];
   const selectedSpaceId = spaces.some((space) => space.id === params.space) ? params.space! : spaces[0]?.id;
   const selectedSpace = spaces.find((space) => space.id === selectedSpaceId);
-  const [messagesResult, pollsResult, receiptsResult] = await Promise.all([
+  const [messagesResult, pollsResult] = await Promise.all([
     selectedSpaceId
       ? context.supabase.from("communication_messages")
           .select("id,sender_id,body,created_at")
           .eq("organization_id", organizationId).eq("space_id", selectedSpaceId)
           .is("deleted_at", null).order("created_at", { ascending: true }).limit(100)
-      : Promise.resolve({ data: [], error: null }),
-    selectedSpaceId
-      ? context.supabase.from("communication_message_receipts")
-          .select("message_id,user_id,read_at")
-          .eq("organization_id", organizationId).eq("user_id", context.user.id)
       : Promise.resolve({ data: [], error: null }),
     selectedSpaceId
       ? context.supabase.from("communication_polls")
@@ -87,6 +82,11 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   ]);
   if (messagesResult.error) throw new Error("Impossible de charger les messages de cet espace.");
   if (pollsResult.error) throw new Error("Impossible de charger les sondages de cet espace.");
+  const messageIds = (messagesResult.data ?? []).map((message) => message.id);
+  const receiptsResult = messageIds.length
+    ? await context.supabase.from("communication_message_receipts").select("message_id")
+        .eq("organization_id", organizationId).eq("user_id", context.user.id).in("message_id", messageIds)
+    : { data: [], error: null };
   if (receiptsResult.error) throw new Error("Impossible de charger les accusés de lecture.");
   const readMessageIds = new Set((receiptsResult.data ?? []).map((receipt) => receipt.message_id));
 
