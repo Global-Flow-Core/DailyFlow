@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { FinanceAnalytics } from "@/components/reports/finance-analytics";
 import { BusinessContextCard } from "@/components/dashboard/business-context-card";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,6 +39,7 @@ function money(minor: number, currency: string) {
 }
 
 export default async function DashboardPage() {
+  await requireModuleReadPermission("dashboard");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(
     context.supabase,
