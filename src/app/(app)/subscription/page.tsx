@@ -6,11 +6,28 @@ import { PageHeader } from "@/components/page-header";
 import { SUBSCRIPTION_PLANS } from "@/lib/subscriptions/plans";
 import { getOrganizationSubscription } from "@/lib/subscriptions/server";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { getUserOrganizationRole } from "@/lib/organizations";
 
 export const metadata: Metadata = { title: "Abonnements" };
 
 export default async function Page() {
-  const { supabase, activeOrganization } = await getActiveBusinessContext();
+  const context = await getActiveBusinessContext();
+  const { supabase, activeOrganization, user } = context;
+  const role = await getUserOrganizationRole(supabase, activeOrganization.id, user.id);
+
+  // Les abonnements et la facturation relèvent exclusivement du propriétaire légal du compte.
+  if (role !== "owner") {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Abonnements" description="La consultation et la gestion de la facturation sont réservées au propriétaire de l’entreprise." />
+        <Card><CardContent className="p-6">
+          <Badge variant="outline">Accès réservé au propriétaire</Badge>
+          <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas d’accéder aux informations d’abonnement ou de facturation. Contactez le propriétaire de l’entreprise.</p>
+        </CardContent></Card>
+      </div>
+    );
+  }
+
   const subscription = await getOrganizationSubscription(supabase, activeOrganization.id);
 
   return (
