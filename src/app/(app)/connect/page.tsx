@@ -35,6 +35,10 @@ const errors: Record<string, string> = {
   "already-voted": "Vous avez déjà participé à ce sondage.",
 };
 
+function isPollClosed(closesAt: string | null) {
+  return closesAt ? new Date(closesAt).getTime() <= Date.now() : false;
+}
+
 function dateLabel(value: string) {
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 }
@@ -183,7 +187,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
                 {polls.map((poll) => {
                   const options = [...(poll.communication_poll_options ?? [])].sort((a, b) => a.sort_order - b.sort_order);
                   const alreadyVoted = votedPollIds.has(poll.id);
-                  const closed = poll.closes_at ? new Date(poll.closes_at).getTime() <= Date.now() : false;
+                  const closed = isPollClosed(poll.closes_at);
                   const result = resultsByPoll.get(poll.id);
                   return <div key={poll.id} className="rounded-xl border p-3">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{poll.question}</p><Badge variant={closed ? "secondary" : "outline"}>{closed ? "Clôturé" : "Ouvert"}</Badge></div>
