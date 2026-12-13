@@ -1,3 +1,4 @@
+import { requireModuleReadPermission } from "@/lib/permissions";
 import type { Metadata } from "next";
 import { LockKeyhole, MapPin, Users } from "lucide-react";
 
@@ -37,6 +38,7 @@ const errors: Record<string, string> = {
 };
 
 export default async function MembersPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("members");
   const context = await getActiveBusinessContext();
   const role = await getUserOrganizationRole(
     context.supabase,
