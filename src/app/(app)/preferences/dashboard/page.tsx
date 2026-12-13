@@ -1,0 +1,70 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft, LayoutDashboard } from "lucide-react";
+
+import { DashboardLayoutEditor, type DashboardWidgetOption } from "@/components/dashboard/dashboard-layout-editor";
+import { PageHeader } from "@/components/page-header";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
+import { MODULES, moduleReadPermission } from "@/config/modules";
+import { DEFAULT_INTERFACE_PREFERENCES } from "@/lib/interface-preferences";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+
+export const metadata: Metadata = { title: "Personnaliser mon tableau de bord" };
+
+const widgetDefinitions = {
+  context: { label: "Contexte de l'entreprise", description: "Établissement actif et informations de contexte." },
+  kpis: { label: "Indicateurs clés", description: "Encaissements, dépenses, solde et nombre d'opérations." },
+  analytics: { label: "Graphiques et analyses", description: "Évolution et répartition des données financières." },
+  finance_activity: { label: "Activité financière", description: "Détail des encaissements et dépenses enregistrés." },
+  data_scope: { label: "Périmètre des données", description: "Période et règles de calcul des indicateurs." },
+  operations: { label: "Suivi des opérations", description: "Ventes, stocks, consignes et signalements opérationnels." },
+  shortcuts: { label: "Mes raccourcis", description: "Accès rapides aux modules autorisés par votre rôle." },
+} as const;
+
+export default async function DashboardPreferencesPage() {
+  await requireModuleReadPermission("dashboard");
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  const canSeeFinancialDashboard = permissions.has("finance.read") && permissions.has("sales.read");
+  const allowedIds = canSeeFinancialDashboard
+    ? ["context", "kpis", "analytics", "finance_activity", "data_scope", "shortcuts"]
+    : ["context", "operations", "shortcuts"];
+  const { data } = await context.supabase
+    .from("user_interface_preferences")
+    .select("dashboard_widget_order, dashboard_hidden_widgets")
+    .eq("user_id", context.user.id)
+    .maybeSingle();
+  const storedOrder = (data?.dashboard_widget_order ?? DEFAULT_INTERFACE_PREFERENCES.dashboard_widget_order) as string[];
+  const hidden = (data?.dashboard_hidden_widgets ?? []) as string[];
+  const orderedIds = [...storedOrder.filter((id) => allowedIds.includes(id)), ...allowedIds.filter((id) => !storedOrder.includes(id))];
+  const widgets: DashboardWidgetOption[] = orderedIds.map((id) => ({
+    id,
+    ...widgetDefinitions[id as keyof typeof widgetDefinitions],
+    visible: !hidden.includes(id),
+  }));
+  const shortcuts = MODULES.filter((module) => permissions.has(moduleReadPermission(module.slug)));
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Mon tableau de bord"
+        description="Déplacez les blocs, masquez ceux qui ne vous servent pas et gardez vos raccourcis utiles."
+        actions={<Link href="/preferences" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent"><ArrowLeft className="size-4" /> Personnalisation</Link>}
+      />
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2"><LayoutDashboard className="size-5 text-primary" /><CardTitle className="text-base">Organiser mes blocs</CardTitle></div>
+          <CardDescription>Utilisez les flèches pour modifier l'ordre et le bouton Affiché/Masqué pour choisir les blocs visibles.</CardDescription>
+        </CardHeader>
+        <CardContent><DashboardLayoutEditor widgets={widgets} /></CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle className="text-base">Raccourcis disponibles</CardTitle><CardDescription>Ils dépendent de vos permissions et ne peuvent pas ouvrir un module qui vous est interdit.</CardDescription></CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          {shortcuts.map((module) => <span key={module.slug} className="rounded-full border bg-muted/40 px-3 py-1.5 text-xs">{module.label}</span>)}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
