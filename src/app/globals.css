@@ -285,3 +285,12 @@ button:not(:disabled):active,
     scroll-behavior: auto;
   }
 }
+
+
+/* Personal interface presets */
+html[data-df-style="soft"] { --radius: 1rem; }
+html[data-df-style="minimal"] { --radius: 0.35rem; }
+html[data-df-style="minimal"] [data-slot="card"] { box-shadow: none; }
+html[data-df-style="soft"] [data-slot="card"] { box-shadow: 0 10px 30px -26px color-mix(in oklch, var(--primary) 38%, transparent); }
+html[data-df-density="compact"] main { padding-top: 1rem; padding-bottom: 1rem; }
+html[data-df-density="compact"] [data-slot="card"] { --radius: 0.45rem; }
