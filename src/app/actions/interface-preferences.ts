@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import type { InterfacePreferences } from "@/lib/interface-preferences";
 
 const allowed = {
@@ -45,4 +46,24 @@ export async function saveInterfacePreferences(formData: FormData) {
   revalidatePath("/preferences");
   revalidatePath("/", "layout");
   redirect("/preferences?saved=1");
+}
+
+
+export async function saveDashboardPreferences(formData: FormData) {
+  await requireModuleReadPermission("dashboard");
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  const canSeeFinancialDashboard = permissions.has("finance.read") && permissions.has("sales.read");
+  const allowed = canSeeFinancialDashboard ? ["context", "kpis", "analytics", "finance_activity", "data_scope", "shortcuts"] : ["context", "operations", "shortcuts"];
+  const requestedOrder = String(formData.get("dashboard_widget_order") ?? "").split(",").filter(Boolean);
+  const requestedVisible = String(formData.get("dashboard_visible_widgets") ?? "").split(",").filter(Boolean);
+  const order = [...new Set(requestedOrder.filter((id) => allowed.includes(id)))];
+  for (const id of allowed) if (!order.includes(id)) order.push(id);
+  const visible = new Set(requestedVisible.filter((id) => allowed.includes(id)));
+  const hidden = allowed.filter((id) => !visible.has(id));
+  const { error } = await context.supabase.from("user_interface_preferences").upsert({ user_id: context.user.id, dashboard_widget_order: order, dashboard_hidden_widgets: hidden, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+  if (error) redirect("/preferences/dashboard?error=save");
+  revalidatePath("/dashboard");
+  revalidatePath("/preferences/dashboard");
+  redirect("/preferences/dashboard?saved=1");
 }
