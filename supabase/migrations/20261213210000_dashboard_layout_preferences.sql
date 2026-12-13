@@ -3,7 +3,8 @@ alter table public.user_interface_preferences
   add column if not exists dashboard_widget_order text[] not null
     default array['context','kpis','analytics','finance_details','operations','shortcuts']::text[],
   add column if not exists dashboard_hidden_widgets text[] not null
-    default '{}'::text[];
+    default '{}'::text[],
+  add column if not exists dashboard_shortcuts text[] default null;
 
 alter table public.user_interface_preferences
   drop constraint if exists user_interface_preferences_dashboard_widget_order_check,
