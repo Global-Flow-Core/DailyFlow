@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ACCENT_PALETTES, DEFAULT_INTERFACE_PREFERENCES, type InterfacePreferences } from "@/lib/interface-preferences";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { getUserPermissionCodes } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Personnaliser mon interface" };
 
@@ -15,6 +16,8 @@ type Props = { searchParams: Promise<{ saved?: string; error?: string }> };
 
 export default async function InterfacePreferencesPage({ searchParams }: Props) {
   const [context, params] = await Promise.all([getActiveBusinessContext(), searchParams]);
+  const permissionCodes = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  const canCustomizeDashboard = permissionCodes.has("dashboard.read");
   const { data } = await context.supabase
     .from("user_interface_preferences")
     .select("color_mode, accent_color, interface_style, density, sidebar_style")
@@ -33,13 +36,15 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
       {params.saved === "1" ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">Votre interface a été personnalisée.</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{params.error === "invalid" ? "Choix non valide. Sélectionnez une option proposée." : "Impossible d'enregistrer vos préférences. La configuration de la base peut être en attente."}</p> : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-        <div className="flex items-center gap-3">
-          <LayoutDashboard className="size-5 text-primary" />
-          <div><p className="text-sm font-medium">Personnaliser mon tableau de bord</p><p className="text-xs text-muted-foreground">Déplacer les blocs, masquer des cartes et organiser les raccourcis.</p></div>
+      {canCustomizeDashboard ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+          <div className="flex items-center gap-3">
+            <LayoutDashboard className="size-5 text-primary" />
+            <div><p className="text-sm font-medium">Personnaliser mon tableau de bord</p><p className="text-xs text-muted-foreground">Déplacer les blocs, masquer des cartes et organiser les raccourcis.</p></div>
+          </div>
+          <Link href="/preferences/dashboard" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent">Organiser mon tableau de bord</Link>
         </div>
-        <Link href="/preferences/dashboard" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent">Organiser mon tableau de bord</Link>
-      </div>
+      ) : null}
 
       <form action={saveInterfacePreferences} className="space-y-6">
         <Card>
