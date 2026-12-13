@@ -119,10 +119,10 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                 Prix de vente ({currency}) *
                 <Input name="price" type="number" min="0" step={exponent === 0 ? "1" : "0.01"} required placeholder={exponent === 0 ? "2500" : "2.50"} />
               </label>
-              <label className="grid gap-1.5 text-sm font-medium">
+              {canViewCosts ? <label className="grid gap-1.5 text-sm font-medium">
                 Coût d&apos;achat ({currency})
                 <Input name="cost" type="number" min="0" step={exponent === 0 ? "1" : "0.01"} placeholder="Facultatif" />
-              </label>
+              </label> : null}
               <label className="grid gap-1.5 text-sm font-medium">
                 Unité
                 <Input name="unit_code" maxLength={32} defaultValue="unit" placeholder="unit, kg, litre…" />
@@ -166,13 +166,13 @@ export default async function ProductsPage({ searchParams }: PageProps) {
             </div>
           ) : (
             <div className="overflow-x-auto rounded-lg border">
-              <table className="w-full min-w-[900px] text-left text-sm">
+              <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="bg-muted/60 text-xs text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">Produit</th>
                     <th scope="col" className="px-4 py-3 font-medium">Catégorie</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Prix de vente</th>
-                    <th scope="col" className="px-4 py-3 text-right font-medium">Coût</th>
+                    {canViewCosts ? <th scope="col" className="px-4 py-3 text-right font-medium">Coût</th> : null}
                     <th scope="col" className="px-4 py-3 font-medium">Stock</th>
                     <th scope="col" className="px-4 py-3 font-medium">Statut</th>
                   </tr>
@@ -192,9 +192,9 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                       <td className="px-4 py-3 text-right font-medium tabular-nums">
                         {formatMoney(Number(product.price_minor), currency)}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
+                      {canViewCosts ? <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
                         {product.cost_minor === null ? "—" : formatMoney(Number(product.cost_minor), currency)}
-                      </td>
+                      </td> : null}
                       <td className="px-4 py-3">
                         <Badge variant={product.track_inventory ? "outline" : "secondary"}>
                           {product.track_inventory ? "Suivi" : "Non suivi"}
