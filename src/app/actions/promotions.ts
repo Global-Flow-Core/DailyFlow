@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { currencyExponent, type CurrencyCode } from "@/lib/money";
 import { getUserPermissionCodes } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -32,10 +33,14 @@ export async function createOrganizationPromotion(formData: FormData) {
   const startsOn = textValue(formData, "startsOn", 10);
   const endsOn = textValue(formData, "endsOn", 10);
   const rawMaxRedemptions = textValue(formData, "maxRedemptions", 12);
+  const rawMinimumOrder = textValue(formData, "minimumOrder", 30);
   const scope = textValue(formData, "scope", 20);
   const locationIds = formData.getAll("locationIds").map((value) => String(value));
   const discountValue = Number(rawDiscount);
   const maxRedemptions = rawMaxRedemptions ? Number(rawMaxRedemptions) : null;
+  const minimumOrder = rawMinimumOrder ? Number(rawMinimumOrder) : null;
+  const exponent = currencyExponent(context.activeOrganization.base_currency as CurrencyCode);
+  const minimumOrderMinor = minimumOrder === null ? null : Math.round(minimumOrder * 10 ** exponent);
 
   if (
     name.length < 2 ||
@@ -44,6 +49,7 @@ export async function createOrganizationPromotion(formData: FormData) {
     discountValue <= 0 ||
     (discountType === "percentage" && discountValue > 100) ||
     (maxRedemptions !== null && (!Number.isSafeInteger(maxRedemptions) || maxRedemptions <= 0)) ||
+    (minimumOrder !== null && (!Number.isFinite(minimumOrder) || minimumOrder < 0 || !Number.isSafeInteger(minimumOrderMinor))) ||
     !["all", "selected"].includes(scope) ||
     (scope === "selected" && (locationIds.length < 1 || locationIds.length > 20)) ||
     new Set(locationIds).size !== locationIds.length
@@ -83,7 +89,7 @@ export async function createOrganizationPromotion(formData: FormData) {
     p_discount_value: discountValue,
     p_starts_at: startsAt,
     p_ends_at: endsAt,
-    p_minimum_order_minor: null,
+    p_minimum_order_minor: minimumOrderMinor,
     p_max_redemptions: maxRedemptions,
     p_location_ids: scope === "selected" ? locationIds : null,
   });
