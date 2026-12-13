@@ -48,7 +48,7 @@ export async function createOrganizationPromotion(formData: FormData) {
     !Number.isFinite(discountValue) ||
     discountValue <= 0 ||
     (discountType === "percentage" && discountValue > 100) ||
-    (maxRedemptions !== null && (!Number.isSafeInteger(maxRedemptions) || maxRedemptions <= 0)) ||
+    (maxRedemptions !== null && (!Number.isSafeInteger(maxRedemptions) || maxRedemptions <= 0 || maxRedemptions > 2147483647)) ||
     (minimumOrder !== null && (!Number.isFinite(minimumOrder) || minimumOrder < 0 || !Number.isSafeInteger(minimumOrderMinor))) ||
     !["all", "selected"].includes(scope) ||
     (scope === "selected" && (locationIds.length < 1 || locationIds.length > 20)) ||
