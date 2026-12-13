@@ -84,6 +84,11 @@ export async function createLocation(formData: FormData) {
     redirect("/onboarding");
   }
 
+  const role = await getUserOrganizationRole(supabase, organizationId, user.id);
+  if (role !== "owner" && role !== "admin") {
+    redirect("/locations?error=forbidden");
+  }
+
   const { data: organization, error: organizationError } = await supabase
     .from("organizations")
     .select("country_code, timezone")
