@@ -8,6 +8,7 @@ import {
   markCommunicationNotificationRead,
   sendCommunicationMessage,
   voteCommunicationPoll,
+  markCommunicationSpaceRead,
 } from "@/app/actions/connect";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -65,12 +66,17 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   const spaces = spacesResult.data ?? [];
   const selectedSpaceId = spaces.some((space) => space.id === params.space) ? params.space! : spaces[0]?.id;
   const selectedSpace = spaces.find((space) => space.id === selectedSpaceId);
-  const [messagesResult, pollsResult] = await Promise.all([
+  const [messagesResult, pollsResult, receiptsResult] = await Promise.all([
     selectedSpaceId
       ? context.supabase.from("communication_messages")
           .select("id,sender_id,body,created_at")
           .eq("organization_id", organizationId).eq("space_id", selectedSpaceId)
           .is("deleted_at", null).order("created_at", { ascending: true }).limit(100)
+      : Promise.resolve({ data: [], error: null }),
+    selectedSpaceId
+      ? context.supabase.from("communication_message_receipts")
+          .select("message_id,user_id,read_at")
+          .eq("organization_id", organizationId).eq("user_id", context.user.id)
       : Promise.resolve({ data: [], error: null }),
     selectedSpaceId
       ? context.supabase.from("communication_polls")
@@ -81,6 +87,8 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   ]);
   if (messagesResult.error) throw new Error("Impossible de charger les messages de cet espace.");
   if (pollsResult.error) throw new Error("Impossible de charger les sondages de cet espace.");
+  if (receiptsResult.error) throw new Error("Impossible de charger les accusés de lecture.");
+  const readMessageIds = new Set((receiptsResult.data ?? []).map((receipt) => receipt.message_id));
 
   const polls = pollsResult.data ?? [];
   const pollResults = await Promise.all(polls.map(async (poll) => {
@@ -153,12 +161,13 @@ export default async function ConnectPage({ searchParams }: PageProps) {
             <Card>
               <CardHeader className="pb-2"><CardTitle className="text-base">Messages et annonces</CardTitle><CardDescription>Les messages sont visibles uniquement par les membres de cet espace.</CardDescription></CardHeader>
               <CardContent className="space-y-3">
+                <div className="flex justify-end"><form action={markCommunicationSpaceRead}><input type="hidden" name="spaceId" value={selectedSpace.id} /><Button type="submit" size="sm" variant="outline"><CheckCheck className="mr-1 size-4" /> Confirmer la lecture</Button></form></div>
                 <div className="max-h-[440px] space-y-3 overflow-y-auto rounded-lg bg-muted/20 p-3">
                   {(messagesResult.data ?? []).map((message) => {
                     const mine = message.sender_id === context.user.id;
                     return <div key={message.id} className={`max-w-[90%] rounded-xl border p-3 text-sm ${mine ? "ml-auto border-primary/20 bg-primary/5" : "border-border bg-card"}`}>
                       <p className="mb-1 text-[11px] text-muted-foreground">{mine ? "Vous" : memberLabels.get(message.sender_id) ?? `Membre · ${message.sender_id.slice(0, 8)}…`} · {dateLabel(message.created_at)}</p>
-                      <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                      <p className="whitespace-pre-wrap break-words">{message.body}</p>{mine ? <p className="mt-1 text-right text-[10px] text-muted-foreground">{readMessageIds.has(message.id) ? "Lu" : "Envoyé"}</p> : null}
                     </div>;
                   })}
                   {!messagesResult.data?.length ? <p className="py-8 text-center text-sm text-muted-foreground">Pas encore de message. Lancez la conversation.</p> : null}
