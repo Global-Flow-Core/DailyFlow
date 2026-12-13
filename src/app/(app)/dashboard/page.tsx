@@ -57,7 +57,7 @@ export default async function DashboardPage() {
   const shortcutModules = MODULES.filter((module) => module.slug !== "dashboard" && permissions.has(moduleReadPermission(module.slug)) && (selectedShortcuts === null || selectedShortcuts === undefined || selectedShortcuts.includes(module.slug)));
 
   // Never load financial aggregates for members without explicit finance access.
-  if (!permissions.has("finance.read") || !permissions.has("sales.read")) {
+  if (!permissions.has("finances.read") || !permissions.has("sales.read")) {
     return (
       <div className="space-y-6">
         <PageHeader title="Mon espace de travail" description={"Activité opérationnelle de " + context.activeOrganization.name + "."} badge={<Badge variant="info">Accès opérationnel</Badge>} />
