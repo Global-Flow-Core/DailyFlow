@@ -20,6 +20,8 @@ type PageProps = {
 const errorMessages: Record<string, string> = {
   forbidden: "Votre rôle ne permet pas de gérer les promotions de cette entreprise.",
   invalid: "Vérifiez les champs, les dates, la réduction et les établissements sélectionnés.",
+  "invalid-status": "Cette action n\u0027est pas autorisée pour le statut actuel de la promotion.",
+  "not-editable": "Cette promotion ne peut plus être modifiée dans son état actuel.",
   "duplicate-code": "Ce code promotionnel existe déjà dans cette entreprise.",
   save: "La promotion n'a pas pu être enregistrée. Réessayez.",
 };
