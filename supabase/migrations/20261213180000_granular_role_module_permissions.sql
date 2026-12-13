@@ -87,7 +87,7 @@ cross join public.permissions p
 where r.code = 'employee'
   and p.code in (
     'sales.read','sales.create','products.read','categories.read',
-    'stock.read','customers.read','locations.read','connect.read',
+    'stock.read','locations.read','connect.read',
     'notifications.read'
   )
 on conflict do nothing;
