@@ -1,6 +1,6 @@
 # Suivi des tâches — DailyFlow
 
-Dernière mise à jour : 9 décembre 2026.
+Dernière mise à jour : 13 décembre 2026.
 
 Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ point d'attention
 
@@ -203,3 +203,17 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
   - ⬜ Définir l'identité administrateur plateforme distincte des rôles d'entreprise.
   - ⬜ Choisir le prestataire et le parcours de paiement/facturation avant tout calcul et enregistrement de remise.
   - ⬜ Développer la console plateforme, les RPC sécurisées et le journal idempotent après validation de ces dépendances.
+
+## Mise à jour — Fondations, établissements et retours DailyFlow (13 décembre 2026)
+
+- ✅ Onglet « Établissements » ajouté à la navigation principale et à la navigation mobile.
+- ✅ Bascule entre les établissements auxquels le membre a réellement accès ; contrôle côté serveur de l'organisation et de l'appartenance au site.
+- 🔄 Formulaire privé « Votre avis sur DailyFlow » dans Paramètres, réservé aux propriétaires et administrateurs.
+  - ✅ Catégories, note de 1 à 5 et message validé.
+  - ✅ Enregistrement prévu via RPC sécurisée dans `dailyflow_product_feedback`, sans accès direct aux tables depuis le navigateur.
+  - ⬜ Migration de feedback non appliquée à Supabase : la création d'une branche isolée est bloquée par le forfait actuel. Ne pas appliquer cette migration à la base principale sans validation et plan de déploiement.
+  - ⬜ Adresse centrale de réception et variables Resend à configurer lorsque le propriétaire les communiquera. Aucun e-mail de notification n'est encore garanti.
+- 🔄 Tests CI : ESLint et TypeScript passent sur le dernier contrôle ; un test Vitest avait échoué car le slug `locations` manquait dans la liste attendue. Correction enregistrée dans la branche ; relancer et confirmer la suite complète (tests et build).
+- ⚠️ Vercel Hobby a bloqué les nouveaux déploiements par limite de fréquence. Ne pas multiplier les déploiements de prévisualisation ; attendre la levée de la limite.
+- ⚠️ La rubrique « Avis des clients » (`/settings/feedback`) est une fonctionnalité distincte destinée aux clients des entreprises ; elle doit être conservée. « Votre avis sur DailyFlow » est le canal privé des gérants vers l'équipe DailyFlow.
+- ⚠️ PR #61 reste en brouillon, non fusionnée. Aucun déploiement en production ni changement de base de production effectué.
