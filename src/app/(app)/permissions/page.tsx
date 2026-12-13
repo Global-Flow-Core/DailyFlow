@@ -4,7 +4,7 @@ import { KeyRound, ShieldCheck, Users } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Rôles et permissions" };
@@ -18,6 +18,7 @@ const roleDescriptions: Record<string, string> = {
 };
 
 export default async function PermissionsPage() {
+  await requireModuleReadPermission("permissions");
   const context = await getActiveBusinessContext();
   const organizationId = context.activeOrganization.id;
   const permissions = await getUserPermissionCodes(context.supabase, organizationId, context.user.id);
