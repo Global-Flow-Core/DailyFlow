@@ -14,6 +14,7 @@ describe("NavList", () => {
     expect(within(nav).getAllByRole("link")).toHaveLength(MODULES.length - 1);
     expect(within(nav).queryByRole("link", { name: /Permissions/ })).not.toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: /Établissements/ })).toHaveAttribute("href", "/locations");
+    expect(within(nav).getByRole("link", { name: /DailyFlow Connect/ })).toHaveAttribute("href", "/connect");
   });
 
   it("affiche chaque groupe de navigation, dans l'ordre", () => {
