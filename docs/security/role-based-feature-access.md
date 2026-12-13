@@ -53,3 +53,19 @@ Dans Paramètres / Permissions, le propriétaire voit la liste des membres et le
 
 ## Point de vigilance existant
 Le catalogue actuel de rôles/permissions est surtout consultatif sur l'écran Permissions et la navigation est commune à tous les membres. Il ne faut donc pas annoncer que les grades filtrent déjà l'application. L'implémentation complète exige une évolution coordonnée de la navigation, des pages/actions et des politiques RLS.
+
+## État d'implémentation — branche integration/phase-1-foundations
+
+- Un catalogue de permissions de lecture et de gestion par module est ajouté dans la migration `20261213180000_granular_role_module_permissions.sql`.
+- Les rôles standards reçoivent des profils de départ prudents : les employés ont les écrans opérationnels (ventes, produits, catégories, stocks, établissements, Connect et notifications), sans tableau de bord global, finances, abonnements, rapports, données clients ou RH.
+- L'administrateur et le responsable ont des droits opérationnels plus larges, mais les montants financiers, tableaux de bord globaux, rapports financiers et abonnements restent réservés au propriétaire par défaut.
+- La navigation ordinateur et mobile est filtrée à partir des permissions effectives.
+- Des gardes serveur ont été ajoutées aux layouts et aux pages de modules pour masquer les routes non autorisées (réponse 404).
+- Les actions de création de vente, finalisation/paiement, gestion de stock, catalogue, clients et fournisseurs, finance et RH vérifient leurs permissions côté serveur.
+- L'écran Ventes ne charge plus les montants des ventes pour les rôles sans `finances.read`. Les coûts d'achat des produits ne sont chargés/affichés que pour les rôles autorisés à consulter les finances.
+
+### À terminer avant activation réelle
+- La migration est uniquement sur la branche GitHub ; elle n'a pas été appliquée à Supabase, car aucune branche de base isolée n'est disponible sur le forfait actuel. Ne pas considérer les nouveaux profils comme actifs dans la base tant que cette migration n'a pas été validée puis appliquée.
+- Les permissions granulaires doivent encore être raccordées à toutes les actions restantes et aux politiques RLS de chaque table/RPC, puis testées avec des comptes distincts pour chaque rôle.
+- L'écran de configuration des permissions doit encore permettre au propriétaire de personnaliser les droits par rôle et établissement, avec journal d'audit.
+- La prévisualisation Vercel est actuellement bloquée par la limite de builds du projet ; aucune validation de déploiement n'est annoncée.
