@@ -25,7 +25,7 @@ export async function recordInventoryMovement(formData: FormData) {
     context.activeOrganization.id,
     context.user.id,
   );
-  if (!permissions.has("inventory.manage")) {
+  if (!permissions.has("stock.manage")) {
     redirect("/stock?error=forbidden");
   }
 
