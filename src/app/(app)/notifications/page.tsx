@@ -1,3 +1,4 @@
+import { requireModuleReadPermission } from "@/lib/permissions";
 import type { Metadata } from "next";
 
 import { ModulePlaceholder } from "@/components/module-placeholder";
@@ -7,6 +8,7 @@ const mod = requireModule("notifications");
 
 export const metadata: Metadata = { title: mod.label };
 
-export default function Page() {
+export default async function Page() {
+  await requireModuleReadPermission("notifications");
   return <ModulePlaceholder module={mod} />;
 }
