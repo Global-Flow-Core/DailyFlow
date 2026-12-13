@@ -12,13 +12,13 @@ export function UserAppearanceProvider({
   preferences: InterfacePreferences;
   children: ReactNode;
 }) {
-  const { setTheme } = useTheme();
+  const { setTheme, resolvedTheme } = useTheme();
 
   useEffect(() => {
     const root = document.documentElement;
     const palette = ACCENT_PALETTES[preferences.accent_color] ?? ACCENT_PALETTES.violet;
     setTheme(preferences.color_mode);
-    root.style.setProperty("--primary", palette.primary);
+    root.style.setProperty("--primary", resolvedTheme === "dark" ? palette.primaryDark : palette.primary);
     root.style.setProperty("--ring", palette.primary);
     root.style.setProperty("--accent", palette.soft);
     root.style.setProperty("--sidebar-primary", palette.primaryDark);
@@ -39,7 +39,7 @@ export function UserAppearanceProvider({
 
     root.dataset.dfStyle = preferences.interface_style;
     root.dataset.dfDensity = preferences.density;
-  }, [preferences, setTheme]);
+  }, [preferences, setTheme, resolvedTheme]);
 
   return <>{children}</>;
 }
