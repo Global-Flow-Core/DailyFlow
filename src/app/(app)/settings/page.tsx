@@ -138,6 +138,26 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
       <Card className="df-card">
         <CardHeader>
           <div className="flex items-center gap-2">
+            <MessageSquareHeart className="size-5 text-primary" aria-hidden="true" />
+            <CardTitle className="text-base">Votre avis sur DailyFlow</CardTitle>
+          </div>
+          <CardDescription>
+            Partagez vos suggestions, signalez un problème et aidez l’équipe Global Flow Core IX à améliorer DailyFlow.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Link
+            href="/settings/dailyflow-feedback"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent"
+          >
+            Donner mon avis <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+        </CardContent>
+      </Card>
+
+      <Card className="df-card">
+        <CardHeader>
+          <div className="flex items-center gap-2">
             <BadgePercent className="size-5 text-primary" aria-hidden="true" />
             <CardTitle className="text-base">Promotions commerciales</CardTitle>
           </div>
