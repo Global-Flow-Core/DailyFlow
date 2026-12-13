@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Activity, ArrowUpRight, CalendarDays, CircleDollarSign, Landmark, TrendingDown, TrendingUp } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
@@ -6,6 +7,7 @@ import { FinanceAnalytics } from "@/components/reports/finance-analytics";
 import { BusinessContextCard } from "@/components/dashboard/business-context-card";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
+import { MODULES, moduleHref, moduleReadPermission } from "@/config/modules";
 import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +33,8 @@ function datePartsInTimezone(timeZone: string) {
   return { year: values.year, month: values.month, day: values.day };
 }
 
+function widgetOrder(id: string, order: string[]) { const index = order.indexOf(id); return index < 0 ? 100 : index; }
+
 function money(minor: number, currency: string) {
   const digits = currency === "XOF" || currency === "XAF" ? 0 : 2;
   return new Intl.NumberFormat("fr-FR", {
@@ -46,43 +50,36 @@ export default async function DashboardPage() {
     context.activeOrganization.id,
     context.user.id,
   );
+  const { data: dashboardPreferences } = await context.supabase.from("user_interface_preferences").select("dashboard_widget_order, dashboard_hidden_widgets").eq("user_id", context.user.id).maybeSingle();
+  const dashboardOrder = (dashboardPreferences?.dashboard_widget_order ?? ["context", "kpis", "analytics", "finance_details", "operations", "shortcuts"]) as string[];
+  const dashboardHidden = (dashboardPreferences?.dashboard_hidden_widgets ?? []) as string[];
+  const shortcutModules = MODULES.filter((module) => permissions.has(moduleReadPermission(module.slug)));
 
   // Never load financial aggregates for members without explicit finance access.
   if (!permissions.has("finance.read") || !permissions.has("sales.read")) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title="Mon espace de travail"
-          description={`Activité opérationnelle de ${context.activeOrganization.name}.`}
-          badge={<Badge variant="info">Accès opérationnel</Badge>}
-        />
-        <BusinessContextCard
-          organization={context.activeOrganization}
-          locations={context.locations}
-          activeLocationId={context.activeLocation?.id ?? null}
-        />
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Suivi des opérations</CardTitle>
-            <CardDescription>
-              Retrouvez uniquement les informations utiles à vos tâches et aux établissements qui vous sont attribués.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border p-4">
-              <p className="font-medium">Ventes</p>
-              <p className="mt-1 text-sm text-muted-foreground">Consultez et suivez les opérations autorisées pour votre poste.</p>
-            </div>
-            <div className="rounded-lg border p-4">
-              <p className="font-medium">Stocks</p>
-              <p className="mt-1 text-sm text-muted-foreground">Surveillez les quantités et signalez les ruptures ou anomalies.</p>
-            </div>
-            <div className="rounded-lg border p-4 sm:col-span-2">
-              <p className="font-medium">Consignes et signalements</p>
-              <p className="mt-1 text-sm text-muted-foreground">Faites remonter les incidents et demandez une validation pour les opérations sensibles.</p>
-            </div>
-          </CardContent>
-        </Card>
+        <PageHeader title="Mon espace de travail" description={"Activité opérationnelle de " + context.activeOrganization.name + "."} badge={<Badge variant="info">Accès opérationnel</Badge>} />
+        <div className="flex flex-col gap-6">
+          <div style={{ order: widgetOrder("context", dashboardOrder) }} hidden={dashboardHidden.includes("context")}>
+            <BusinessContextCard organization={context.activeOrganization} locations={context.locations} activeLocationId={context.activeLocation?.id ?? null} />
+          </div>
+          <div style={{ order: widgetOrder("operations", dashboardOrder) }} hidden={dashboardHidden.includes("operations")}>
+            <Card>
+              <CardHeader><CardTitle className="text-base">Suivi des opérations</CardTitle><CardDescription>Retrouvez uniquement les informations utiles à vos tâches et aux établissements qui vous sont attribués.</CardDescription></CardHeader>
+              <CardContent className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg border p-4"><p className="font-medium">Ventes</p><p className="mt-1 text-sm text-muted-foreground">Consultez et suivez les opérations autorisées pour votre poste.</p></div>
+                <div className="rounded-lg border p-4"><p className="font-medium">Stocks</p><p className="mt-1 text-sm text-muted-foreground">Surveillez les quantités et signalez les ruptures ou anomalies.</p></div>
+                <div className="rounded-lg border p-4 sm:col-span-2"><p className="font-medium">Consignes et signalements</p><p className="mt-1 text-sm text-muted-foreground">Faites remonter les incidents et demandez une validation pour les opérations sensibles.</p></div>
+              </CardContent>
+            </Card>
+          </div>
+          <div style={{ order: widgetOrder("shortcuts", dashboardOrder) }} hidden={dashboardHidden.includes("shortcuts")}>
+            <Card><CardHeader><CardTitle className="text-base">Mes raccourcis</CardTitle><CardDescription>Accès rapide aux modules autorisés pour votre rôle.</CardDescription></CardHeader>
+              <CardContent className="flex flex-wrap gap-2">{shortcutModules.filter((module) => module.slug !== "dashboard").map((module) => <Link key={module.slug} href={moduleHref(module)} className="rounded-lg border px-3 py-2 text-sm hover:bg-accent">{module.label}</Link>)}</CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     );
   }
