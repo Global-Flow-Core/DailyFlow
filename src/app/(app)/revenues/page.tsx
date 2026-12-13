@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -23,6 +23,7 @@ const errors: Record<string,string> = {
 const paymentLabels: Record<string,string> = { cash:"Espèces", mobile_money:"Mobile Money", bank_transfer:"Virement", card:"Carte", other:"Autre" };
 
 export default async function RevenuesPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("revenues");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
   const canRead = permissions.has("finance.read");
