@@ -24,7 +24,7 @@ export default async function SuppliersPage({ searchParams }: PageProps) {
     context.activeOrganization.id,
     context.user.id,
   );
-  const canManage = permissions.has("crm.manage");
+  const canManage = permissions.has("suppliers.manage");
   const params = searchParams ? await searchParams : {};
 
   const { data: suppliers, error } = await context.supabase
