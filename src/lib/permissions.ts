@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
 
-import { moduleReadPermission } from "@/config/modules";
+import { MODULES, moduleReadPermission } from "@/config/modules";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 /**
@@ -28,7 +28,7 @@ export async function getUserPermissionCodes(
     if (error) {
       throw new Error("Impossible de charger les autorisations.");
     }
-    return new Set((data ?? []).map((permission) => permission.code));
+    return new Set([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug))]);
   }
 
   const { data: membership, error: membershipError } = await supabase
