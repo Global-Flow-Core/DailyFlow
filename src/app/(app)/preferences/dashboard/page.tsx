@@ -25,7 +25,7 @@ export default async function DashboardPreferencesPage({ searchParams }: Props) 
   await requireModuleReadPermission("dashboard");
   const [context, params] = await Promise.all([getActiveBusinessContext(), searchParams]);
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
-  const canSeeFinancialDashboard = permissions.has("finance.read") && permissions.has("sales.read");
+  const canSeeFinancialDashboard = permissions.has("finances.read") && permissions.has("sales.read");
   const allowedIds = canSeeFinancialDashboard
     ? ["context", "kpis", "analytics", "finance_details", "shortcuts"]
     : ["context", "operations", "shortcuts"];
