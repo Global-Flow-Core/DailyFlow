@@ -42,7 +42,7 @@ export default async function PromotionsSettingsPage({ searchParams }: PageProps
   const canManage = permissions.has("promotions.manage");
   const { data: promotions, error } = await context.supabase
     .from("organization_promotions")
-    .select("id, name, description, code, discount_type, discount_value, status, starts_at, ends_at, max_redemptions, created_at")
+    .select("id, name, description, code, discount_type, discount_value, status, starts_at, ends_at, minimum_order_minor, max_redemptions, created_at")
     .eq("organization_id", context.activeOrganization.id)
     .order("created_at", { ascending: false })
     .limit(100);
