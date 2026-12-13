@@ -7,7 +7,7 @@ import { SaleComposer } from "@/components/sales/sale-composer";
 import { completeSale, recordSalePayment } from "@/app/actions/sales";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { currencyExponent, formatMoney, fromMinorUnits, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -35,6 +35,7 @@ function saleStatusVariant(status: string): "info" | "success" | "secondary" | "
 }
 
 export default async function SalesPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("sales");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(
     context.supabase,
