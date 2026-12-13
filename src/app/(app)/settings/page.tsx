@@ -1,7 +1,7 @@
 import { requireModuleReadPermission } from "@/lib/permissions";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, BadgePercent, Building2, Globe2, MessageSquareHeart, Save } from "lucide-react";
+import { ArrowUpRight, BadgePercent, Building2, Globe2, MessageSquareHeart, Palette, Save } from "lucide-react";
 
 import { updateOrganizationSettings } from "@/app/actions/settings";
 import { PageHeader } from "@/components/page-header";
@@ -134,6 +134,21 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           <p className="text-xs text-muted-foreground sm:col-span-2">
             Pour ajouter ou gérer plusieurs établissements, ouvrez la rubrique « Établissements ».
           </p>
+        </CardContent>
+      </Card>
+
+      <Card className="df-card">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Palette className="size-5 text-primary" aria-hidden="true" />
+            <CardTitle className="text-base">Personnalisation de l'interface</CardTitle>
+          </div>
+          <CardDescription>Choisissez vos couleurs, votre style, la densité et l'apparence de votre menu. Ces choix ne modifient que votre compte.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Link href="/preferences" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
+            Personnaliser mon DailyFlow <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
         </CardContent>
       </Card>
 
