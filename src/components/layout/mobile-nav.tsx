@@ -14,17 +14,18 @@ import { cn } from "@/lib/utils";
 const PRIMARY_SLUGS = ["dashboard", "sales", "stock", "finances"] as const;
 
 /** Barre de navigation basse (mobile) + menu complet dans un panneau latéral. */
-export function MobileNav() {
+export function MobileNav({ allowedModuleSlugs }: { allowedModuleSlugs: string[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const primary = PRIMARY_SLUGS.map((slug) => getModuleBySlug(slug)).filter(
-    (m): m is NonNullable<typeof m> => m !== undefined,
+    (m): m is NonNullable<typeof m> => m !== undefined && allowedModuleSlugs.includes(m.slug),
   );
 
   return (
     <nav
       aria-label="Navigation mobile"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-20px_color-mix(in_oklch,var(--primary)_35%,transparent)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-20px_color-mix(in_oklch,var(--primary)_35%,transparent)] backdrop-blur-xl md:hidden"
+      style={{ gridTemplateColumns: `repeat(${primary.length + 1}, minmax(0, 1fr))` }}
     >
       {primary.map((mod) => {
         const href = moduleHref(mod);
@@ -63,7 +64,7 @@ export function MobileNav() {
             <Brand tone="inverse" />
           </div>
           <div className="flex-1 overflow-y-auto pt-2">
-            <NavList onNavigate={() => setOpen(false)} />
+            <NavList onNavigate={() => setOpen(false)} allowedModuleSlugs={allowedModuleSlugs} />
           </div>
         </SheetContent>
       </Sheet>
