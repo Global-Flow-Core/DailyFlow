@@ -50,10 +50,11 @@ export default async function DashboardPage() {
     context.activeOrganization.id,
     context.user.id,
   );
-  const { data: dashboardPreferences } = await context.supabase.from("user_interface_preferences").select("dashboard_widget_order, dashboard_hidden_widgets").eq("user_id", context.user.id).maybeSingle();
+  const { data: dashboardPreferences } = await context.supabase.from("user_interface_preferences").select("dashboard_widget_order, dashboard_hidden_widgets, dashboard_shortcuts").eq("user_id", context.user.id).maybeSingle();
   const dashboardOrder = (dashboardPreferences?.dashboard_widget_order ?? ["context", "kpis", "analytics", "finance_details", "operations", "shortcuts"]) as string[];
   const dashboardHidden = (dashboardPreferences?.dashboard_hidden_widgets ?? []) as string[];
-  const shortcutModules = MODULES.filter((module) => permissions.has(moduleReadPermission(module.slug)));
+  const selectedShortcuts = dashboardPreferences?.dashboard_shortcuts as string[] | null;
+  const shortcutModules = MODULES.filter((module) => module.slug !== "dashboard" && permissions.has(moduleReadPermission(module.slug)) && (selectedShortcuts === null || selectedShortcuts === undefined || selectedShortcuts.includes(module.slug)));
 
   // Never load financial aggregates for members without explicit finance access.
   if (!permissions.has("finance.read") || !permissions.has("sales.read")) {
