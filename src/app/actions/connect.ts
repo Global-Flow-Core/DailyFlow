@@ -1,0 +1,108 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { getUserPermissionCodes } from "@/lib/permissions";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function fail(code: string): never {
+  redirect(`/connect?error=${encodeURIComponent(code)}`);
+}
+
+export async function createCommunicationSpace(formData: FormData) {
+  const title = String(formData.get("title") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const type = String(formData.get("spaceType") ?? "");
+  const locationId = String(formData.get("locationId") ?? "").trim();
+  const memberIds = formData.getAll("memberIds").map((value) => String(value));
+  if (title.length < 2 || title.length > 120 || !["announcement", "group"].includes(type)
+      || (locationId && !UUID_PATTERN.test(locationId))
+      || memberIds.length < 1 || memberIds.length > 100
+      || memberIds.some((id) => !UUID_PATTERN.test(id))
+      || new Set(memberIds).size !== memberIds.length) fail("invalid");
+
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("members.manage")) fail("forbidden");
+  const { data, error } = await context.supabase.rpc("create_communication_space", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: locationId || null,
+    p_space_type: type,
+    p_title: title,
+    p_description: description || null,
+    p_member_ids: memberIds,
+  });
+  if (error || !data) fail(error?.code === "42501" ? "forbidden" : "save");
+  revalidatePath("/connect");
+  redirect(`/connect?space=${data}&success=space-created`);
+}
+
+export async function sendCommunicationMessage(formData: FormData) {
+  const spaceId = String(formData.get("spaceId") ?? "");
+  const body = String(formData.get("body") ?? "").trim();
+  if (!UUID_PATTERN.test(spaceId) || body.length < 1 || body.length > 5000) fail("invalid");
+  const context = await getActiveBusinessContext();
+  const { error } = await context.supabase.from("communication_messages").insert({
+    organization_id: context.activeOrganization.id,
+    space_id: spaceId,
+    sender_id: context.user.id,
+    body,
+  });
+  if (error) fail(error.code === "42501" ? "forbidden" : "save");
+  revalidatePath("/connect");
+  redirect(`/connect?space=${spaceId}&success=message-sent`);
+}
+
+export async function createCommunicationPoll(formData: FormData) {
+  const spaceId = String(formData.get("spaceId") ?? "");
+  const question = String(formData.get("question") ?? "").trim();
+  const options = String(formData.get("options") ?? "").split("\n").map((value) => value.trim()).filter(Boolean);
+  const closesOn = String(formData.get("closesOn") ?? "").trim();
+  if (!UUID_PATTERN.test(spaceId) || question.length < 5 || question.length > 500
+      || options.length < 2 || options.length > 10
+      || (closesOn && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(closesOn))) fail("invalid");
+  const context = await getActiveBusinessContext();
+  const { data, error } = await context.supabase.rpc("create_communication_poll", {
+    p_organization_id: context.activeOrganization.id,
+    p_space_id: spaceId,
+    p_question: question,
+    p_options: options,
+    p_closes_at: closesOn ? new Date(closesOn).toISOString() : null,
+    p_results_visibility: "after_vote",
+    p_allow_vote_change: false,
+  });
+  if (error || !data) fail(error?.code === "42501" ? "forbidden" : "save");
+  revalidatePath("/connect");
+  redirect(`/connect?space=${spaceId}&success=poll-created`);
+}
+
+export async function voteCommunicationPoll(formData: FormData) {
+  const pollId = String(formData.get("pollId") ?? "");
+  const optionId = String(formData.get("optionId") ?? "");
+  if (!UUID_PATTERN.test(pollId) || !UUID_PATTERN.test(optionId)) fail("invalid");
+  const context = await getActiveBusinessContext();
+  const { error } = await context.supabase.from("communication_poll_votes").insert({
+    organization_id: context.activeOrganization.id,
+    poll_id: pollId,
+    option_id: optionId,
+    user_id: context.user.id,
+  });
+  if (error) fail(error.code === "23505" ? "already-voted" : error.code === "42501" ? "forbidden" : "save");
+  revalidatePath("/connect");
+  redirect(`/connect?success=voted`);
+}
+
+export async function markCommunicationNotificationRead(formData: FormData) {
+  const notificationId = String(formData.get("notificationId") ?? "");
+  if (!UUID_PATTERN.test(notificationId)) fail("invalid");
+  const context = await getActiveBusinessContext();
+  const { error } = await context.supabase.from("communication_notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("id", notificationId)
+    .eq("recipient_id", context.user.id);
+  if (error) fail("save");
+  revalidatePath("/connect");
+}
