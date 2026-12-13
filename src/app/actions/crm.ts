@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { getUserPermissionCodes } from "@/lib/permissions";
 
 function readText(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -22,6 +23,10 @@ function countryCode(value: string, fallback: string): string | null {
 
 export async function createCustomer(formData: FormData) {
   const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("suppliers.manage")) redirect("/suppliers?error=forbidden");
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("customers.manage")) redirect("/customers?error=forbidden");
   const name = readText(formData, "name");
   const customerType = readText(formData, "customer_type") || "individual";
   const companyName = readText(formData, "company_name");
