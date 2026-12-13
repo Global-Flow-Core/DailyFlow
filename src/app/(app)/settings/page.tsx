@@ -141,9 +141,9 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         <CardHeader>
           <div className="flex items-center gap-2">
             <Palette className="size-5 text-primary" aria-hidden="true" />
-            <CardTitle className="text-base">Personnalisation de l'interface</CardTitle>
+            <CardTitle className="text-base">Personnalisation de l&apos;interface</CardTitle>
           </div>
-          <CardDescription>Choisissez vos couleurs, votre style, la densité et l'apparence de votre menu. Ces choix ne modifient que votre compte.</CardDescription>
+          <CardDescription>Choisissez vos couleurs, votre style, la densité et l&apos;apparence de votre menu. Ces choix ne modifient que votre compte.</CardDescription>
         </CardHeader>
         <CardContent>
           <Link href="/preferences" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
