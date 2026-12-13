@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Building2, MapPin, Plus } from "lucide-react";
+import { ArrowLeftRight, Building2, Check, MapPin, Plus } from "lucide-react";
 
+import { selectActiveLocation } from "@/app/actions/location";
 import { LocationCreateForm } from "@/components/organizations/location-create-form";
 import { LocationEditForm } from "@/components/organizations/location-edit-form";
 import { PageHeader } from "@/components/page-header";
@@ -72,11 +73,11 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Building2 className="size-5 text-primary" />
-            <CardTitle className="text-base">Vos établissements</CardTitle>
+            <ArrowLeftRight className="size-5 text-primary" />
+            <CardTitle className="text-base">Basculer entre vos établissements</CardTitle>
           </div>
           <CardDescription>
-            Chaque établissement possède ses propres opérations et ses propres accès.
+            Sélectionnez le site sur lequel vous souhaitez travailler. Le tableau de bord, les ventes, les stocks et les rapports utiliseront l’établissement actif. Seuls les établissements auxquels votre compte a accès sont proposés.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -84,7 +85,7 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
             const details = detailsById.get(location.id);
             return (
               <div key={location.id} className="space-y-3 rounded-lg border p-3">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
                       <MapPin className="size-4" />
@@ -95,7 +96,22 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
                       {details?.city ? <p className="text-xs text-muted-foreground">{details.city}</p> : null}
                     </div>
                   </div>
-                  {location.is_primary ? <Badge variant="info">Principal</Badge> : null}
+                  {<div className="flex flex-wrap items-center gap-2">
+                    {location.is_primary ? <Badge variant="info">Principal</Badge> : null}
+                    {context.activeLocation?.id === location.id ? (
+                      <Badge variant="success"><Check className="mr-1 size-3" />Actuellement actif</Badge>
+                    ) : (
+                      <form action={selectActiveLocation}>
+                        <input type="hidden" name="locationId" value={location.id} />
+                        <button
+                          type="submit"
+                          className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          Basculer vers ce site
+                        </button>
+                      </form>
+                    )}
+                  </div>}
                 </div>
                 {canManage ? (
                   <LocationEditForm location={{ ...location, ...details }} />
