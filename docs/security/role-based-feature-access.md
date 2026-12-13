@@ -69,3 +69,11 @@ Le catalogue actuel de rôles/permissions est surtout consultatif sur l'écran P
 - Les permissions granulaires doivent encore être raccordées à toutes les actions restantes et aux politiques RLS de chaque table/RPC, puis testées avec des comptes distincts pour chaque rôle.
 - L'écran de configuration des permissions doit encore permettre au propriétaire de personnaliser les droits par rôle et établissement, avec journal d'audit.
 - La prévisualisation Vercel est actuellement bloquée par la limite de builds du projet ; aucune validation de déploiement n'est annoncée.
+
+
+## Personal dashboard customization
+
+- Each authenticated user can save a private dashboard order and hidden-widget list in `user_interface_preferences`.
+- The dashboard exposes only the widget set permitted by the user's current effective permissions. Financial widgets are not rendered for users without both `finance.read` and `sales.read`; the server action also filters submitted widget IDs against that role-specific allowlist.
+- Shortcuts are generated from the modules the user can read. The dashboard layout editor is available only to users with `dashboard.read`.
+- The migration `20261213210000_dashboard_layout_preferences.sql` extends the per-user preferences table. It remains pending until safely applied to a development Supabase database.
