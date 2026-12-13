@@ -41,7 +41,8 @@ revoke all on public.organization_feedback_settings from public, anon, authentic
 revoke all on public.customer_feedback from public, anon, authenticated;
 grant select on public.organization_feedback_settings to authenticated;
 grant select on public.customer_feedback to authenticated;
-grant select on public.organization_feedback_settings to service_role;\ngrant select on public.customer_feedback to service_role;
+grant select on public.organization_feedback_settings to service_role;
+grant select on public.customer_feedback to service_role;
 grant update (notification_status) on public.customer_feedback to service_role;
 
 insert into public.permissions (code, name, description)
