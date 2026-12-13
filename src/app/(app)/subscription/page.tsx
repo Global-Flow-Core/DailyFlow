@@ -1,3 +1,4 @@
+import { requireModuleReadPermission } from "@/lib/permissions";
 import type { Metadata } from "next";
 
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +12,7 @@ import { getUserOrganizationRole } from "@/lib/organizations";
 export const metadata: Metadata = { title: "Abonnements" };
 
 export default async function Page() {
+  await requireModuleReadPermission("subscription");
   const context = await getActiveBusinessContext();
   const { supabase, activeOrganization, user } = context;
   const role = await getUserOrganizationRole(supabase, activeOrganization.id, user.id);
