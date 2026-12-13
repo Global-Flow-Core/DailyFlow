@@ -17,7 +17,7 @@ import {
 // Les modules exigés par le cahier des charges.
 const REQUIRED_SLUGS = [
   "dashboard", "sales", "products", "categories", "stock", "customers", "suppliers",
-  "invoices", "quotes", "finances", "expenses", "revenues", "budgets", "members", "employees",
+  "invoices", "quotes", "finances", "expenses", "revenues", "budgets", "locations", "members", "employees",
   "permissions", "reports", "assistant", "notifications", "settings", "subscription",
 ];
 
