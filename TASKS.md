@@ -148,3 +148,12 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
   - Prévoir les règles d'éligibilité et la traçabilité des utilisations.
   - L'application réelle à un abonnement attend l'activation du système de facturation et des paiements ; ne pas afficher de remise comme appliquée tant qu'elle n'a pas été confirmée côté serveur.
 - ⚠️ Les promotions clients et les promotions DailyFlow sont deux domaines séparés : tables, autorisations et interfaces distinctes. Aucune table ni migration n'a encore été créée pour cette fonctionnalité.
+
+
+## Avancement technique — Promotions commerciales (13 décembre 2026)
+
+- ✅ Première migration préparée dans GitHub : `supabase/migrations/20261213120000_organization_promotions.sql`.
+- ✅ Tables `organization_promotions` et `organization_promotion_locations`, index de codes par organisation, contraintes de dates/remises et clés étrangères composites garantissant que les établissements ciblés appartiennent à la même entreprise.
+- ✅ RLS activée et accès limité à la permission existante `members.manage` pour cette première étape. Une permission dédiée `promotions.manage` devra être ajoutée proprement au catalogue des rôles avant l'ouverture plus large de la fonctionnalité.
+- ⚠️ Migration commitée dans la branche de développement GitHub uniquement ; non appliquée à Supabase, car la branche Supabase isolée nécessite le forfait Pro ou supérieur.
+- ⬜ Étape suivante : tests SQL sur environnement isolé, permission dédiée, actions serveur et interface Paramètres. Ne pas appliquer sur la base de production.
