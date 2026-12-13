@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
+import { MODULES, moduleReadPermission } from "@/config/modules";
 import type { InterfacePreferences } from "@/lib/interface-preferences";
 
 const allowed = {
@@ -57,11 +58,14 @@ export async function saveDashboardPreferences(formData: FormData) {
   const allowed = canSeeFinancialDashboard ? ["context", "kpis", "analytics", "finance_details", "shortcuts"] : ["context", "operations", "shortcuts"];
   const requestedOrder = String(formData.get("dashboard_widget_order") ?? "").split(",").filter(Boolean);
   const requestedVisible = String(formData.get("dashboard_visible_widgets") ?? "").split(",").filter(Boolean);
+  const requestedShortcuts = String(formData.get("dashboard_shortcuts") ?? "").split(",").filter(Boolean);
+  const allowedShortcuts = MODULES.filter((module) => module.slug !== "dashboard" && permissions.has(moduleReadPermission(module.slug)));
+  const dashboardShortcuts = allowedShortcuts.filter((module) => requestedShortcuts.includes(module.slug)).map((module) => module.slug);
   const order = [...new Set(requestedOrder.filter((id) => allowed.includes(id)))];
   for (const id of allowed) if (!order.includes(id)) order.push(id);
   const visible = new Set(requestedVisible.filter((id) => allowed.includes(id)));
   const hidden = allowed.filter((id) => !visible.has(id));
-  const { error } = await context.supabase.from("user_interface_preferences").upsert({ user_id: context.user.id, dashboard_widget_order: order, dashboard_hidden_widgets: hidden, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+  const { error } = await context.supabase.from("user_interface_preferences").upsert({ user_id: context.user.id, dashboard_widget_order: order, dashboard_hidden_widgets: hidden, dashboard_shortcuts: dashboardShortcuts, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
   if (error) redirect("/preferences/dashboard?error=save");
   revalidatePath("/dashboard");
   revalidatePath("/preferences/dashboard");
