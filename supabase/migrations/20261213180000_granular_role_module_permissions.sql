@@ -53,12 +53,10 @@ from public.roles r
 cross join public.permissions p
 where r.code = 'admin'
   and p.code in (
-    'dashboard.read','reports.read','assistant.read',
     'sales.read','sales.create','sales.update',
     'products.read','products.manage','categories.read','categories.manage',
     'stock.read','stock.manage','customers.read','customers.manage',
-    'suppliers.read','suppliers.manage','invoices.read','invoices.manage',
-    'quotes.read','quotes.manage','locations.read','members.read','members.manage',
+    'suppliers.read','suppliers.manage','locations.read','members.read','members.manage',
     'employees.read','permissions.read','permissions.manage','connect.read',
     'notifications.read','settings.read','promotions.read','promotions.manage',
     'feedback.read','feedback.manage'
@@ -74,8 +72,7 @@ where r.code = 'manager'
   and p.code in (
     'sales.read','sales.create','sales.update',
     'products.read','categories.read','stock.read','stock.manage',
-    'customers.read','suppliers.read','invoices.read','quotes.read',
-    'locations.read','connect.read','notifications.read'
+    'customers.read','suppliers.read','locations.read','connect.read','notifications.read'
   )
 on conflict do nothing;
 
