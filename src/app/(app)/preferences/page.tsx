@@ -1,0 +1,88 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft, Palette, SlidersHorizontal } from "lucide-react";
+
+import { saveInterfacePreferences } from "@/app/actions/interface-preferences";
+import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ACCENT_PALETTES, DEFAULT_INTERFACE_PREFERENCES, type InterfacePreferences } from "@/lib/interface-preferences";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+
+export const metadata: Metadata = { title: "Personnaliser mon interface" };
+
+type Props = { searchParams: Promise<{ saved?: string; error?: string }> };
+
+export default async function InterfacePreferencesPage({ searchParams }: Props) {
+  const [context, params] = await Promise.all([getActiveBusinessContext(), searchParams]);
+  const { data } = await context.supabase
+    .from("user_interface_preferences")
+    .select("color_mode, accent_color, interface_style, density, sidebar_style")
+    .eq("user_id", context.user.id)
+    .maybeSingle();
+  const preferences = { ...DEFAULT_INTERFACE_PREFERENCES, ...(data ?? {}) } as InterfacePreferences;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Personnaliser mon interface"
+        description="Choisissez l'apparence de votre DailyFlow. Ces réglages sont personnels et ne changent pas l'écran de vos collègues."
+        actions={<Link href="/settings" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent"><ArrowLeft className="size-4" /> Paramètres</Link>}
+      />
+
+      {params.saved === "1" ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">Votre interface a été personnalisée.</p> : null}
+      {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{params.error === "invalid" ? "Choix non valide. Sélectionnez une option proposée." : "Impossible d'enregistrer vos préférences. La configuration de la base peut être en attente."}</p> : null}
+
+      <form action={saveInterfacePreferences} className="space-y-6">
+        <Card>
+          <CardHeader><div className="flex items-center gap-2"><Palette className="size-5 text-primary" /><CardTitle className="text-base">Couleurs et ambiance</CardTitle></div><CardDescription>Choisissez votre couleur principale et votre mode d'affichage.</CardDescription></CardHeader>
+          <CardContent className="grid gap-5 sm:grid-cols-2">
+            <fieldset className="space-y-2 sm:col-span-2">
+              <legend className="text-sm font-medium">Couleur principale</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {Object.entries(ACCENT_PALETTES).map(([key, palette]) => (
+                  <label key={key} className="flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-accent">
+                    <input type="radio" name="accent_color" value={key} defaultChecked={preferences.accent_color === key} className="sr-only" />
+                    <span className="size-7 rounded-full border" style={{ background: palette.primary }} />
+                    {palette.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="grid gap-2 text-sm font-medium">Mode d'affichage
+              <select name="color_mode" defaultValue={preferences.color_mode} className="h-10 rounded-lg border border-input bg-background px-3">
+                <option value="system">Automatique (appareil)</option><option value="light">Clair</option><option value="dark">Sombre</option>
+              </select>
+            </label>
+            <label className="grid gap-2 text-sm font-medium">Style de l'interface
+              <select name="interface_style" defaultValue={preferences.interface_style} className="h-10 rounded-lg border border-input bg-background px-3">
+                <option value="classic">Classique — équilibré</option><option value="soft">Doux — arrondi</option><option value="minimal">Minimal — épuré</option>
+              </select>
+            </label>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><div className="flex items-center gap-2"><SlidersHorizontal className="size-5 text-primary" /><CardTitle className="text-base">Organisation de l'écran</CardTitle></div><CardDescription>Adaptez l'espace et la barre latérale à votre façon de travailler.</CardDescription></CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-2 text-sm font-medium">Densité d'affichage
+              <select name="density" defaultValue={preferences.density} className="h-10 rounded-lg border border-input bg-background px-3">
+                <option value="comfortable">Confortable — plus d'espace</option><option value="compact">Compact — plus d'informations</option>
+              </select>
+            </label>
+            <label className="grid gap-2 text-sm font-medium">Couleur du menu latéral
+              <select name="sidebar_style" defaultValue={preferences.sidebar_style} className="h-10 rounded-lg border border-input bg-background px-3">
+                <option value="midnight">Bleu nuit / violet profond</option><option value="light">Clair</option><option value="accent">Assorti à ma couleur</option>
+              </select>
+            </label>
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">Les réglages sont liés à votre compte, pas à l'entreprise ni à l'établissement.</p>
+          <Button type="submit">Enregistrer mon interface</Button>
+        </div>
+      </form>
+    </div>
+  );
+}
