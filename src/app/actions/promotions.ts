@@ -60,8 +60,19 @@ export async function createOrganizationPromotion(formData: FormData) {
     redirect("/settings/promotions?error=invalid");
   }
 
-  const startsAt = startsOn ? new Date(`${startsOn}T00:00:00.000Z`).toISOString() : null;
-  const endsAt = endsOn ? new Date(`${endsOn}T23:59:59.999Z`).toISOString() : null;
+  const parseDate = (value: string, endOfDay = false): string | null => {
+    if (!value) return null;
+    const parsed = new Date(`${value}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`);
+    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+      return null;
+    }
+    return parsed.toISOString();
+  };
+  const startsAt = parseDate(startsOn);
+  const endsAt = parseDate(endsOn, true);
+  if ((startsOn && !startsAt) || (endsOn && !endsAt)) {
+    redirect("/settings/promotions?error=invalid");
+  }
 
   const { error } = await context.supabase.rpc("create_organization_promotion", {
     p_organization_id: organizationId,
