@@ -5,7 +5,7 @@ import { ArrowDownRight, ArrowUpRight, ChartNoAxesCombined, CircleDollarSign, Tr
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -34,6 +34,7 @@ function datePartsInTimezone(timeZone: string) {
 }
 
 export default async function FinancesPage() {
+  await requireModuleReadPermission("finances");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(
     context.supabase,
