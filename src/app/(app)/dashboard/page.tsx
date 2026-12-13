@@ -152,85 +152,51 @@ export default async function DashboardPage() {
         }
       />
 
-      <BusinessContextCard
-        organization={context.activeOrganization}
-        locations={context.locations}
-        activeLocationId={context.activeLocation?.id ?? null}
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Encaissements" value={summary ? money(receipts, currency) : "—"} hint={summary ? "Depuis le début du mois" : "Données non accessibles"} icon={TrendingUp} />
-        <StatCard title="Dépenses" value={summary ? money(expenses, currency) : "—"} hint={summary ? "Depuis le début du mois" : "Données non accessibles"} icon={TrendingDown} />
-        <StatCard title="Solde net" value={summary ? money(net, currency) : "—"} hint="Encaissements moins dépenses" icon={Landmark} />
-        <StatCard title="Opérations" value={operations === null ? "—" : new Intl.NumberFormat("fr-FR").format(operations)} hint="Paiements et dépenses enregistrés" icon={Activity} />
-      </div>
-
-      <FinanceAnalytics
-        points={dashboardTrend}
-        currency={currency}
-        hasData={dashboardTrend.length > 0}
-        distribution={[
-          { label: "Ventes", value: sales, color: "var(--chart-1)" },
-          { label: "Factures", value: invoices, color: "var(--chart-2)" },
-          { label: "Autres revenus", value: other, color: "var(--chart-3)" },
-          { label: "Dépenses", value: expenses, color: "var(--chart-5)" },
-        ]}
-      />
-
-      <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Activité financière</CardTitle>
-            <CardDescription>Opérations réellement enregistrées en {period}.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {summary ? (
-              <>
-                {[
-                  ["Paiements des ventes", sales],
-                  ["Paiements des factures", invoices],
-                  ["Autres revenus", other],
-                  ["Dépenses", -expenses],
-                ].map(([label, value]) => (
-                  <div key={String(label)} className="flex items-center justify-between gap-4 text-sm">
-                    <span className="text-muted-foreground">{label}</span>
-                    <span className="font-medium tabular-nums">{Number(value) < 0 ? "−" : ""}{money(Math.abs(Number(value)), currency)}</span>
-                  </div>
-                ))}
-                <div className="flex items-center justify-between gap-4 border-t pt-4">
-                  <span className="text-sm font-semibold">Solde net de la période</span>
-                  <span className="font-semibold tabular-nums">{money(net, currency)}</span>
-                </div>
-                <p className="text-xs text-muted-foreground">Les factures impayées ne sont pas comptées comme des encaissements. Les données sont limitées aux établissements autorisés.</p>
-              </>
-            ) : (
-              <div className="flex min-h-40 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center">
-                <CircleDollarSign className="mb-3 size-6 text-muted-foreground" aria-hidden="true" />
-                <p className="text-sm font-medium">Données financières indisponibles</p>
-                <p className="mt-1 max-w-sm text-xs text-muted-foreground">Vérifiez que votre compte possède les permissions Finance et Ventes.</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Périmètre des données</CardTitle>
-            <CardDescription>Comment lire les indicateurs.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <p className="flex items-start gap-2"><CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Du 1er au {day} {period}.</p>
-            <p className="flex items-start gap-2"><CircleDollarSign className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Encaissements confirmés, autres revenus et dépenses sont séparés pour éviter les doubles comptages.</p>
-            <p className="flex items-start gap-2"><ArrowUpRight className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Vue de l’établissement sélectionné ou de tous les établissements accessibles.</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="rounded-lg border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
-        {error
-          ? "Les chiffres ne sont pas affichés : votre compte doit disposer des permissions Finance et Ventes."
-          : "Les indicateurs sont calculés à partir de la base DailyFlow, sans estimation."}
-      </div>
-    </div>
+      <div className="flex flex-col gap-6">
+        <div style={{ order: widgetOrder("context", dashboardOrder) }} hidden={dashboardHidden.includes("context")}>
+          <BusinessContextCard organization={context.activeOrganization} locations={context.locations} activeLocationId={context.activeLocation?.id ?? null} />
+        </div>
+        <div style={{ order: widgetOrder("kpis", dashboardOrder) }} hidden={dashboardHidden.includes("kpis")}>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard title="Encaissements" value={summary ? money(receipts, currency) : "—"} hint={summary ? "Depuis le début du mois" : "Données non accessibles"} icon={TrendingUp} />
+            <StatCard title="Dépenses" value={summary ? money(expenses, currency) : "—"} hint={summary ? "Depuis le début du mois" : "Données non accessibles"} icon={TrendingDown} />
+            <StatCard title="Solde net" value={summary ? money(net, currency) : "—"} hint="Encaissements moins dépenses" icon={Landmark} />
+            <StatCard title="Opérations" value={operations === null ? "—" : new Intl.NumberFormat("fr-FR").format(operations)} hint="Paiements et dépenses enregistrés" icon={Activity} />
+          </div>
+        </div>
+        <div style={{ order: widgetOrder("analytics", dashboardOrder) }} hidden={dashboardHidden.includes("analytics")}>
+          <FinanceAnalytics points={dashboardTrend} currency={currency} hasData={dashboardTrend.length > 0} distribution={[{ label: "Ventes", value: sales, color: "var(--chart-1)" }, { label: "Factures", value: invoices, color: "var(--chart-2)" }, { label: "Autres revenus", value: other, color: "var(--chart-3)" }, { label: "Dépenses", value: expenses, color: "var(--chart-5)" }]} />
+        </div>
+        <div style={{ order: widgetOrder("finance_details", dashboardOrder) }} hidden={dashboardHidden.includes("finance_details")}>
+          <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+            <Card>
+              <CardHeader><CardTitle className="text-base">Activité financière</CardTitle><CardDescription>Opérations réellement enregistrées en {period}.</CardDescription></CardHeader>
+              <CardContent className="space-y-4">
+                {summary ? <>
+                  {[["Paiements des ventes", sales], ["Paiements des factures", invoices], ["Autres revenus", other], ["Dépenses", -expenses]].map(([label, value]) => (
+                    <div key={String(label)} className="flex items-center justify-between gap-4 text-sm"><span className="text-muted-foreground">{label}</span><span className="font-medium tabular-nums">{Number(value) < 0 ? "−" : ""}{money(Math.abs(Number(value)), currency)}</span></div>
+                  ))}
+                  <div className="flex items-center justify-between gap-4 border-t pt-4"><span className="text-sm font-semibold">Solde net de la période</span><span className="font-semibold tabular-nums">{money(net, currency)}</span></div>
+                  <p className="text-xs text-muted-foreground">Les factures impayées ne sont pas comptées comme des encaissements. Les données sont limitées aux établissements autorisés.</p>
+                </> : <div className="flex min-h-40 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center"><CircleDollarSign className="mb-3 size-6 text-muted-foreground" aria-hidden="true" /><p className="text-sm font-medium">Données financières indisponibles</p><p className="mt-1 max-w-sm text-xs text-muted-foreground">Vérifiez que votre compte possède les permissions Finance et Ventes.</p></div>}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="text-base">Périmètre des données</CardTitle><CardDescription>Comment lire les indicateurs.</CardDescription></CardHeader>
+              <CardContent className="space-y-3 text-sm text-muted-foreground">
+                <p className="flex items-start gap-2"><CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Du 1er au {day} {period}.</p>
+                <p className="flex items-start gap-2"><CircleDollarSign className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Encaissements confirmés, autres revenus et dépenses sont séparés pour éviter les doubles comptages.</p>
+                <p className="flex items-start gap-2"><ArrowUpRight className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Vue de l’établissement sélectionné ou de tous les établissements accessibles.</p>
+              </CardContent>
+            </Card>
+          </div>
+          <div className="mt-4 rounded-lg border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">{error ? "Les chiffres ne sont pas affichés : votre compte doit disposer des permissions Finance et Ventes." : "Les indicateurs sont calculés à partir de la base DailyFlow, sans estimation."}</div>
+        </div>
+        <div style={{ order: widgetOrder("shortcuts", dashboardOrder) }} hidden={dashboardHidden.includes("shortcuts")}>
+          <Card><CardHeader><CardTitle className="text-base">Mes raccourcis</CardTitle><CardDescription>Accès rapide aux modules autorisés pour votre rôle.</CardDescription></CardHeader>
+            <CardContent className="flex flex-wrap gap-2">{shortcutModules.filter((module) => module.slug !== "dashboard").map((module) => <Link key={module.slug} href={moduleHref(module)} className="rounded-lg border px-3 py-2 text-sm hover:bg-accent">{module.label}</Link>)}</CardContent>
+          </Card>
+        </div>
+      </div>    </div>
   );
 }
