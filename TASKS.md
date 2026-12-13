@@ -255,3 +255,18 @@ Légende : ✅ terminé et vérifié · 🔄 en cours · ⬜ à faire · ⚠️ 
 - ⬜ Simplifier les menus par rôle et différer les fonctions avancées inutiles aux employés débutants, sans supprimer les outils nécessaires à l'employeur.
 - ⬜ Ajouter des tests négatifs sur URL directe, API, recherche, exports et assistant IA pour vérifier l'absence de fuite des données confidentielles.
 - ⚠️ Cette exigence est documentée et planifiée ; elle n'est pas encore entièrement appliquée dans l'interface, les Server Actions et les politiques RLS.
+
+
+## DailyFlow Connect — première fondation technique (13 décembre 2026)
+
+- ✅ Navigation « DailyFlow Connect » déjà présente dans le menu de l'application.
+- ✅ Migrations préparées dans la branche de développement :
+  - 20261213170000_dailyflow_connect.sql : espaces de communication, membres, messages, accusés de lecture, sondages, options, votes, RLS et RPC de création d'espace.
+  - 20261213171000_dailyflow_connect_rls_recursion_fix.sql : fonction de contrôle d'appartenance qui évite les policies RLS récursives.
+  - 20261213172000_dailyflow_connect_notifications_polls.sql : notifications internes, création de sondage et résultats agrégés ; votes individuels privés.
+  - 20261213173000_dailyflow_connect_notification_grants.sql : les membres peuvent uniquement marquer leurs notifications comme lues.
+- 🔄 Périmètre initial retenu : annonces/groupes, messages texte, sondages non anonymes à choix unique et notifications dans l'application.
+- ⬜ Relier la page /connect aux tables et RPC, construire les formulaires de création d'espace, d'envoi de message et de sondage.
+- ⬜ Ajouter les tests SQL/RLS négatifs multi-entreprises et multi-établissements, tests de clôture et confidentialité des votes.
+- ⬜ Ajouter signalement/modération et politique de conservation avant ouverture générale.
+- ⚠️ Les migrations sont uniquement sur la branche GitHub ; elles ne sont pas appliquées au projet Supabase actif. La page Connect n'est pas encore opérationnelle. Aucun déploiement ni fusion en production.
