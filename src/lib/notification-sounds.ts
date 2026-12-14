@@ -12,13 +12,25 @@ export type MessageSound = keyof typeof MESSAGE_SOUNDS;
 
 let audioContext: AudioContext | null = null;
 
+function getAudioContext() {
+  if (typeof window === "undefined" || !window.AudioContext) return null;
+  audioContext ??= new window.AudioContext();
+  return audioContext;
+}
+
+/** Call from a user gesture to unlock audio on browsers that require it. */
+export function unlockMessageAudio() {
+  const context = getAudioContext();
+  if (context?.state === "suspended") {
+    void context.resume().catch(() => undefined);
+  }
+}
+
 export function playMessageSound(sound: MessageSound, volume = 65) {
   if (typeof window === "undefined" || volume <= 0) return;
   try {
-    const AudioContextConstructor = window.AudioContext;
-    if (!AudioContextConstructor) return;
-    audioContext ??= new AudioContextConstructor();
-    const context = audioContext;
+    const context = getAudioContext();
+    if (!context) return;
     const play = () => {
       const preset = MESSAGE_SOUNDS[sound] ?? MESSAGE_SOUNDS.chime;
       const now = context.currentTime;
