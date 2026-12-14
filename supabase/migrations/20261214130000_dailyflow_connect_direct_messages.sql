@@ -235,6 +235,7 @@ create policy communication_notifications_recipient_mark_read
 on public.communication_notifications for update to authenticated
 using (
   recipient_id=(select auth.uid())
+  and private.has_permission(communication_notifications.organization_id,'connect.read')
   and exists (
     select 1 from public.organization_members om
     where om.organization_id=communication_notifications.organization_id
@@ -243,6 +244,7 @@ using (
 )
 with check (
   recipient_id=(select auth.uid())
+  and private.has_permission(communication_notifications.organization_id,'connect.read')
   and exists (
     select 1 from public.organization_members om
     where om.organization_id=communication_notifications.organization_id
