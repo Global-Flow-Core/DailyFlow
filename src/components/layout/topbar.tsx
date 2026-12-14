@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MapPinned, Palette } from "lucide-react";
+import { Bell, MapPinned, Palette } from "lucide-react";
 
 import { Brand } from "@/components/brand";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -14,12 +14,16 @@ export function Topbar({
   activeOrganizationId,
   locations,
   activeLocationId,
+  unreadNotificationCount = 0,
+  canOpenNotifications = false,
 }: {
   userEmail?: string;
   organizations: OrganizationSummary[];
   activeOrganizationId: string;
   locations: LocationSummary[];
   activeLocationId?: string;
+  unreadNotificationCount?: number;
+  canOpenNotifications?: boolean;
 }) {
   const showMobileContext = organizations.length > 1 || locations.length > 1;
 
@@ -54,6 +58,21 @@ export function Topbar({
           >
             <MapPinned className="size-4" />
           </Link>
+          {canOpenNotifications ? (
+            <Link
+              href="/notifications"
+              className="relative inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              aria-label={unreadNotificationCount > 0 ? "Notifications, " + unreadNotificationCount + " non lues" : "Notifications"}
+              title="Notifications"
+            >
+              <Bell className="size-4" aria-hidden="true" />
+              {unreadNotificationCount > 0 ? (
+                <span className="absolute right-0.5 top-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-semibold leading-none text-destructive-foreground">
+                  {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
           <Link href="/preferences" className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Personnaliser mon interface" title="Personnaliser mon interface"><Palette className="size-4" aria-hidden="true" /></Link>
           <ThemeToggle />
           <SignOutButton />
