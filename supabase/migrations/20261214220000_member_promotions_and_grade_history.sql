@@ -74,6 +74,8 @@ begin
     raise exception 'forbidden' using errcode='42501';
   end if;
 
+  perform set_config('app.member_promotion_notes',coalesce(nullif(trim(p_notes),''),''),true);
+
   update public.organization_members
   set role_id=p_new_role_id,updated_at=now()
   where id=p_member_id and organization_id=p_organization_id;
@@ -121,6 +123,7 @@ begin
     v_details := jsonb_strip_nulls(jsonb_build_object(
       'old_role_id',old.role_id,'new_role_id',new.role_id,
       'old_role',v_old_role_name,'new_role',v_new_role_name,
+      'notes',nullif(current_setting('app.member_promotion_notes',true),''),
       'status',new.status
     ));
   elsif old.status is distinct from new.status and new.status='terminated' then
