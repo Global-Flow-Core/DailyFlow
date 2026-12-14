@@ -25,6 +25,17 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
   const { data: savedAppearance } = await supabase.from("user_interface_preferences").select("color_mode, accent_color, interface_style, density, sidebar_style").eq("user_id", user.id).maybeSingle();
   const appearance = { ...DEFAULT_INTERFACE_PREFERENCES, ...(savedAppearance ?? {}) } as InterfacePreferences;
   const allowedModuleSlugs = MODULES.filter((module) => permissionCodes.has(moduleReadPermission(module.slug))).map((module) => module.slug);
+  const canOpenNotifications = allowedModuleSlugs.includes("notifications");
+  let unreadNotificationCount = 0;
+  if (canOpenNotifications && permissionCodes.has("connect.read")) {
+    const notificationCountResult = await supabase.from("communication_notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", activeOrganization.id)
+      .eq("recipient_id", user.id)
+      .is("read_at", null);
+    // Keep the application shell available until the Connect migrations are rolled out.
+    unreadNotificationCount = notificationCountResult.error ? 0 : notificationCountResult.count ?? 0;
+  }
 
   return (
     <UserAppearanceProvider preferences={appearance}>
@@ -37,6 +48,8 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
           activeOrganizationId={activeOrganization.id}
           locations={locations}
           activeLocationId={activeLocation?.id}
+          unreadNotificationCount={unreadNotificationCount}
+          canOpenNotifications={canOpenNotifications}
         />
         <main className="flex-1 px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-10">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
