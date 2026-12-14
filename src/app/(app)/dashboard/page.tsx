@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, ArrowUpRight, CalendarDays, CircleDollarSign, Landmark, TrendingDown, TrendingUp } from "lucide-react";
+import { Activity, ArrowUpRight, CalendarDays, CircleDollarSign, Clock3, Landmark, TrendingDown, TrendingUp } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { FinanceAnalytics } from "@/components/reports/finance-analytics";
 import { BusinessContextCard } from "@/components/dashboard/business-context-card";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
+import { getUserOrganizationRole } from "@/lib/organizations";
 import { MODULES, moduleHref, moduleReadPermission } from "@/config/modules";
 import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -75,7 +76,70 @@ export default async function DashboardPage() {
     (selectedShortcuts === null || selectedShortcuts.has(module.slug)),
   );
 
-  // Never load financial aggregates for members without explicit finance access.
+  // The activity feed relies on activity_events RLS: each member only sees
+  // events for modules and locations they are authorized to access.
+  const [{ data: recentActivity }, organizationRole] = await Promise.all([
+    context.supabase
+      .from("activity_events")
+      .select("id, summary, visibility, details, created_at, location_id")
+      .eq("organization_id", context.activeOrganization.id)
+      .order("created_at", { ascending: false })
+      .limit(8),
+    getUserOrganizationRole(context.supabase, context.activeOrganization.id, context.user.id),
+  ]);
+  const canOpenFullHistory = organizationRole === "owner" || organizationRole === "admin";
+  const activityVisibilityLabels: Record<string, string> = {
+    management: "Gestion", finance: "Finances", sales: "Ventes",
+    inventory: "Stocks", hr: "Ressources humaines",
+  };
+  const activityFeed = (
+    <Card>
+      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+        <div>
+          <CardTitle className="flex items-center gap-2 text-base"><Clock3 className="size-4 text-primary" />Historique de l’entreprise</CardTitle>
+          <CardDescription>Les dernières opérations enregistrées et visibles selon vos autorisations.</CardDescription>
+        </div>
+        {canOpenFullHistory ? <Link href="/members/activity" className="shrink-0 text-xs font-medium text-primary hover:underline">Tout voir</Link> : null}
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {(recentActivity ?? []).length === 0 ? (
+          <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Aucune activité récente à afficher pour votre profil.</p>
+        ) : (recentActivity ?? []).map((event) => {
+          const eventDetails = event.details && typeof event.details === "object" && !Array.isArray(event.details)
+            ? event.details as Record<string, unknown>
+            : {};
+          const eventAmount = Number(eventDetails.amount_minor);
+          const eventCurrency = typeof eventDetails.currency === "string" ? eventDetails.currency : currencyForActivity;
+          const formattedEventAmount = Number.isFinite(eventAmount)
+            ? (() => {
+                try { return new Intl.NumberFormat("fr-FR", { style: "currency", currency: eventCurrency, maximumFractionDigits: 0 }).format(eventAmount / 100); }
+                catch { return null; }
+              })()
+            : null;
+          return (
+            <div key={event.id} className="flex flex-col gap-1 border-b pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">{event.summary}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary">{activityVisibilityLabels[event.visibility] ?? event.visibility}</Badge>
+                  {typeof eventDetails.old_role === "string" && typeof eventDetails.new_role === "string"
+                    ? <span className="text-xs text-muted-foreground">{eventDetails.old_role} → {eventDetails.new_role}</span>
+                    : null}
+                  {typeof eventDetails.departure_reason === "string"
+                    ? <span className="text-xs text-muted-foreground">Motif : {eventDetails.departure_reason}</span>
+                    : null}
+                  {formattedEventAmount ? <span className="text-xs font-semibold tabular-nums">{formattedEventAmount}</span> : null}
+                </div>
+              </div>
+              <time className="shrink-0 text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString("fr-FR")}</time>
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+
+  const currencyForActivity = context.activeOrganization.base_currency;\n\n  // Never load financial aggregates for members without explicit finance access.
   if (!canSeeFinancialDashboard) {
     return (
       <div className="space-y-6">
@@ -94,7 +158,9 @@ export default async function DashboardPage() {
               </CardContent>
             </Card>
           </div>
-          <div style={{ order: widgetOrder("shortcuts", dashboardOrder) }} hidden={dashboardHidden.includes("shortcuts")}>
+          <div>{activityFeed}</div>
+          <div>{activityFeed}</div>
+        <div style={{ order: widgetOrder("shortcuts", dashboardOrder) }} hidden={dashboardHidden.includes("shortcuts")}>
             <Card><CardHeader><CardTitle className="text-base">Mes raccourcis</CardTitle><CardDescription>Accès rapide aux modules autorisés pour votre rôle.</CardDescription></CardHeader>
               <CardContent className="flex flex-wrap gap-2">{shortcutModules.filter((module) => module.slug !== "dashboard").map((module) => <Link key={module.slug} href={moduleHref(module)} className="rounded-lg border px-3 py-2 text-sm hover:bg-accent">{module.label}</Link>)}</CardContent>
             </Card>
