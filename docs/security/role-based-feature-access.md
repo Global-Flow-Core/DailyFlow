@@ -51,8 +51,8 @@ Dans Paramètres / Permissions, le propriétaire voit la liste des membres et le
 6. Ajouter des tests positifs et négatifs par grade, organisation et établissement, y compris accès direct aux URL et appels RPC.
 7. Ne pas appliquer les migrations à la base Supabase active avant validation isolée et explicite.
 
-## Point de vigilance existant
-Le catalogue actuel de rôles/permissions est surtout consultatif sur l'écran Permissions et la navigation est commune à tous les membres. Il ne faut donc pas annoncer que les grades filtrent déjà l'application. L'implémentation complète exige une évolution coordonnée de la navigation, des pages/actions et des politiques RLS.
+## État réel et limites
+La navigation desktop/mobile et plusieurs gardes serveur sont déjà filtrées par les permissions effectives sur la branche de développement. Cela ne signifie pas que toute la sécurité est terminée : les contrôles RLS et toutes les Server Actions doivent encore être audités module par module, et les nouveaux profils ne sont pas actifs tant que la migration n'a pas été appliquée et testée dans une base isolée.
 
 ## État d'implémentation — branche integration/phase-1-foundations
 
@@ -67,6 +67,7 @@ Le catalogue actuel de rôles/permissions est surtout consultatif sur l'écran P
 ### À terminer avant activation réelle
 - La migration est uniquement sur la branche GitHub ; elle n'a pas été appliquée à Supabase, car aucune branche de base isolée n'est disponible sur le forfait actuel. Ne pas considérer les nouveaux profils comme actifs dans la base tant que cette migration n'a pas été validée puis appliquée.
 - Les permissions granulaires doivent encore être raccordées à toutes les actions restantes et aux politiques RLS de chaque table/RPC, puis testées avec des comptes distincts pour chaque rôle.
+- L'écran Employés utilise désormais le même code `employees.read` que la navigation et la garde serveur ; la gestion des dossiers reste soumise à `hr.manage`.
 - L'écran de configuration des permissions doit encore permettre au propriétaire de personnaliser les droits par rôle et établissement, avec journal d'audit.
 - La prévisualisation Vercel est actuellement bloquée par la limite de builds du projet ; aucune validation de déploiement n'est annoncée.
 
