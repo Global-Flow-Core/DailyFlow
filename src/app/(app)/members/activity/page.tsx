@@ -11,6 +11,11 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Historique de l'entreprise" };
 
+const departureReasonLabels: Record<string, string> = {
+  dismissal: "Licenciement", resignation: "Démission", contract_end: "Fin de contrat",
+  mutual_agreement: "Rupture d'un commun accord", retirement: "Retraite", other: "Autre",
+};
+
 const visibilityLabels: Record<string, string> = {
   management: "Gestion des accès",
   finance: "Finances",
@@ -28,11 +33,11 @@ function formatAmount(details: Record<string, string | number | null>) {
   const amount = Number(details.amount_minor);
   const currency = typeof details.currency === "string" ? details.currency : "XOF";
   if (!Number.isFinite(amount)) return null;
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount / 100);
+  try {
+    return new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount / 100);
+  } catch {
+    return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(amount / 100) + " " + currency;
+  }
 }
 
 export default async function MembersActivityPage() {
@@ -85,6 +90,7 @@ export default async function MembersActivityPage() {
                       Auteur : {event.actor_id ? "Membre · " + event.actor_id.slice(0, 8) + "…" : "Système"}
                     </p>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      {typeof details.name === "string" ? <span>Élément : {details.name}</span> : null}
                       {typeof details.category === "string" ? <span>Catégorie : {details.category}</span> : null}
                       {typeof details.description === "string" ? <span>{details.description}</span> : null}
                       {typeof details.vendor === "string" ? <span>Fournisseur : {details.vendor}</span> : null}
@@ -92,7 +98,7 @@ export default async function MembersActivityPage() {
                       {typeof details.movement_type === "string" ? <span>Mouvement : {details.movement_type}</span> : null}
                       {typeof details.quantity_delta === "string" ? <span>Quantité : {details.quantity_delta}</span> : null}
                       {typeof details.status === "string" ? <span>Statut : {details.status}</span> : null}
-                      {typeof details.departure_reason === "string" ? <span>Motif : {details.departure_reason}</span> : null}
+                      {typeof details.departure_reason === "string" ? <span>Motif : {departureReasonLabels[details.departure_reason] ?? details.departure_reason}</span> : null}
                       {typeof details.departure_date === "string" ? <span>Date de départ : {details.departure_date}</span> : null}
                       {amount ? <span className="font-semibold text-foreground">{amount}</span> : null}
                     </div>
