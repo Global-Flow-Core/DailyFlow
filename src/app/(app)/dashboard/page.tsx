@@ -160,7 +160,6 @@ export default async function DashboardPage() {
             </Card>
           </div>
           <div>{activityFeed}</div>
-          <div>{activityFeed}</div>
         <div style={{ order: widgetOrder("shortcuts", dashboardOrder) }} hidden={dashboardHidden.includes("shortcuts")}>
             <Card><CardHeader><CardTitle className="text-base">Mes raccourcis</CardTitle><CardDescription>Accès rapide aux modules autorisés pour votre rôle.</CardDescription></CardHeader>
               <CardContent className="flex flex-wrap gap-2">{shortcutModules.filter((module) => module.slug !== "dashboard").map((module) => <Link key={module.slug} href={moduleHref(module)} className="rounded-lg border px-3 py-2 text-sm hover:bg-accent">{module.label}</Link>)}</CardContent>
@@ -279,6 +278,7 @@ export default async function DashboardPage() {
           </div>
           <div className="mt-4 rounded-lg border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">{error ? "Les chiffres ne sont pas affichés : votre compte doit disposer des permissions Finance et Ventes." : "Les indicateurs sont calculés à partir de la base DailyFlow, sans estimation."}</div>
         </div>
+        <div>{activityFeed}</div>
         <div style={{ order: widgetOrder("shortcuts", dashboardOrder) }} hidden={dashboardHidden.includes("shortcuts")}>
           <Card><CardHeader><CardTitle className="text-base">Mes raccourcis</CardTitle><CardDescription>Accès rapide aux modules autorisés pour votre rôle.</CardDescription></CardHeader>
             <CardContent className="flex flex-wrap gap-2">{shortcutModules.filter((module) => module.slug !== "dashboard").map((module) => <Link key={module.slug} href={moduleHref(module)} className="rounded-lg border px-3 py-2 text-sm hover:bg-accent">{module.label}</Link>)}</CardContent>
