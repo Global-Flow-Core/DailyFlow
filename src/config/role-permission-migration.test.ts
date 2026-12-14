@@ -1,0 +1,100 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+const migrationDirectory = path.join(process.cwd(), "supabase", "migrations");
+const roleMigration = readFileSync(
+  path.join(migrationDirectory, "20261214160000_reconcile_standard_role_permissions.sql"),
+  "utf8",
+);
+const rpcMigration = readFileSync(
+  path.join(migrationDirectory, "20261214161000_align_rpc_permission_codes.sql"),
+  "utf8",
+);
+
+function readDefaultGrants() {
+  const block = roleMigration.match(
+    /with default_grants\(role_code, permission_code\) as \(\s*values([\s\S]*?)\)\s*insert into public\.role_permissions/i,
+  );
+  if (!block) throw new Error("Default role grant list is missing.");
+  return [...block[1].matchAll(/\('([^']+)'\s*,\s*'([^']+)'\)/g)].map(
+    (match) => ({ role: match[1], permission: match[2] }),
+  );
+}
+
+describe("sécurité des profils de rôle par défaut", () => {
+  const grants = readDefaultGrants();
+  const permissionsFor = (role: string) =>
+    new Set(grants.filter((grant) => grant.role === role).map((grant) => grant.permission));
+
+  it("remplace les anciens droits globaux au lieu d'ajouter seulement de nouveaux droits", () => {
+    expect(roleMigration).toMatch(
+      /delete from public\.role_permissions[\s\S]*r\.code in \('admin', 'manager', 'employee', 'viewer'\)/,
+    );
+  });
+
+  it("n'accorde aucun droit financier, RH ou abonnement aux rôles non propriétaires", () => {
+    const forbidden = [
+      "finance.read",
+      "finances.read",
+      "finance.manage",
+      "hr.manage",
+      "subscription.read",
+      "sales.manage",
+      "inventory.manage",
+    ];
+    for (const role of ["admin", "manager", "employee", "viewer"]) {
+      const granted = permissionsFor(role);
+      for (const permission of forbidden) {
+        expect(granted.has(permission), `${role} ne doit pas recevoir ${permission}`).toBe(false);
+      }
+    }
+  });
+
+  it("limite l'employé aux modules opérationnels sans annuaire client ni tableau de bord global", () => {
+    const employee = permissionsFor("employee");
+    expect([...employee].sort()).toEqual([
+      "categories.read",
+      "connect.read",
+      "locations.read",
+      "notifications.read",
+      "products.read",
+      "sales.create",
+      "sales.read",
+      "sales.update",
+      "stock.read",
+    ].sort());
+    expect(employee.has("customers.read")).toBe(false);
+    expect(employee.has("dashboard.read")).toBe(false);
+    expect(employee.has("employees.read")).toBe(false);
+  });
+
+  it("conserve la gestion opérationnelle des stocks pour les managers, sans données financières", () => {
+    const manager = permissionsFor("manager");
+    expect(manager.has("stock.manage")).toBe(true);
+    expect(manager.has("sales.update")).toBe(true);
+    expect(manager.has("finances.read")).toBe(false);
+  });
+});
+
+describe("alignement des autorisations SQL et des actions serveur", () => {
+  it("utilise les codes granulaires pour les RPC de ventes, stock et rapports", () => {
+    expect(rpcMigration).toContain("'sales.create'");
+    expect(rpcMigration).toContain("'sales.update'");
+    expect(rpcMigration).toContain("'stock.manage'");
+    expect(rpcMigration).toContain("'finances.read'");
+    expect(rpcMigration).toContain("'public.record_sale_payment(uuid,uuid,uuid,bigint,text,text)'::regprocedure");
+  });
+
+  it("protège l'enregistrement d'un paiement avec un droit financier distinct", () => {
+    expect(rpcMigration).toMatch(/record_sale_payment[\s\S]*'finances\.read'/);
+    const salesActions = readFileSync(
+      path.join(process.cwd(), "src", "app", "actions", "sales.ts"),
+      "utf8",
+    );
+    expect(salesActions).toContain(
+      'if (!permissions.has("sales.update") || !permissions.has("finances.read"))',
+    );
+  });
+});
