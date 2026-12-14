@@ -41,30 +41,38 @@ function formatAmount(details: Record<string, string | number | null>) {
   }
 }
 
-export default async function MembersActivityPage() {
+type PageProps = { searchParams?: Promise<{ page?: string }> };
+
+export default async function MembersActivityPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("members");
   const context = await getActiveBusinessContext();
   const role = await getUserOrganizationRole(context.supabase, context.activeOrganization.id, context.user.id);
   if (role !== "owner" && role !== "admin") {
     return <Card><CardContent className="p-6"><Badge variant="outline">Accès réservé</Badge><p className="mt-3 text-sm text-muted-foreground">L&apos;historique complet de l&apos;entreprise est réservé au propriétaire et aux administrateurs.</p></CardContent></Card>;
   }
-  const { data, error } = await context.supabase
+  const params = searchParams ? await searchParams : {};
+  const requestedPage = Number(params.page ?? "1");
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const pageSize = 100;
+  const { data, error, count } = await context.supabase
     .from("activity_events")
-    .select("id, actor_id, event_type, entity_type, entity_id, summary, visibility, details, created_at, location_id")
+    .select("id, actor_id, event_type, entity_type, entity_id, summary, visibility, details, created_at, location_id", { count: "exact" })
     .eq("organization_id", context.activeOrganization.id)
     .order("created_at", { ascending: false })
-    .limit(200);
+    .range((page - 1) * pageSize, page * pageSize - 1);
 
   if (error) throw new Error("Impossible de charger l'historique de l'entreprise.");
 
   const events = data ?? [];
+  const totalEvents = count ?? events.length;
+  const totalPages = Math.max(1, Math.ceil(totalEvents / pageSize));
   return (
     <div className="space-y-6">
       <PageHeader
         title="Historique de l'entreprise"
         description={"Journal des opérations importantes de " + context.activeOrganization.name + ". Les événements visibles respectent vos permissions."}
         actions={<Button asChild variant="outline"><Link href="/members"><ArrowLeft className="mr-2 size-4" />Retour aux membres</Link></Button>}
-        badge={<Badge variant="outline">{events.length} événement(s)</Badge>}
+        badge={<Badge variant="outline">{totalEvents} événement(s)</Badge>}
       />
       <Card>
         <CardHeader>
@@ -114,7 +122,14 @@ export default async function MembersActivityPage() {
               </article>
             );
           })}
-          <p className="pt-2 text-xs text-muted-foreground">Affichage des 200 événements les plus récents accessibles à votre rôle. Les données historiques des opérations originales restent dans leurs modules respectifs.</p>
+          <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">Page {page} sur {totalPages} · {pageSize} événements maximum par page.</p>
+            <div className="flex items-center gap-2">
+              {page > 1 ? <Button asChild size="sm" variant="outline"><Link href={`/members/activity?page=${page - 1}`}>Précédent</Link></Button> : null}
+              {page < totalPages ? <Button asChild size="sm" variant="outline"><Link href={`/members/activity?page=${page + 1}`}>Suivant</Link></Button> : null}
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">Les données historiques des opérations originales restent également disponibles dans leurs modules respectifs.</p>
         </CardContent>
       </Card>
     </div>
