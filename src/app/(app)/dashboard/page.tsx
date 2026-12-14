@@ -139,7 +139,9 @@ export default async function DashboardPage() {
     </Card>
   );
 
-  const currencyForActivity = context.activeOrganization.base_currency;\n\n  // Never load financial aggregates for members without explicit finance access.
+  const currencyForActivity = context.activeOrganization.base_currency;
+
+  // Never load financial aggregates for members without explicit finance access.
   if (!canSeeFinancialDashboard) {
     return (
       <div className="space-y-6">
