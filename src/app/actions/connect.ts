@@ -140,3 +140,41 @@ export async function markCommunicationSpaceRead(formData: FormData) {
   revalidatePath("/connect");
   redirect(`/connect?space=${spaceId}&success=read-confirmed`);
 }
+
+export async function reportCommunicationMessage(formData: FormData) {
+  const messageId = String(formData.get("messageId") ?? "");
+  const reason = String(formData.get("reason") ?? "");
+  const details = String(formData.get("details") ?? "").trim();
+  const spaceId = String(formData.get("spaceId") ?? "");
+  if (!UUID_PATTERN.test(messageId) || !UUID_PATTERN.test(spaceId)
+      || !["inappropriate", "harassment", "spam", "confidential_data", "other"].includes(reason)
+      || details.length > 1000) fail("invalid");
+  const context = await getActiveBusinessContext();
+  const { error } = await context.supabase.rpc("report_communication_message", {
+    p_organization_id: context.activeOrganization.id,
+    p_message_id: messageId,
+    p_reason: reason,
+    p_details: details || null,
+  });
+  if (error) fail(error.code === "42501" ? "forbidden" : "save");
+  revalidatePath("/connect");
+  redirect(`/connect?space=${spaceId}&success=report-sent`);
+}
+
+export async function moderateCommunicationMessageReport(formData: FormData) {
+  const reportId = String(formData.get("reportId") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  if (!UUID_PATTERN.test(reportId)
+      || !["reviewed", "dismissed", "message_removed"].includes(decision)) fail("invalid");
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("members.manage")) fail("forbidden");
+  const { error } = await context.supabase.rpc("moderate_communication_message_report", {
+    p_organization_id: context.activeOrganization.id,
+    p_report_id: reportId,
+    p_decision: decision,
+  });
+  if (error) fail(error.code === "42501" ? "forbidden" : "save");
+  revalidatePath("/connect");
+  redirect("/connect?success=moderation-saved");
+}
