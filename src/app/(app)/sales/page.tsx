@@ -132,7 +132,9 @@ export default async function SalesPage({ searchParams }: PageProps) {
   }
 
   let saleItemCounts = new Map<string, number>();
-  if (saleIds.length > 0) {
+  // Sale-item rows include unit prices and line totals. Until an operational-only
+  // projection exists, load their counts only for users with finance visibility.
+  if (canViewFinancials && saleIds.length > 0) {
     const { data, error } = await context.supabase
       .from("sale_items")
       .select("sale_id")
@@ -337,7 +339,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
                       <td className="px-4 py-3 text-muted-foreground">
                         {sale.customer_id ? customerNames.get(sale.customer_id) ?? "Client" : "Sans client"}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums">{saleItemCounts.get(sale.id) ?? 0}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{canViewFinancials ? saleItemCounts.get(sale.id) ?? 0 : "—"}</td>
                       {canViewFinancials ? (
                         <>
                           <td className="px-4 py-3 text-right font-medium tabular-nums">
