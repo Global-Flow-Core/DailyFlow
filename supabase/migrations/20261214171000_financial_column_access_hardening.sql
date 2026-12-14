@@ -99,14 +99,26 @@ $function$;
 revoke all on function public.get_product_costs(uuid) from public, anon;
 grant execute on function public.get_product_costs(uuid) to authenticated;
 
-revoke select (currency, subtotal_minor, discount_minor, tax_minor, total_minor, paid_minor)
-  on public.sales from authenticated;
+-- Column-level REVOKE does not override a table-level SELECT grant.
+-- Remove broad table grants first, then expose only non-financial columns.
+revoke select on public.sales, public.products, public.sale_items, public.sale_payments
+  from authenticated;
 
-revoke select (cost_minor)
-  on public.products from authenticated;
+grant select (
+  id, organization_id, location_id, customer_id, sale_number, status,
+  notes, sold_at, created_by, created_at, updated_at
+) on public.sales to authenticated;
 
-revoke select (unit_price_minor, discount_minor, tax_minor, line_total_minor)
-  on public.sale_items from authenticated;
+grant select (
+  id, organization_id, category_id, sku, barcode, name, description,
+  unit_code, price_minor, track_inventory, is_active, created_by, created_at, updated_at
+) on public.products to authenticated;
 
-revoke select (amount_minor, currency, payment_method, reference)
-  on public.sale_payments from authenticated;
+grant select (
+  id, organization_id, location_id, sale_id, product_id,
+  product_name_snapshot, sku_snapshot, quantity, created_at
+) on public.sale_items to authenticated;
+
+grant select (
+  id, organization_id, location_id, sale_id, status, created_by, created_at
+) on public.sale_payments to authenticated;
