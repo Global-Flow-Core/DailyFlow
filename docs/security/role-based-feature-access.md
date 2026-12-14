@@ -74,6 +74,20 @@ La navigation desktop/mobile et plusieurs gardes serveur sont déjà filtrées p
 
 **Important :** ces correctifs sont uniquement dans GitHub. Ils ne prouvent pas encore l'état effectif de la base active et ne doivent pas être appliqués en production sans environnement isolé, vérification de chaque fonction et tests négatifs multi-rôles.
 
+### Alignement des policies RLS — ajout sur la branche
+
+- Migration `20261214162000_align_granular_rls_policies.sql` : remplace les anciens codes de permissions sur les policies produits, clients, fournisseurs, stocks et données financières par les codes granulaires `products.*`, `customers.*`, `suppliers.*`, `stock.read` et `finances.read`.
+- Les lignes détaillées de vente et les paiements (`sale_items`, `sale_payments`) sont désormais prévus pour les seuls utilisateurs disposant de `sales.read`, `finances.read` et de l'accès à l'établissement.
+- La page Ventes ne charge plus le nombre de lignes détaillées pour les rôles sans accès financier.
+- Tests statiques ajoutés pour vérifier l'alignement des policies et le non-chargement des lignes détaillées par les profils opérationnels.
+- Vérification SQL en lecture seule sur le projet actif : les anciennes policies utilisent effectivement les anciens codes ; les nouveaux correctifs sont donc nécessaires. Aucune policy n'a été modifiée sur le projet actif.
+
+### Limite importante : confidentialité des colonnes
+
+RLS filtre des lignes, pas des colonnes. L'audit des privilèges du projet actif montre que `authenticated` peut actuellement sélectionner directement les colonnes de montants de `sales`, les prix et totaux de `sale_items`, les montants de `sale_payments` et le coût d'achat `products.cost_minor`. Cacher ces champs dans React ne suffit donc pas à empêcher un appel direct à l'API.
+
+La protection complète nécessite une étape supplémentaire : séparer les champs financiers des projections opérationnelles, limiter l'accès direct aux colonnes/tables sensibles et fournir des RPC financières protégées par `finances.read`. Les pages et actions qui utilisent ces champs doivent être adaptées. Ce point est un **blocage avant activation** et est détaillé dans `docs/security/role-permission-staging-test-plan.md`.
+
 ### À terminer avant activation réelle
 - La migration est uniquement sur la branche GitHub ; elle n'a pas été appliquée à Supabase, car aucune branche de base isolée n'est disponible sur le forfait actuel. Ne pas considérer les nouveaux profils comme actifs dans la base tant que cette migration n'a pas été validée puis appliquée.
 - Les permissions granulaires doivent encore être raccordées à toutes les actions restantes et aux politiques RLS de chaque table/RPC, puis testées avec des comptes distincts pour chaque rôle.
