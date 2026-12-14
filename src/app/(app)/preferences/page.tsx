@@ -38,7 +38,7 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
       {params.saved === "1" ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">Votre interface a été personnalisée.</p> : null}
       {params["sound-saved"] === "1" ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">Vos alertes sonores ont été enregistrées.</p> : null}
       {params.error?.startsWith("notification-") ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{params.error === "notification-invalid" ? "Les paramètres de sonnerie sont invalides." : "Impossible d’enregistrer les alertes. Vérifiez que la migration des préférences est appliquée."}</p> : null}
-      {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{params.error === "invalid" ? "Choix non valide. Sélectionnez une option proposée." : "Impossible d'enregistrer vos préférences. La configuration de la base peut être en attente."}</p> : null}
+      {params.error && !params.error.startsWith("notification-") ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{params.error === "invalid" ? "Choix non valide. Sélectionnez une option proposée." : "Impossible d'enregistrer vos préférences. La configuration de la base peut être en attente."}</p> : null}
 
       {canCustomizeDashboard ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
