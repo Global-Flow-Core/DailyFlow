@@ -16,7 +16,7 @@ type IdentifierMethod = "email" | "phone";
 const content: Record<AuthMode, { title: string; description: string; submit: string }> = {
   login: {
     title: "Bon retour parmi nous",
-    description: "Connectez-vous pour retrouver l'espace de votre entreprise.",
+    description: "Connectez-vous pour retrouver l&apos;espace de votre entreprise.",
     submit: "Se connecter",
   },
   signup: {
@@ -42,10 +42,10 @@ function readableError(message: string) {
   if (normalized.includes("email not confirmed")) return "Confirmez votre adresse e-mail avant de vous connecter.";
   if (normalized.includes("user already registered")) return "Un compte existe déjà avec cette adresse ou ce numéro.";
   if (normalized.includes("phone") && (normalized.includes("disabled") || normalized.includes("not enabled"))) {
-    return "La connexion par téléphone n'est pas encore activée sur DailyFlow.";
+    return "La connexion par téléphone n&apos;est pas encore activée sur DailyFlow.";
   }
   if (normalized.includes("sms") || normalized.includes("phone provider")) {
-    return "L'envoi des SMS n'est pas encore configuré. Réessayez plus tard ou utilisez votre e-mail.";
+    return "L'envoi des SMS n&apos;est pas encore configuré. Réessayez plus tard ou utilisez votre e-mail.";
   }
   if (normalized.includes("token") || normalized.includes("otp")) return "Le code est incorrect ou expiré. Demandez un nouveau code.";
   if (normalized.includes("password")) return "Le mot de passe ne respecte pas les conditions demandées.";
@@ -212,7 +212,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                   <span className="mt-1 block text-xs text-muted-foreground">Rejoindre une entreprise</span>
                 </label>
               </div>
-              {accountType === "employee" ? <p className="text-xs leading-5 text-muted-foreground">Votre employeur devra vous envoyer une invitation. Un compte employé ne peut pas créer l'espace de l'entreprise.</p> : null}
+              {accountType === "employee" ? <p className="text-xs leading-5 text-muted-foreground">Votre employeur devra vous envoyer une invitation. Un compte employé ne peut pas créer l&apos;espace de l'entreprise.</p> : null}
             </fieldset>
           </>
         ) : null}
@@ -236,7 +236,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                 <Phone className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input id="phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+2250700000000" className="pl-9" value={phone} onChange={(event) => setPhone(event.target.value)} required disabled={otpSent} />
               </div>
-              <p className="text-xs text-muted-foreground">Utilisez le format international avec le préfixe du pays, par exemple +225 pour la Côte d'Ivoire.</p>
+              <p className="text-xs text-muted-foreground">Utilisez le format international avec le préfixe du pays, par exemple +225 pour la Côte d&apos;Ivoire.</p>
             </div>
             {otpSent ? (
               <div className="space-y-2">
@@ -245,7 +245,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                 <button type="button" onClick={() => { setOtpSent(false); setMessage(""); setError(""); }} className="text-sm font-medium text-primary hover:underline">Modifier le numéro</button>
               </div>
             ) : null}
-            <p className="text-xs leading-5 text-muted-foreground">La connexion par téléphone nécessite l'activation du fournisseur SMS dans Supabase. Aucun e-mail n'est demandé pour cette méthode.</p>
+            <p className="text-xs leading-5 text-muted-foreground">La connexion par téléphone nécessite l'activation du fournisseur SMS dans Supabase. Aucun e-mail n&apos;est demandé pour cette méthode.</p>
           </>
         ) : mode !== "reset-password" ? (
           <div className="space-y-2">
@@ -291,7 +291,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
       <div className="text-center text-sm text-muted-foreground">
         {mode === "login" ? (
-          <>Vous n'avez pas de compte ? <Link href="/signup" className="font-medium text-primary hover:underline">Créer un compte</Link></>
+          <>Vous n&apos;avez pas de compte ? <Link href="/signup" className="font-medium text-primary hover:underline">Créer un compte</Link></>
         ) : mode === "signup" ? (
           <>Vous avez déjà un compte ? <Link href="/login" className="font-medium text-primary hover:underline">Se connecter</Link></>
         ) : (
