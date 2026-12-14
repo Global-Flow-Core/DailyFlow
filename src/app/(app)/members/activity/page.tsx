@@ -46,7 +46,7 @@ export default async function MembersActivityPage() {
   const context = await getActiveBusinessContext();
   const role = await getUserOrganizationRole(context.supabase, context.activeOrganization.id, context.user.id);
   if (role !== "owner" && role !== "admin") {
-    return <Card><CardContent className="p-6"><Badge variant="outline">Accès réservé</Badge><p className="mt-3 text-sm text-muted-foreground">L'historique complet de l'entreprise est réservé au propriétaire et aux administrateurs.</p></CardContent></Card>;
+    return <Card><CardContent className="p-6"><Badge variant="outline">Accès réservé</Badge><p className="mt-3 text-sm text-muted-foreground">L&apos;historique complet de l&apos;entreprise est réservé au propriétaire et aux administrateurs.</p></CardContent></Card>;
   }
   const { data, error } = await context.supabase
     .from("activity_events")
@@ -68,8 +68,8 @@ export default async function MembersActivityPage() {
       />
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-2"><Activity className="size-5 text-primary" /><CardTitle className="text-base">Journal d'activité</CardTitle></div>
-          <CardDescription>Les événements sont enregistrés automatiquement. Ils ne peuvent pas être modifiés ou supprimés depuis l'application.</CardDescription>
+          <div className="flex items-center gap-2"><Activity className="size-5 text-primary" /><CardTitle className="text-base">Journal d&apos;activité</CardTitle></div>
+          <CardDescription>Les événements sont enregistrés automatiquement. Ils ne peuvent pas être modifiés ou supprimés depuis l&apos;application.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {events.length === 0 ? (
