@@ -8,8 +8,10 @@ Un espace de communication intégré à DailyFlow pour partager les informations
 - Conversations de groupe par établissement/équipe et conversations privées individuelles entre deux membres actifs.
 - Sondages à choix unique, avec date de clôture et résultats agrégés.
 - Notifications internes pour nouveaux messages, annonces et sondages.
+- Centre de notifications avec filtres « toutes » / « non lues », historique des 100 dernières alertes, priorité visuelle des annonces officielles et actions de lecture individuelle ou globale.
+- Compteur de notifications non lues dans la barre supérieure, visible uniquement aux rôles autorisés.
 - Signalement des messages par les membres et file de modération réservée aux responsables autorisés.
-- Conversations individuelles employeur-employé prévues dans une étape suivante, avec consentement/autorisation et contrôle strict des membres.
+- Conversations individuelles employeur-employé entre deux membres actifs, avec contrôle strict des participants.
 
 ## Règles de sécurité
 - Chaque espace possède un organization_id; les espaces par établissement ont aussi un location_id.
@@ -33,6 +35,7 @@ Migrations :
 - 20261213173000_dailyflow_connect_notification_grants.sql : limite la mise à jour des notifications au seul marqueur read_at.
 - 20261214120000_dailyflow_connect_message_moderation.sql : signalements de messages, conservation du texte signalé pour examen et RPC de modération (examiner, classer sans suite ou retirer le message).
 - 20261214130000_dailyflow_connect_direct_messages.sql : conversations individuelles à deux participants, liste minimale des destinataires, notifications et retrait d'accès aux membres inactifs.
+- Le centre de notifications réutilise la table communication_notifications ; aucune deuxième table de notifications n'est créée. Les priorités sont calculées à partir du type d'événement dans l'interface.
 
 ## Version de départ
 Le premier périmètre est volontairement simple : annonces et groupes, messages texte, sondages non anonymes à choix unique et notifications dans l'application. Pas de pièces jointes, appels audio/vidéo, partage de fichiers, messagerie externe ou sondages anonymes au lancement.
@@ -53,5 +56,7 @@ Le premier périmètre est volontairement simple : annonces et groupes, messages
 - Les migrations de base, notifications et modération sont présentes sur la branche integration/phase-1-foundations.
 - La page /connect est reliée aux espaces, messages, sondages et notifications. Les formulaires de signalement, la file de modération et l'interface de conversations privées sont ajoutés sur la branche.
 - Les conversations privées sont limitées à deux membres actifs de la même entreprise; aucun tiers n'est ajouté automatiquement. Les notifications ouvrent directement la conversation concernée.
+- L'onglet Notifications présente les 100 dernières alertes Connect, les vues toutes/non lues, la priorité des annonces et les actions marquer comme lu/tout marquer comme lu. Un compteur non lu est affiché dans la barre supérieure selon les droits.
 - Les migrations ne sont pas appliquées au projet Supabase actif. Aucun test SQL/RLS sur environnement isolé n'a été exécuté; l'activation réelle reste donc bloquée jusqu'à validation en staging.
+- Les notifications sont consultées au chargement de la page ; aucune livraison push, e-mail, ni actualisation temps réel n'est promise dans cette étape.
 - Aucune mise en production ni fusion de PR n'a été faite.
