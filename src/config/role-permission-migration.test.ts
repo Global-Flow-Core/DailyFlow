@@ -138,7 +138,10 @@ describe("policies RLS et séparation des données financières", () => {
       path.join(process.cwd(), "src", "app", "(app)", "sales", "page.tsx"),
       "utf8",
     );
-    expect(salesPage).toMatch(/if \(canViewFinancials && saleIds\.length > 0\)/);
-    expect(salesPage).toContain('canViewFinancials ? saleItemCounts.get(sale.id) ?? 0 : "—"');
+    expect(salesPage).toContain('if (canViewFinancials)');
+    expect(salesPage).toContain('context.supabase.rpc("get_sales_financial_rows"');
+    expect(salesPage).toContain("item_count: Number(sale.item_count)");
+    expect(salesPage).not.toContain('.from("sale_items")');
+    expect(salesPage).not.toMatch(/\.from\("sales"\)[\s\S]{0,180}total_minor|\.from\("sales"\)[\s\S]{0,180}paid_minor/);
   });
 });
