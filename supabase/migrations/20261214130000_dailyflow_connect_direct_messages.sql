@@ -177,8 +177,12 @@ begin
   )
   select p_organization_id,sm.user_id,p_space_id,'new_poll'
   from public.communication_space_members sm
+  join public.organization_members om
+    on om.organization_id=sm.organization_id and om.user_id=sm.user_id
   where sm.space_id=p_space_id and sm.organization_id=p_organization_id
-    and sm.left_at is null and sm.user_id is distinct from (select auth.uid());
+    and sm.left_at is null and om.status='active'
+    and private.has_permission(p_organization_id,'connect.read')
+    and sm.user_id is distinct from (select auth.uid());
 
   return v_poll_id;
 end;
@@ -216,6 +220,36 @@ as $function$
       and s.archived_at is null
   );
 $function$;
+
+-- Only active members with Connect access receive message notifications.
+create or replace function private.notify_communication_space_members()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  insert into public.communication_notifications(
+    organization_id,recipient_id,space_id,message_id,notification_type
+  )
+  select new.organization_id,sm.user_id,new.space_id,new.id,
+    case when s.space_type='announcement' then 'announcement' else 'new_message' end
+  from public.communication_space_members sm
+  join public.communication_spaces s
+    on s.id=sm.space_id and s.organization_id=sm.organization_id
+  join public.organization_members om
+    on om.organization_id=sm.organization_id and om.user_id=sm.user_id
+  where sm.space_id=new.space_id
+    and sm.organization_id=new.organization_id
+    and sm.left_at is null
+    and om.status='active'
+    and private.has_permission(new.organization_id,'connect.read')
+    and sm.user_id is distinct from new.sender_id;
+  return new;
+end;
+$function$;
+
+revoke all on function private.notify_communication_space_members() from public, anon, authenticated;
 
 drop policy if exists communication_notifications_recipient_read on public.communication_notifications;
 create policy communication_notifications_recipient_read
