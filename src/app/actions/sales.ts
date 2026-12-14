@@ -201,29 +201,16 @@ export async function recordSalePayment(formData: FormData) {
     redirect("/sales?error=forbidden");
   }
 
-  const { data: sale, error: saleError } = await context.supabase
-    .from("sales")
-    .select("id, status, total_minor, paid_minor, currency")
-    .eq("id", saleId)
-    .eq("organization_id", context.activeOrganization.id)
-    .eq("location_id", context.activeLocation.id)
-    .eq("status", "completed")
-    .maybeSingle();
-
-  if (saleError || !sale) {
-    redirect("/sales?error=invalid-items");
-  }
-
-  const exponent = currencyExponent(sale.currency as CurrencyCode);
+  // The database RPC locks the sale row and checks its remaining balance
+  // atomically. Do not read financial columns from PostgREST here.
+  const exponent = currencyExponent(context.activeOrganization.base_currency as CurrencyCode);
   const scaledAmount = amount * 10 ** exponent;
   const amountMinor = Math.round(scaledAmount);
-  const balanceMinor = Number(sale.total_minor) - Number(sale.paid_minor);
 
   if (
     !Number.isSafeInteger(amountMinor) ||
     amountMinor <= 0 ||
-    Math.abs(scaledAmount - amountMinor) > 0.000001 ||
-    amountMinor > balanceMinor
+    Math.abs(scaledAmount - amountMinor) > 0.000001
   ) {
     redirect("/sales?error=invalid-payment");
   }
@@ -231,7 +218,7 @@ export async function recordSalePayment(formData: FormData) {
   const { error } = await context.supabase.rpc("record_sale_payment", {
     p_organization_id: context.activeOrganization.id,
     p_location_id: context.activeLocation.id,
-    p_sale_id: sale.id,
+    p_sale_id: saleId,
     p_amount_minor: amountMinor,
     p_payment_method: paymentMethod,
     p_payment_reference: reference || null,
