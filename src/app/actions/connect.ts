@@ -178,3 +178,16 @@ export async function moderateCommunicationMessageReport(formData: FormData) {
   revalidatePath("/connect");
   redirect("/connect?success=moderation-saved");
 }
+
+export async function startDirectCommunication(formData: FormData) {
+  const recipientId = String(formData.get("recipientId") ?? "");
+  if (!UUID_PATTERN.test(recipientId)) fail("invalid");
+  const context = await getActiveBusinessContext();
+  const { data, error } = await context.supabase.rpc("create_communication_direct_space", {
+    p_organization_id: context.activeOrganization.id,
+    p_recipient_id: recipientId,
+  });
+  if (error || !data) fail(error?.code === "42501" ? "forbidden" : "save");
+  revalidatePath("/connect");
+  redirect(`/connect?space=${data}`);
+}
