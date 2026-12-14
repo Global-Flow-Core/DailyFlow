@@ -145,3 +145,23 @@ describe("policies RLS et séparation des données financières", () => {
     expect(salesPage).not.toMatch(/\.from\("sales"\)[\s\S]{0,180}total_minor|\.from\("sales"\)[\s\S]{0,180}paid_minor/);
   });
 });
+
+describe("sorties RPC et confidentialité financière", () => {
+  const salesOutputMigration = readFileSync(
+    path.join(migrationDirectory, "20261214172000_sales_rpc_financial_output_guard.sql"),
+    "utf8",
+  );
+
+  it("masque les montants retournés par les RPC de vente sans finances.read", () => {
+    expect(salesOutputMigration).toContain("private.has_permission(p_organization_id, ''finances.read'')");
+    expect(salesOutputMigration).toContain("else null end");
+    expect(salesOutputMigration).toContain("create_sale_draft");
+    expect(salesOutputMigration).toContain("complete_sale");
+  });
+
+  it("désactive l'ancien RPC complete_sale à un seul argument", () => {
+    expect(salesOutputMigration).toMatch(
+      /revoke execute on function public\\.complete_sale\\(uuid\\) from public, anon, authenticated/i,
+    );
+  });
+});
