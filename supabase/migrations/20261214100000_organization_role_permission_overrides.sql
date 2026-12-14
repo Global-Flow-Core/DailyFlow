@@ -90,7 +90,7 @@ begin
 
   select count(*), count(distinct permission_id)
     into v_permission_count, v_distinct_count
-  from unnest(coalesce(p_permission_ids, array[]::uuid[])) as permission_id;
+  from unnest(coalesce(p_permission_ids, array[]::uuid[])) as requested(permission_id);
 
   if v_permission_count <> v_distinct_count then
     raise exception 'Duplicate permission identifiers are not allowed' using errcode = '22023';
