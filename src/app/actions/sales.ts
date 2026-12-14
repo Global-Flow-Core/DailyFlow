@@ -197,7 +197,7 @@ export async function recordSalePayment(formData: FormData) {
     context.activeOrganization.id,
     context.user.id,
   );
-  if (!permissions.has("sales.update")) {
+  if (!permissions.has("sales.update") || !permissions.has("finances.read")) {
     redirect("/sales?error=forbidden");
   }
 
