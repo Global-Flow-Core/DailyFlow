@@ -243,7 +243,6 @@ begin
     and sm.organization_id=new.organization_id
     and sm.left_at is null
     and om.status='active'
-    and private.has_permission(new.organization_id,'connect.read')
     and sm.user_id is distinct from new.sender_id;
   return new;
 end;
