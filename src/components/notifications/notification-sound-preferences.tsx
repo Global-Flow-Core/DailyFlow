@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { Volume2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { saveNotificationPreferences } from "@/app/actions/notification-preferences";
 import { MESSAGE_SOUNDS, playMessageSound, type MessageSound } from "@/lib/notification-sounds";
 
 export function NotificationSoundPreferences({
@@ -32,7 +33,7 @@ export function NotificationSoundPreferences({
           <p className="text-sm text-muted-foreground">Choisissez le son qui vous avertit lorsqu’un nouveau message vous est destiné.</p>
         </div>
       </div>
-      <form action="/preferences" className="grid gap-4 sm:grid-cols-2">
+      <form action={saveNotificationPreferences} className="grid gap-4 sm:grid-cols-2">
         <input type="hidden" name="notification_preferences_form" value="1" />
         <label className="flex items-center gap-3 rounded-lg border p-3 text-sm sm:col-span-2">
           <input type="checkbox" name="message_sound_enabled" value="true" defaultChecked={enabled} className="size-4 accent-primary" />
