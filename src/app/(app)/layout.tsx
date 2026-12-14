@@ -9,6 +9,7 @@ import { MODULES, moduleReadPermission } from "@/config/modules";
 import { UserAppearanceProvider } from "@/components/user-appearance-provider";
 import { NotificationRealtimeSync } from "@/components/notifications/notification-realtime-sync";
 import { DEFAULT_INTERFACE_PREFERENCES, type InterfacePreferences } from "@/lib/interface-preferences";
+import type { MessageSound } from "@/lib/notification-sounds";
 
 // Les contrôles de session ne doivent pas être pré-rendus dans le shell public.
 export const instant = false;
@@ -23,7 +24,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
     supabase,
   } = await getActiveBusinessContext();
   const permissionCodes = await getUserPermissionCodes(supabase, activeOrganization.id, user.id);
-  const { data: savedAppearance } = await supabase.from("user_interface_preferences").select("color_mode, accent_color, interface_style, density, sidebar_style").eq("user_id", user.id).maybeSingle();
+  const { data: savedAppearance } = await supabase.from("user_interface_preferences").select("color_mode, accent_color, interface_style, density, sidebar_style, message_sound_enabled, message_sound, message_sound_volume").eq("user_id", user.id).maybeSingle();
   const appearance = { ...DEFAULT_INTERFACE_PREFERENCES, ...(savedAppearance ?? {}) } as InterfacePreferences;
   const allowedModuleSlugs = MODULES.filter((module) => permissionCodes.has(moduleReadPermission(module.slug))).map((module) => module.slug);
   const canOpenNotifications = allowedModuleSlugs.includes("notifications");
@@ -44,6 +45,9 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
       <NotificationRealtimeSync
         organizationId={activeOrganization.id}
         userId={user.id}
+        soundEnabled={savedAppearance?.message_sound_enabled ?? true}
+        sound={(savedAppearance?.message_sound ?? "chime") as MessageSound}
+        volume={savedAppearance?.message_sound_volume ?? 65}
       />
     ) : null}
     <div className="flex min-h-screen">
