@@ -98,3 +98,47 @@ describe("alignement des autorisations SQL et des actions serveur", () => {
     );
   });
 });
+
+
+describe("policies RLS et séparation des données financières", () => {
+  const rlsMigration = readFileSync(
+    path.join(migrationDirectory, "20261214162000_align_granular_rls_policies.sql"),
+    "utf8",
+  );
+
+  it("aligne les tables opérationnelles sur les permissions granulaires", () => {
+    expect(rlsMigration).toContain("'products.read'");
+    expect(rlsMigration).toContain("'products.manage'");
+    expect(rlsMigration).toContain("'customers.read'");
+    expect(rlsMigration).toContain("'customers.manage'");
+    expect(rlsMigration).toContain("'suppliers.read'");
+    expect(rlsMigration).toContain("'suppliers.manage'");
+    expect(rlsMigration).toContain("'stock.read'");
+  });
+
+  it("réserve les enregistrements financiers et les lignes de vente détaillées à finances.read", () => {
+    for (const table of [
+      "expenses",
+      "other_revenues",
+      "budgets",
+      "invoices",
+      "invoice_items",
+      "invoice_payments",
+      "sale_items",
+      "sale_payments",
+    ]) {
+      expect(rlsMigration).toMatch(
+        new RegExp(`create policy ${table}_select[\\s\\S]*?private\\.has_permission\\(organization_id, 'finances\\.read'\\)`),
+      );
+    }
+  });
+
+  it("n'interroge pas les lignes de vente détaillées pour les profils sans droit financier", () => {
+    const salesPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "sales", "page.tsx"),
+      "utf8",
+    );
+    expect(salesPage).toMatch(/if \(canViewFinancials && saleIds\.length > 0\)/);
+    expect(salesPage).toContain('canViewFinancials ? saleItemCounts.get(sale.id) ?? 0 : "—"');
+  });
+});
