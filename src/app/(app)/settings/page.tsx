@@ -141,7 +141,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         </CardContent>
       </Card>
 
-      {canOpenPermissions || canOpenNotifications ? (
+
         <Card className="df-card">
           <CardHeader>
             <div className="flex items-center gap-2">
