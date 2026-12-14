@@ -192,9 +192,9 @@ export default async function MembersPage({ searchParams }: PageProps) {
           <CardDescription>Les identifiants sont partiellement masqués. Les données affichées proviennent de l&apos;organisation active.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {members.length === 0 ? (
+          {currentMembers.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucun membre supplémentaire n&apos;est encore enregistré.</p>
-          ) : members.map((member) => {
+          ) : currentMembers.map((member) => {
             const memberRole = rolesById.get(member.role_id);
             const assignedLocations = locationsByMember.get(member.id) ?? [];
             const assignedIds = locationIdsByMember.get(member.id) ?? new Set<string>();
