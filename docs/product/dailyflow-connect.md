@@ -9,6 +9,10 @@ Un espace de communication intégré à DailyFlow pour partager les informations
 - Sondages à choix unique, avec date de clôture et résultats agrégés.
 - Notifications internes pour nouveaux messages, annonces et sondages.
 - Centre de notifications avec filtres « toutes » / « non lues », historique des 100 dernières alertes, priorité visuelle des annonces officielles et actions de lecture individuelle ou globale.
+- Les nouveaux événements de notification sont diffusés en temps réel via Supabase Realtime ; l'historique et le compteur non lu se rafraîchissent sans rechargement manuel.
+- L'abonnement Realtime est monté uniquement pour les utilisateurs ayant les permissions `notifications.read` et `connect.read`, filtré par destinataire et contrôlé par les policies SELECT RLS.
+- Migration `20261214150000_dailyflow_connect_realtime_notifications.sql` : ajout de `communication_notifications` à la publication `supabase_realtime` (idempotent).
+- Cette diffusion est limitée à l'application ouverte : elle ne constitue pas une notification push mobile, navigateur ou e-mail.
 - Compteur de notifications non lues dans la barre supérieure, visible uniquement aux rôles autorisés.
 - Signalement des messages par les membres et file de modération réservée aux responsables autorisés.
 - Conversations individuelles employeur-employé entre deux membres actifs, avec contrôle strict des participants.
