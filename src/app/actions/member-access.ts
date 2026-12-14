@@ -74,7 +74,7 @@ export async function assignMemberLocation(formData: FormData) {
 
 
 export type InvitationActionResult =
-  | { ok: true; invitationUrl: string }
+  | { ok: true; invitationUrl: string; method: "email" | "phone"; destination: string }
   | { ok: false; error: "invalid" | "forbidden" | "save" };
 
 export async function createEmployeeInvitation(
@@ -124,7 +124,7 @@ export async function createEmployeeInvitation(
   }
 
   revalidatePath("/members");
-  return { ok: true, invitationUrl: `/accept-invitation#${token}` };
+  return { ok: true, invitationUrl: `/accept-invitation#${token}`, method: phone ? "phone" : "email", destination: phone || email };
 }
 
 export async function acceptEmployeeInvitation(token: string): Promise<
