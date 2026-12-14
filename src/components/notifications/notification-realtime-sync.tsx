@@ -1,25 +1,36 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { MessageSquare, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
+import { playMessageSound, type MessageSound } from "@/lib/notification-sounds";
 
 /**
- * Keeps the notification history and topbar unread badge in sync.
- * Supabase Realtime still applies the table's SELECT RLS policies.
+ * Updates the unread badge and announces incoming messages in the active app.
+ * Realtime payloads remain scoped by recipient and organization, with RLS applied.
  */
 export function NotificationRealtimeSync({
   organizationId,
   userId,
+  soundEnabled,
+  sound,
+  volume,
 }: {
   organizationId: string;
   userId: string;
+  soundEnabled: boolean;
+  sound: MessageSound;
+  volume: number;
 }) {
   const router = useRouter();
+  const [messageAlert, setMessageAlert] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
+    let alertTimeout: ReturnType<typeof setTimeout> | undefined;
     const channel = supabase
       .channel(`dailyflow-notifications:${organizationId}:${userId}`)
       .on(
@@ -34,11 +45,18 @@ export function NotificationRealtimeSync({
           const notification = payload.new as {
             organization_id?: string;
             recipient_id?: string;
+            notification_type?: string;
           };
           if (
             notification.organization_id === organizationId &&
             notification.recipient_id === userId
           ) {
+            if (notification.notification_type === "new_message") {
+              setMessageAlert(true);
+              if (alertTimeout) clearTimeout(alertTimeout);
+              alertTimeout = setTimeout(() => setMessageAlert(false), 6500);
+              if (soundEnabled) playMessageSound(sound, volume);
+            }
             router.refresh();
           }
         },
@@ -67,9 +85,20 @@ export function NotificationRealtimeSync({
       .subscribe();
 
     return () => {
+      if (alertTimeout) clearTimeout(alertTimeout);
       void supabase.removeChannel(channel);
     };
-  }, [organizationId, router, userId]);
+  }, [organizationId, router, userId, soundEnabled, sound, volume]);
 
-  return null;
+  return messageAlert ? (
+    <div className="fixed right-4 top-20 z-50 flex max-w-sm items-start gap-3 rounded-xl border border-primary/30 bg-card p-4 shadow-xl" role="status" aria-live="polite">
+      <span className="rounded-lg bg-primary/10 p-2 text-primary"><MessageSquare className="size-5" /></span>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">Nouveau message reçu</p>
+        <p className="text-sm text-muted-foreground">Vous avez reçu un message dans DailyFlow Connect.</p>
+        <Link href="/notifications?priority=messages&view=unread" className="mt-2 inline-block text-sm font-medium text-primary underline underline-offset-4">Consulter le message</Link>
+      </div>
+      <button type="button" onClick={() => setMessageAlert(false)} className="rounded-md p-1 text-muted-foreground hover:bg-muted" aria-label="Fermer l’alerte"><X className="size-4" /></button>
+    </div>
+  ) : null;
 }
