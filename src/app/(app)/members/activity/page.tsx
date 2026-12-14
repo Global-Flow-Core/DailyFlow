@@ -114,6 +114,9 @@ export default async function MembersActivityPage({ searchParams }: PageProps) {
                       {typeof details.status === "string" ? <span>Statut : {details.status}</span> : null}
                       {typeof details.departure_reason === "string" ? <span>Motif : {departureReasonLabels[details.departure_reason] ?? details.departure_reason}</span> : null}
                       {typeof details.departure_date === "string" ? <span>Date de départ : {details.departure_date}</span> : null}
+                      {typeof details.old_role === "string" ? <span>Ancien grade : {details.old_role}</span> : null}
+                      {typeof details.new_role === "string" ? <span>Nouveau grade : {details.new_role}</span> : null}
+                      {typeof details.notes === "string" ? <span>Note : {details.notes}</span> : null}
                       {amount ? <span className="font-semibold text-foreground">{amount}</span> : null}
                     </div>
                   </div>
