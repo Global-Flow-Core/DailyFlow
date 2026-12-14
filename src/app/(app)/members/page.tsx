@@ -79,7 +79,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
       .eq("organization_id", organizationId),
     context.supabase
       .from("invitations")
-      .select("id, email, role_id, status, expires_at, created_at")
+      .select("id, email, phone, role_id, status, expires_at, created_at")
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false }),
   ]);
@@ -225,7 +225,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
             return (
               <div key={invitation.id} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-1">
-                  <p className="break-all text-sm font-medium">{invitation.email}</p>
+                  <p className="break-all text-sm font-medium">{invitation.email ?? invitation.phone ?? "Coordonnée non renseignée"}</p>
                   <p className="text-xs text-muted-foreground">{rolesById.get(invitation.role_id)?.name ?? "Rôle non identifié"}</p>
                   <p className="text-xs text-muted-foreground">Expire le {new Date(invitation.expires_at).toLocaleDateString("fr-FR")}</p>
                 </div>
