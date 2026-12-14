@@ -102,7 +102,19 @@ export default async function SalesPage({ searchParams }: PageProps) {
       p_location_id: locationId,
     });
     if (error) throw new Error("Impossible de charger les ventes.");
-    saleList = (data ?? []).map((sale) => ({
+    const financialRows = (data ?? []) as Array<{
+      id: string;
+      sale_number: string;
+      customer_id: string | null;
+      status: string;
+      currency: string;
+      total_minor: number | string;
+      paid_minor: number | string;
+      sold_at: string | null;
+      created_at: string;
+      item_count: number | string;
+    }>;
+    saleList = financialRows.map((sale) => ({
       ...sale,
       total_minor: Number(sale.total_minor),
       paid_minor: Number(sale.paid_minor),
