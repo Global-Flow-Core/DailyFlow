@@ -121,6 +121,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
   const invitations = invitationsResult.data ?? [];
   const activity = activityResult.data ?? [];
   const activeMembers = members.filter((item) => item.status === "active");
+  const currentMembers = members.filter((item) => item.status !== "terminated");
   const departedMembers = members.filter((item) => item.status === "terminated");
 
   return (
