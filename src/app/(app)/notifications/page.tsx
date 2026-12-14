@@ -62,18 +62,27 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const canReadConnect = permissions.has("connect.read");
   const view = params.view === "unread" ? "unread" : "all";
 
-  const notificationsResult = canReadConnect
-    ? await context.supabase.from("communication_notifications")
-        .select("id,notification_type,created_at,read_at,space_id")
-        .eq("organization_id", context.activeOrganization.id)
-        .eq("recipient_id", context.user.id)
-        .order("created_at", { ascending: false })
-        .limit(100)
-    : { data: [], error: null };
+  const [notificationsResult, unreadCountResult] = canReadConnect
+    ? await Promise.all([
+        context.supabase.from("communication_notifications")
+          .select("id,notification_type,created_at,read_at,space_id")
+          .eq("organization_id", context.activeOrganization.id)
+          .eq("recipient_id", context.user.id)
+          .order("created_at", { ascending: false })
+          .limit(100),
+        context.supabase.from("communication_notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("organization_id", context.activeOrganization.id)
+          .eq("recipient_id", context.user.id)
+          .is("read_at", null),
+      ])
+    : [{ data: [], error: null }, { count: 0, error: null }];
 
-  const notificationsUnavailable = Boolean(notificationsResult.error);
-  const allNotifications = notificationsUnavailable ? [] : notificationsResult.data ?? [];
-  const unreadCount = allNotifications.filter((notification) => !notification.read_at).length;
+  const notificationsUnavailable = Boolean(notificationsResult.error || unreadCountResult.error);
+  const allNotifications = notificationsResult.error ? [] : notificationsResult.data ?? [];
+  const unreadCount = unreadCountResult.error
+    ? allNotifications.filter((notification) => !notification.read_at).length
+    : unreadCountResult.count ?? 0;
   const notifications = view === "unread"
     ? allNotifications.filter((notification) => !notification.read_at)
     : allNotifications;
