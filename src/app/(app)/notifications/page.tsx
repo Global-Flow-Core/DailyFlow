@@ -13,7 +13,7 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 export const metadata: Metadata = { title: "Notifications" };
 
 type PageProps = {
-  searchParams: Promise<{ view?: string; success?: string }>;
+  searchParams: Promise<{ view?: string; priority?: string; success?: string }>;
 };
 
 function dateLabel(value: string) {
@@ -61,6 +61,9 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   );
   const canReadConnect = permissions.has("connect.read");
   const view = params.view === "unread" ? "unread" : "all";
+  const priority = ["important", "polls", "messages"].includes(params.priority ?? "")
+    ? params.priority!
+    : "all";
 
   const [notificationsResult, unreadCountResult] = canReadConnect
     ? await Promise.all([
@@ -83,9 +86,20 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const unreadCount = unreadCountResult.error
     ? allNotifications.filter((notification) => !notification.read_at).length
     : unreadCountResult.count ?? 0;
-  const notifications = view === "unread"
-    ? allNotifications.filter((notification) => !notification.read_at)
-    : allNotifications;
+  const unreadNotifications = allNotifications.filter((notification) => !notification.read_at);
+  const priorityCounts = {
+    important: unreadNotifications.filter((notification) => notification.notification_type === "announcement").length,
+    polls: unreadNotifications.filter((notification) => notification.notification_type === "new_poll").length,
+    messages: unreadNotifications.filter((notification) => notification.notification_type === "new_message").length,
+  };
+  const visibleNotifications = view === "unread" ? unreadNotifications : allNotifications;
+  const notifications = priority === "important"
+    ? visibleNotifications.filter((notification) => notification.notification_type === "announcement")
+    : priority === "polls"
+      ? visibleNotifications.filter((notification) => notification.notification_type === "new_poll")
+      : priority === "messages"
+        ? visibleNotifications.filter((notification) => notification.notification_type === "new_message")
+        : visibleNotifications;
 
   const spaceIds = [...new Set(notifications.map((notification) => notification.space_id))];
   const spacesResult = spaceIds.length
@@ -132,8 +146,25 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
               Le centre de notifications est préparé, mais les tables Connect ne sont pas encore disponibles sur cette base. Il sera activé après validation et application des migrations.
             </p>
           ) : null}
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Link href="/notifications?priority=important&view=unread" className="rounded-xl border border-warning/40 bg-warning/5 p-3 transition-colors hover:bg-warning/10">
+              <span className="block text-xs font-medium text-muted-foreground">Annonces importantes</span>
+              <span className="mt-1 block text-2xl font-semibold tabular-nums">{priorityCounts.important}</span>
+              <span className="text-xs text-muted-foreground">non lue{priorityCounts.important > 1 ? "s" : ""}</span>
+            </Link>
+            <Link href="/notifications?priority=polls&view=unread" className="rounded-xl border border-primary/30 bg-primary/5 p-3 transition-colors hover:bg-primary/10">
+              <span className="block text-xs font-medium text-muted-foreground">Sondages à consulter</span>
+              <span className="mt-1 block text-2xl font-semibold tabular-nums">{priorityCounts.polls}</span>
+              <span className="text-xs text-muted-foreground">non lu{priorityCounts.polls > 1 ? "s" : ""}</span>
+            </Link>
+            <Link href="/notifications?priority=messages&view=unread" className="rounded-xl border p-3 transition-colors hover:bg-muted/50">
+              <span className="block text-xs font-medium text-muted-foreground">Messages ordinaires</span>
+              <span className="mt-1 block text-2xl font-semibold tabular-nums">{priorityCounts.messages}</span>
+              <span className="text-xs text-muted-foreground">non lu{priorityCounts.messages > 1 ? "s" : ""}</span>
+            </Link>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button asChild size="sm" variant={view === "all" ? "default" : "outline"}>
                 <Link href="/notifications?view=all">Toutes</Link>
               </Button>
@@ -141,6 +172,15 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
                 <Link href="/notifications?view=unread">
                   Non lues{unreadCount ? ` · ${unreadCount}` : ""}
                 </Link>
+              </Button>
+              <Button asChild size="sm" variant={priority === "important" ? "default" : "outline"}>
+                <Link href={`/notifications?view=${view}&priority=important`}>Importantes</Link>
+              </Button>
+              <Button asChild size="sm" variant={priority === "polls" ? "default" : "outline"}>
+                <Link href={`/notifications?view=${view}&priority=polls`}>Sondages</Link>
+              </Button>
+              <Button asChild size="sm" variant={priority === "messages" ? "default" : "outline"}>
+                <Link href={`/notifications?view=${view}&priority=messages`}>Messages</Link>
               </Button>
             </div>
             {unreadCount > 0 ? (
@@ -156,10 +196,10 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
-                {view === "unread" ? "Notifications non lues" : "Historique des notifications"}
+                {priority === "important" ? "Annonces importantes" : priority === "polls" ? "Sondages à consulter" : priority === "messages" ? "Messages ordinaires" : view === "unread" ? "Notifications non lues" : "Historique des notifications"}
               </CardTitle>
               <CardDescription>
-                {unreadCount} non lue{unreadCount > 1 ? "s" : ""} · Les annonces officielles sont signalées comme importantes.
+                {unreadCount} non lue{unreadCount > 1 ? "s" : ""} · Les annonces officielles sont prioritaires, les sondages sont à consulter et les messages restent ordinaires.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -200,9 +240,9 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
               {!notifications.length ? (
                 <div className="py-12 text-center">
                   <Bell className="mx-auto mb-3 size-8 text-muted-foreground" />
-                  <p className="font-medium">{view === "unread" ? "Vous êtes à jour" : "Aucune notification pour le moment"}</p>
+                  <p className="font-medium">{priority !== "all" ? "Aucune alerte dans cette catégorie" : view === "unread" ? "Vous êtes à jour" : "Aucune notification pour le moment"}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {view === "unread" ? "Vous n’avez aucune notification non lue." : "Les annonces, messages et sondages apparaîtront ici."}
+                    {priority !== "all" ? "Cette catégorie ne contient aucune notification pour le filtre sélectionné." : view === "unread" ? "Vous n’avez aucune notification non lue." : "Les annonces, messages et sondages apparaîtront ici."}
                   </p>
                 </div>
               ) : null}
