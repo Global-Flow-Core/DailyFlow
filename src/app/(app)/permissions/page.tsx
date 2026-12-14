@@ -4,7 +4,9 @@ import { KeyRound, ShieldCheck, Users } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
+import { requireModuleReadPermission } from "@/lib/permissions";
+import { getUserOrganizationRole } from "@/lib/organizations";
+import { RolePermissionForm } from "@/components/permissions/role-permission-form";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Rôles et permissions" };
@@ -21,17 +23,17 @@ export default async function PermissionsPage() {
   await requireModuleReadPermission("permissions");
   const context = await getActiveBusinessContext();
   const organizationId = context.activeOrganization.id;
-  const permissions = await getUserPermissionCodes(context.supabase, organizationId, context.user.id);
-  const canManage = permissions.has("members.manage");
+  const currentRole = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
+  const canManage = currentRole === "owner";
 
-  const [rolesResult, permissionsResult, membersResult, assignmentsResult] = await Promise.all([
+  const [rolesResult, permissionsResult, membersResult, assignmentsResult, configsResult] = await Promise.all([
     context.supabase.from("roles").select("id,code,name,is_system").order("name"),
     context.supabase.from("permissions").select("id,code,name,description").order("code"),
     context.supabase.from("organization_members").select("id,user_id,role_id,status,created_at").eq("organization_id", organizationId).order("created_at"),
     context.supabase.from("member_locations").select("member_id,location_id").eq("organization_id", organizationId),
   ]);
 
-  if (rolesResult.error || permissionsResult.error || membersResult.error || assignmentsResult.error) {
+  if (rolesResult.error || permissionsResult.error || membersResult.error || assignmentsResult.error || configsResult.error) {
     throw new Error("Impossible de charger les rôles et permissions de l&apos;entreprise.");
   }
 
@@ -45,6 +47,18 @@ export default async function PermissionsPage() {
     : { data: [], error: null };
   if (rolePermissionsResult.error) {
     throw new Error("Impossible de charger les droits des rôles.");
+  }
+
+  const customizedRoleIds = (configsResult.data ?? []).map((item) => item.role_id);
+  const overridesResult = customizedRoleIds.length
+    ? await context.supabase
+        .from("organization_role_permissions")
+        .select("role_id,permission_id")
+        .eq("organization_id", organizationId)
+        .in("role_id", customizedRoleIds)
+    : { data: [], error: null };
+  if (overridesResult.error) {
+    throw new Error("Impossible de charger les permissions personnalisées.");
   }
 
   const permissionNames = new Map(permissionCatalog.map((item) => [item.id, item.name]));
@@ -155,6 +169,31 @@ export default async function PermissionsPage() {
         </CardContent>
       </Card>
 
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Personnaliser les droits par grade</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Chaque configuration est isolée à cette entreprise. Le rôle propriétaire reste protégé et ne peut pas être modifié.
+          </p>
+        </div>
+        {roles.filter((role) => role.code !== "owner").map((role) => {
+          const isCustomized = customizedRoleIds.includes(role.id);
+          const selectedPermissionIds = isCustomized
+            ? (overridesResult.data ?? []).filter((item) => item.role_id === role.id).map((item) => item.permission_id)
+            : rolePermissions.filter((item) => item.role_id === role.id).map((item) => item.permission_id);
+          return (
+            <RolePermissionForm
+              key={role.id}
+              roleId={role.id}
+              roleName={role.name}
+              permissions={permissionCatalog}
+              selectedPermissionIds={selectedPermissionIds}
+              isCustomized={isCustomized}
+            />
+          );
+        })}
+      </section>
+
       <Card>
         <CardHeader>
           <CardTitle>Catalogue des permissions</CardTitle>
@@ -170,7 +209,7 @@ export default async function PermissionsPage() {
           ))}
         </CardContent>
       </Card>
-      <p className="text-xs text-muted-foreground">Cette première version présente les rôles, leurs droits et les affectations réelles. La création de rôles personnalisés et la modification des permissions nécessitent une évolution sécurisée du modèle Supabase ; aucun droit global n&apos;est modifié depuis cette page.</p>
+      <p className="text-xs text-muted-foreground">Les droits personnalisés sont propres à cette entreprise. Les profils non personnalisés conservent les valeurs standards. Le propriétaire ne peut pas modifier son propre rôle.</p>
     </div>
   );
 }
