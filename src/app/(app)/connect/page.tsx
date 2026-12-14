@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, CheckCheck, LockKeyhole, MessageSquare, Megaphone, Plus, Send, Vote } from "lucide-react";
+import { Bell, CheckCheck, LockKeyhole, MessageSquare, Megaphone, Plus, Send, Vote, UserRound } from "lucide-react";
 
 import {
   createCommunicationPoll,
@@ -11,6 +11,7 @@ import {
   markCommunicationSpaceRead,
   moderateCommunicationMessageReport,
   reportCommunicationMessage,
+  startDirectCommunication,
 } from "@/app/actions/connect";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -55,7 +56,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   const permissions = await getUserPermissionCodes(context.supabase, organizationId, context.user.id);
   const canCreateSpace = permissions.has("members.manage");
 
-  const [spacesResult, notificationsResult, membersResult] = await Promise.all([
+  const [spacesResult, notificationsResult, membersResult, directRecipientsResult] = await Promise.all([
     context.supabase.from("communication_spaces")
       .select("id,title,description,space_type,location_id,created_at")
       .eq("organization_id", organizationId).is("archived_at", null)
@@ -68,6 +69,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
       ? context.supabase.from("organization_members").select("user_id")
           .eq("organization_id", organizationId).eq("status", "active").limit(100)
       : Promise.resolve({ data: [], error: null }),
+    context.supabase.rpc("list_communication_direct_recipients", { p_organization_id: organizationId }),
   ]);
   if (spacesResult.error) throw new Error("Impossible de charger les espaces Connect.");
   if (notificationsResult.error) throw new Error("Impossible de charger les notifications Connect.");
@@ -76,6 +78,12 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   const spaces = spacesResult.data ?? [];
   const selectedSpaceId = spaces.some((space) => space.id === params.space) ? params.space! : spaces[0]?.id;
   const selectedSpace = spaces.find((space) => space.id === selectedSpaceId);
+  const directSpaceIds = spaces.filter((space) => space.space_type === "direct").map((space) => space.id);
+  const directMembershipsResult = directSpaceIds.length
+    ? await context.supabase.from("communication_space_members")
+        .select("space_id,user_id").in("space_id", directSpaceIds).is("left_at", null)
+    : { data: [], error: null };
+  if (directMembershipsResult.error) throw new Error("Impossible de charger les participants des conversations privées.");
   const [messagesResult, pollsResult] = await Promise.all([
     selectedSpaceId
       ? context.supabase.from("communication_messages")
@@ -114,10 +122,16 @@ export default async function ConnectPage({ searchParams }: PageProps) {
     if (data) votedPollIds.add(poll.id);
   }
 
-  const memberLabels = new Map((membersResult.data ?? []).map((member) => [
-    member.user_id,
-    `Membre · ${member.user_id.slice(0, 8)}…`,
-  ]));
+  const memberLabels = new Map<string, string>([
+    ...(membersResult.data ?? []).map((member) => [member.user_id, `Membre · ${member.user_id.slice(0, 8)}…`] as [string, string]),
+    ...((directRecipientsResult.data ?? []) as { user_id: string; role_label: string }[]).map((member) => [
+      member.user_id, `${member.role_label} · ${member.user_id.slice(0, 8)}…`,
+    ] as [string, string]),
+  ]);
+  const directPeerBySpace = new Map<string, string>();
+  for (const participant of directMembershipsResult.data ?? []) {
+    if (participant.user_id !== context.user.id) directPeerBySpace.set(participant.space_id, memberLabels.get(participant.user_id) ?? `Membre · ${participant.user_id.slice(0, 8)}…`);
+  }
   const locationNames = new Map(context.locations.map((location) => [location.id, location.name]));
   const reportsResult = canCreateSpace
     ? await context.supabase.from("communication_message_reports")
@@ -147,10 +161,28 @@ export default async function ConnectPage({ searchParams }: PageProps) {
             <CardContent className="space-y-2">
               {spaces.map((space) => <Link key={space.id} href={`/connect?space=${space.id}`}
                 className={`flex items-start gap-2 rounded-lg border px-3 py-3 text-sm transition hover:bg-muted/60 ${space.id === selectedSpaceId ? "border-primary bg-primary/5" : "border-border"}`}>
-                {space.space_type === "announcement" ? <Megaphone className="mt-0.5 size-4 shrink-0 text-primary" /> : <MessageSquare className="mt-0.5 size-4 shrink-0 text-primary" />}
-                <span className="min-w-0"><span className="block truncate font-medium">{space.title}</span><span className="block text-xs text-muted-foreground">{space.location_id ? locationNames.get(space.location_id) ?? "Établissement" : "Entreprise"}</span></span>
+                {space.space_type === "announcement" ? <Megaphone className="mt-0.5 size-4 shrink-0 text-primary" /> : space.space_type === "direct" ? <UserRound className="mt-0.5 size-4 shrink-0 text-primary" /> : <MessageSquare className="mt-0.5 size-4 shrink-0 text-primary" />}
+                <span className="min-w-0"><span className="block truncate font-medium">{space.space_type === "direct" ? directPeerBySpace.get(space.id) ?? "Conversation privée" : space.title}</span><span className="block text-xs text-muted-foreground">{space.space_type === "direct" ? "Conversation individuelle" : space.location_id ? locationNames.get(space.location_id) ?? "Établissement" : "Entreprise"}</span></span>
               </Link>)}
               {!spaces.length ? <p className="py-4 text-sm text-muted-foreground">Aucun espace ne vous est encore attribué.</p> : null}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base"><UserRound className="size-4" /> Nouvelle conversation privée</CardTitle>
+              <CardDescription>Choisissez un membre actif de votre entreprise. Seuls vous deux pourrez lire cet échange.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form action={startDirectCommunication} className="space-y-3">
+                <select name="recipientId" defaultValue="" required className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm">
+                  <option value="" disabled>Choisir un membre</option>
+                  {((directRecipientsResult.data ?? []) as { user_id: string; role_label: string }[]).map((member) => (
+                    <option key={member.user_id} value={member.user_id}>{member.role_label} · {member.user_id.slice(0, 8)}…</option>
+                  ))}
+                </select>
+                <Button type="submit" className="w-full" disabled={!directRecipientsResult.data?.length}>Ouvrir la conversation</Button>
+              </form>
             </CardContent>
           </Card>
 
@@ -172,7 +204,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
         <div className="min-w-0 space-y-4">
           {selectedSpace ? <>
             <Card><CardContent className="flex items-center justify-between gap-3 p-4">
-              <div className="min-w-0"><h2 className="truncate font-semibold">{selectedSpace.title}</h2><p className="text-xs text-muted-foreground">{selectedSpaceLabel} · {selectedSpace.space_type === "announcement" ? "Annonces" : "Discussion d’équipe"}</p></div>
+              <div className="min-w-0"><h2 className="truncate font-semibold">{selectedSpace.title}</h2><p className="text-xs text-muted-foreground">{selectedSpace.space_type === "direct" ? `Conversation privée avec ${directPeerBySpace.get(selectedSpace.id) ?? "un membre"}` : `${selectedSpaceLabel} · ${selectedSpace.space_type === "announcement" ? "Annonces" : "Discussion d’équipe"}`}</p></div>
               <Badge variant="outline"><LockKeyhole className="mr-1 size-3" /> Privé</Badge>
             </CardContent></Card>
 
@@ -212,7 +244,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
               </CardContent>
             </Card>
 
-            <Card>
+            {selectedSpace.space_type !== "direct" ? <Card>
               <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Vote className="size-4" /> Sondages de l’équipe</CardTitle><CardDescription>Un vote par personne. Les résultats sont agrégés et ne révèlent pas les choix individuels.</CardDescription></CardHeader>
               <CardContent className="space-y-4">
                 {polls.map((poll) => {
@@ -239,7 +271,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
                   <Button type="submit" size="sm" variant="outline">Publier le sondage</Button>
                 </form>
               </CardContent>
-            </Card>
+            </Card> : null}
           </> : <Card><CardContent className="flex min-h-64 flex-col items-center justify-center p-8 text-center"><MessageSquare className="mb-3 size-8 text-muted-foreground" /><h2 className="font-semibold">Bienvenue dans DailyFlow Connect</h2><p className="mt-2 max-w-md text-sm text-muted-foreground">Les annonces, discussions et sondages auxquels vous êtes autorisé apparaîtront ici. Un responsable peut créer votre premier espace.</p></CardContent></Card>}
         </div>
       </div>
