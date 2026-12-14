@@ -53,12 +53,12 @@ export function AccountContactSettings() {
           setError("Saisissez une adresse e-mail valide.");
           return;
         }
-        const { error: updateError } = await supabase.auth.updateUser({ email: nextEmail });
+        const { error: updateError } = await supabase.auth.updateUser({ email: nextEmail }, { emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fsettings%3Fcontact%3Demail-updated` });
         if (updateError) throw updateError;
-        setPendingKind("email");
-        setCodeKind("email");
+        setPendingKind(null);
+        setCodeKind(null);
         setCode("");
-        setNotice("Un code ou un lien de confirmation vient d'être envoyé à cette adresse. Votre adresse actuelle reste active jusqu'à validation.");
+        setNotice("Un lien de confirmation vient d'être envoyé à cette adresse. Ouvrez-le pour terminer l'association. Votre adresse actuelle reste active jusque-là.");
       } else {
         const nextPhone = phoneInput.trim();
         if (!/^\+[1-9]\d{7,14}$/.test(nextPhone)) {
@@ -98,9 +98,7 @@ export function AccountContactSettings() {
     setNotice("");
     try {
       const supabase = createClient();
-      const { error: verifyError } = pendingKind === "email"
-        ? await supabase.auth.verifyOtp({ email: emailInput.trim().toLowerCase(), token: code.trim(), type: "email_change" })
-        : await supabase.auth.verifyOtp({ phone: phoneInput.trim(), token: code.trim(), type: "phone_change" });
+      const { error: verifyError } = await supabase.auth.verifyOtp({ phone: phoneInput.trim(), token: code.trim(), type: "phone_change" });
       if (verifyError) throw verifyError;
       const { data } = await supabase.auth.getUser();
       setEmail(data.user?.email ?? null);
@@ -110,7 +108,7 @@ export function AccountContactSettings() {
       setPendingKind(null);
       setCodeKind(null);
       setCode("");
-      setNotice(pendingKind === "email" ? "Adresse e-mail associée et vérifiée avec succès." : "Numéro de téléphone associé et vérifié avec succès.");
+      setNotice("Numéro de téléphone associé et vérifié avec succès.");
     } catch {
       setError("Code incorrect ou expiré. Demandez une nouvelle vérification.");
     } finally {
@@ -149,7 +147,7 @@ export function AccountContactSettings() {
 
       {codeKind ? (
         <form onSubmit={verifyChange} className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
-          <label htmlFor="contact-code" className="block text-sm font-medium">Code de confirmation {codeKind === "email" ? "reçu par e-mail" : "reçu par SMS"}</label>
+          <label htmlFor="contact-code" className="block text-sm font-medium">Code de confirmation reçu par SMS</label>
           <Input id="contact-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} placeholder="123456" value={code} onChange={(event) => setCode(event.target.value)} required />
           <Button type="submit" disabled={busy || code.trim().length !== 6}>{busy ? <LoaderCircle className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />} Confirmer l&apos;association</Button>
         </form>
