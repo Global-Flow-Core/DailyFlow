@@ -266,7 +266,6 @@ create policy "managers can create included locations within plan limit"
   with check (
     private.can_manage_org(organization_id)
     and is_primary = false
-    and subscription_id is null
     and private.can_add_org_location(organization_id)
   );
 
