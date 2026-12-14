@@ -7,6 +7,7 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 import { getUserPermissionCodes } from "@/lib/permissions";
 import { MODULES, moduleReadPermission } from "@/config/modules";
 import { UserAppearanceProvider } from "@/components/user-appearance-provider";
+import { NotificationRealtimeSync } from "@/components/notifications/notification-realtime-sync";
 import { DEFAULT_INTERFACE_PREFERENCES, type InterfacePreferences } from "@/lib/interface-preferences";
 
 // Les contrôles de session ne doivent pas être pré-rendus dans le shell public.
@@ -39,6 +40,12 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
 
   return (
     <UserAppearanceProvider preferences={appearance}>
+    {canOpenNotifications && permissionCodes.has("connect.read") ? (
+      <NotificationRealtimeSync
+        organizationId={activeOrganization.id}
+        userId={user.id}
+      />
+    ) : null}
     <div className="flex min-h-screen">
       <AppSidebar allowedModuleSlugs={allowedModuleSlugs} />
       <div className="flex min-w-0 flex-1 flex-col">
