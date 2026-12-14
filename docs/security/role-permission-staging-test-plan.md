@@ -4,11 +4,12 @@
 
 Ce document décrit les contrôles à exécuter sur une base Supabase isolée avant toute activation de la matrice de permissions de DailyFlow.
 
-- Base active identifiée : projet `DailyFlow` (`mimwarcjyhqfliuuzawz`).
-- Aucune migration de cette série n'a été appliquée à ce projet.
-- La création d'une branche Supabase a été refusée car le plan actuel ne prend pas en charge le branching.
-- La création d'un second projet dans l'organisation a été refusée par la limite de projets gratuits.
-- Ne pas remplacer les tests isolés par une exécution sur la base active.
+- Base de staging isolée : projet `DailyFlow-Staging` (`katjcbyrkredpfytafue`).
+- La base de staging contient 60 migrations appliquées et 50 tables publiques avec RLS activé.
+- Le Preview Vercel de `integration/phase-1-foundations` est READY sur le commit `c349885390744cfa43e2f315305493902f9a012a` ; compilation Next.js et vérification TypeScript terminées sans erreur.
+- Les variables `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` sont définies pour le Preview de cette branche uniquement. Les cibles Production restent distinctes.
+- La base de staging ne contient encore aucun utilisateur Auth (`auth.users = 0`) : aucun test avec de vrais JWT multi-rôles n'a donc été exécuté.
+- Le projet Supabase actif `DailyFlow` (`mimwarcjyhqfliuuzawz`) n'a reçu aucune migration de cette série. Ne pas remplacer les tests isolés par une exécution sur la base active.
 
 ## Matrice attendue
 
@@ -82,3 +83,24 @@ Ne pas prétendre que le chiffre d'affaires ou le coût d'achat est totalement p
 ## Règle de déploiement
 
 Aucune migration de ce lot ne doit être appliquée au projet Supabase actif, et aucune PR ne doit être fusionnée en production, tant que l'environnement isolé, les tests multi-rôles et le chantier de confidentialité des colonnes ne sont pas validés.
+
+
+## Résultats du premier contrôle staging — 14 décembre 2026
+
+### Vérifié
+
+- Les permissions attribuées par défaut à `employee` n'incluent pas `customers.read`, `finances.read`, `dashboard.read`, `employees.read` ni `subscription.read`.
+- Le rôle `employee` dispose de `sales.read`, `sales.create`, `sales.update`, `products.read`, `categories.read`, `stock.read`, `locations.read`, `connect.read` et `notifications.read`.
+- Les rôles `manager` et `viewer` n'ont pas `finances.read` dans la matrice observée.
+- Les privilèges SQL directs du rôle Postgres `authenticated` comprennent toujours SELECT sur des colonnes sensibles de `sales`, `sale_items`, `sale_payments` et SELECT/INSERT/UPDATE sur `products.cost_minor`. La confidentialité financière des employés n'est donc PAS validée au niveau PostgREST.
+- Les Security Advisors signalent 2 fonctions SECURITY DEFINER accessibles à `anon` : `get_public_feedback_form` et `submit_customer_feedback`. Ces endpoints publics sont intentionnels pour le formulaire d'avis, mais doivent faire l'objet d'un contrôle anti-abus/rate limiting et d'une revue de leurs validations.
+- Les Advisors signalent aussi 37 fonctions SECURITY DEFINER accessibles à `authenticated`. Leur présence n'est pas une preuve d'exploitation : chaque fonction doit être revue pour vérifier l'identité, l'appartenance à l'organisation, les permissions, l'accès à l'établissement et un `search_path` fixe.
+
+### Tests encore à faire
+
+- Créer des comptes Auth de test isolés pour owner, admin, manager, employee et viewer, puis exécuter les scénarios avec leurs JWT réels.
+- Vérifier navigation, accès direct aux pages, isolation inter-organisation et inter-établissement.
+- Vérifier les refus directs PostgREST sur les colonnes financières après mise en place de la séparation de données.
+- Vérifier les RPC avec et sans permissions et contrôler les journaux d'erreurs du Preview.
+
+Aucun résultat de test Auth ou de confidentialité PostgREST ne doit être déclaré réussi avant ces tests réels.
