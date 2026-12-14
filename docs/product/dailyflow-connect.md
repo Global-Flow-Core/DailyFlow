@@ -8,7 +8,8 @@ Un espace de communication intégré à DailyFlow pour partager les informations
 - Conversations de groupe par établissement/équipe et, après durcissement, conversations individuelles.
 - Sondages à choix unique, avec date de clôture et résultats agrégés.
 - Notifications internes pour nouveaux messages, annonces et sondages.
-- Signalement, modération, pièces jointes et calendrier d'équipe dans les étapes suivantes.
+- Signalement des messages par les membres et file de modération réservée aux responsables autorisés.
+- Conversations individuelles employeur-employé prévues dans une étape suivante, avec consentement/autorisation et contrôle strict des membres.
 
 ## Règles de sécurité
 - Chaque espace possède un organization_id; les espaces par établissement ont aussi un location_id.
@@ -26,6 +27,7 @@ Migrations :
 - 20261213171000_dailyflow_connect_rls_recursion_fix.sql : fonction de vérification d'appartenance pour éviter les récursions de policies RLS.
 - 20261213172000_dailyflow_connect_notifications_polls.sql : notifications internes, création de sondage et lecture agrégée des résultats ; les votes individuels ne sont lisibles que par leur auteur.
 - 20261213173000_dailyflow_connect_notification_grants.sql : limite la mise à jour des notifications au seul marqueur read_at.
+- 20261214120000_dailyflow_connect_message_moderation.sql : signalements de messages, conservation du texte signalé pour examen et RPC de modération (examiner, classer sans suite ou retirer le message).
 
 ## Version de départ
 Le premier périmètre est volontairement simple : annonces et groupes, messages texte, sondages non anonymes à choix unique et notifications dans l'application. Pas de pièces jointes, appels audio/vidéo, partage de fichiers, messagerie externe ou sondages anonymes au lancement.
@@ -35,12 +37,13 @@ Le premier périmètre est volontairement simple : annonces et groupes, messages
 - Vérifier l'impossibilité d'accéder à un espace sans y être membre, y compris par API.
 - Vérifier qu'un employé ne peut pas s'ajouter à un espace ou modifier ses membres.
 - Vérifier qu'un membre ne peut pas lire les votes individuels des autres.
+- Vérifier qu'un signalement ne peut être créé que par un membre de l'espace, qu'un membre ne peut pas signaler ses propres messages et que seul un responsable autorisé peut traiter un signalement.
 - Tester les fermetures de sondage, les résultats différés et les notifications.
 - Tester les messages trop longs, contenus vides, membres désactivés et espaces archivés.
 
-## État exact au 13 décembre 2026
+## État exact au 14 décembre 2026
 - La navigation /connect et la documentation produit existaient déjà.
-- Les quatre migrations SQL ci-dessus viennent d'être ajoutées à la branche integration/phase-1-foundations.
-- La page /connect reste encore une page de préparation ; les formulaires et l'interface de conversation ne sont pas encore reliés aux nouvelles tables.
-- Les migrations ne sont pas appliquées au projet Supabase actif. Aucun test SQL/RLS sur environnement isolé n'a été exécuté.
+- Les migrations de base, notifications et modération sont présentes sur la branche integration/phase-1-foundations.
+- La page /connect est reliée aux espaces, messages, sondages et notifications. Les formulaires de signalement et la file de modération sont également ajoutés sur la branche.
+- Les migrations ne sont pas appliquées au projet Supabase actif. Aucun test SQL/RLS sur environnement isolé n'a été exécuté. Le système de conversations individuelles n'est pas encore implémenté.
 - Aucune mise en production ni fusion de PR n'a été faite.
