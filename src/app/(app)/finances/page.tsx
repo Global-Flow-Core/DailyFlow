@@ -197,8 +197,8 @@ export default async function FinancesPage({ searchParams }: PageProps) {
     ...revenueRows.map((item) => ({ id: item.id, date: item.revenue_date, label: item.description, category: item.category, amount: Number(item.amount_minor), positive: true })),
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
 
-  const periodLabel = new Intl.DateTimeFormat("fr-FR", { timeZone: timezone, dateStyle: "medium" }).format(new Date(to + "T12:00:00"))
-    + " · " + new Intl.DateTimeFormat("fr-FR", { timeZone: timezone, dateStyle: "medium" }).format(new Date(from + "T12:00:00"));
+  const periodLabel = new Intl.DateTimeFormat("fr-FR", { timeZone: timezone, dateStyle: "medium" }).format(new Date(from + "T12:00:00"))
+    + " → " + new Intl.DateTimeFormat("fr-FR", { timeZone: timezone, dateStyle: "medium" }).format(new Date(to + "T12:00:00"));
 
   return (
     <div className="space-y-6">
