@@ -169,37 +169,40 @@ export default async function ConnectPage({ searchParams }: PageProps) {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base"><UserRound className="size-4" /> Nouvelle conversation privée</CardTitle>
-              <CardDescription>Choisissez un membre actif de votre entreprise. Seuls vous deux pourrez lire cet échange.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form action={startDirectCommunication} className="space-y-3">
-                <select name="recipientId" defaultValue="" required className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm">
-                  <option value="" disabled>Choisir un membre</option>
-                  {((directRecipientsResult.data ?? []) as { user_id: string; role_label: string }[]).map((member) => (
-                    <option key={member.user_id} value={member.user_id}>{member.role_label} · {member.user_id.slice(0, 8)}…</option>
-                  ))}
-                </select>
-                <Button type="submit" className="w-full" disabled={!directRecipientsResult.data?.length}>Ouvrir la conversation</Button>
-              </form>
-            </CardContent>
-          </Card>
-
-          {canCreateSpace ? <Card>
-            <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-base"><Plus className="size-4" /> Nouvel espace</CardTitle><CardDescription>Créez une annonce ou un groupe et choisissez ses membres.</CardDescription></CardHeader>
-            <CardContent><form action={createCommunicationSpace} className="space-y-3">
-              <Input name="title" minLength={2} maxLength={120} placeholder="Nom de l’espace" required />
-              <textarea name="description" maxLength={500} rows={2} placeholder="Description (facultative)" className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm" />
-              <select name="spaceType" defaultValue="group" className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"><option value="group">Groupe de discussion</option><option value="announcement">Annonces officielles</option></select>
-              <select name="locationId" defaultValue="" className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"><option value="">Toute l’entreprise</option>{context.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
-              <fieldset className="space-y-2"><legend className="text-xs font-medium text-muted-foreground">Membres à ajouter</legend><div className="max-h-40 space-y-2 overflow-y-auto rounded-md border p-2">
-                {(membersResult.data ?? []).map((member) => <label key={member.user_id} className="flex items-center gap-2 text-xs"><input type="checkbox" name="memberIds" value={member.user_id} defaultChecked={member.user_id === context.user.id} className="accent-primary" />{memberLabels.get(member.user_id)}</label>)}
-              </div></fieldset>
-              <Button type="submit" className="w-full">Créer l’espace</Button>
-            </form></CardContent>
-          </Card> : null}
+          <details className="group rounded-xl border border-border bg-card p-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm font-medium transition hover:bg-muted/60 [&::-webkit-details-marker]:hidden">
+              <span className="flex items-center gap-2"><Plus className="size-5 rounded-full bg-primary p-0.5 text-primary-foreground" /> Nouvelle discussion</span>
+              <span className="text-xs text-muted-foreground group-open:hidden">Créer ou ajouter</span>
+              <span className="hidden text-xs text-muted-foreground group-open:inline">Fermer</span>
+            </summary>
+            <div className="mt-3 space-y-4 border-t pt-3">
+              <section className="space-y-2">
+                <div><h3 className="text-sm font-semibold">Créer un groupe</h3><p className="text-xs text-muted-foreground">Ouvrir un espace commun et choisir les membres.</p></div>
+                {canCreateSpace ? <form action={createCommunicationSpace} className="space-y-3">
+                  <Input name="title" minLength={2} maxLength={120} placeholder="Nom du groupe" required />
+                  <textarea name="description" maxLength={500} rows={2} placeholder="Description (facultative)" className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm" />
+                  <input type="hidden" name="spaceType" value="group" />
+                  <select name="locationId" defaultValue="" className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"><option value="">Toute l’entreprise</option>{context.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
+                  <fieldset className="space-y-2"><legend className="text-xs font-medium text-muted-foreground">Membres à ajouter</legend><div className="max-h-40 space-y-2 overflow-y-auto rounded-md border p-2">
+                    {(membersResult.data ?? []).map((member) => <label key={member.user_id} className="flex items-center gap-2 text-xs"><input type="checkbox" name="memberIds" value={member.user_id} defaultChecked={member.user_id === context.user.id} className="accent-primary" />{memberLabels.get(member.user_id)}</label>)}
+                  </div></fieldset>
+                  <Button type="submit" className="w-full">Créer le groupe</Button>
+                </form> : <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">La création de groupes est réservée aux membres autorisés.</p>}
+              </section>
+              <section className="space-y-2 border-t pt-3">
+                <div><h3 className="text-sm font-semibold">Discussion individuelle</h3><p className="text-xs text-muted-foreground">Démarrer un échange privé avec un membre actif.</p></div>
+                <form action={startDirectCommunication} className="space-y-2">
+                  <select name="recipientId" defaultValue="" required className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm">
+                    <option value="" disabled>Choisir un membre</option>
+                    {((directRecipientsResult.data ?? []) as { user_id: string; role_label: string }[]).map((member) => (
+                      <option key={member.user_id} value={member.user_id}>{member.role_label} · {member.user_id.slice(0, 8)}…</option>
+                    ))}
+                  </select>
+                  <Button type="submit" className="w-full" variant="outline" disabled={!directRecipientsResult.data?.length}>Démarrer la discussion</Button>
+                </form>
+              </section>
+            </div>
+          </details>
         </aside>
 
         <div className="min-w-0 space-y-4">
