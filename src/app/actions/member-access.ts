@@ -163,3 +163,40 @@ export async function revokeEmployeeInvitation(formData: FormData) {
   revalidatePath("/members");
   redirect("/members?success=revoked");
 }
+
+
+export async function terminateOrganizationMember(formData: FormData) {
+  const memberId = String(formData.get("memberId") ?? "").trim();
+  const reason = String(formData.get("reason") ?? "").trim();
+  const departureDate = String(formData.get("departureDate") ?? "").trim();
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (!UUID_PATTERN.test(memberId) ||
+      !["dismissal", "resignation", "contract_end", "mutual_agreement", "retirement", "other"].includes(reason) ||
+      !/^\\d{4}-\\d{2}-\\d{2}$/.test(departureDate) ||
+      notes.length > 1000) {
+    redirect("/members?error=invalid");
+  }
+
+  const context = await getActiveBusinessContext();
+  const organizationId = context.activeOrganization.id;
+  const role = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
+  if (role !== "owner" && role !== "admin") redirect("/members?error=forbidden");
+
+  const { error } = await context.supabase.rpc("terminate_organization_member", {
+    p_organization_id: organizationId,
+    p_member_id: memberId,
+    p_reason: reason,
+    p_departure_date: departureDate,
+    p_notes: notes || null,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/members?error=forbidden");
+    if (error.code === "22023" || error.code === "P0002") redirect("/members?error=invalid");
+    redirect("/members?error=save");
+  }
+
+  revalidatePath("/members");
+  revalidatePath("/members/activity");
+  redirect("/members?success=terminated");
+}
