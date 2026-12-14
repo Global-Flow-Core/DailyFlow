@@ -33,16 +33,29 @@ export default async function ProductsPage({ searchParams }: PageProps) {
   const params = searchParams ? await searchParams : {};
 
   const categoriesPromise = context.supabase.from("product_categories").select("id, name, is_active").eq("organization_id", context.activeOrganization.id).order("name");
-  const productsPromise = canViewCosts
-    ? context.supabase.from("products").select("id, name, sku, barcode, category_id, unit_code, price_minor, cost_minor, track_inventory, is_active, created_at").eq("organization_id", context.activeOrganization.id).order("name")
-    : context.supabase.from("products").select("id, name, sku, barcode, category_id, unit_code, price_minor, track_inventory, is_active, created_at").eq("organization_id", context.activeOrganization.id).order("name");
+  const productsPromise = context.supabase
+    .from("products")
+    .select("id, name, sku, barcode, category_id, unit_code, price_minor, track_inventory, is_active, created_at")
+    .eq("organization_id", context.activeOrganization.id)
+    .order("name");
   const [productsResult, categoriesResult] = await Promise.all([productsPromise, categoriesPromise]);
 
   if (productsResult.error || categoriesResult.error) {
     throw new Error("Impossible de charger le catalogue.");
   }
 
-  const products = (productsResult.data ?? []).map((product) => ({ ...product, cost_minor: "cost_minor" in product ? product.cost_minor : null }));
+  const costByProduct = new Map<string, number | null>();
+  if (canViewCosts) {
+    const { data, error } = await context.supabase.rpc("get_product_costs", {
+      p_organization_id: context.activeOrganization.id,
+    });
+    if (error) throw new Error("Impossible de charger les coûts des produits.");
+    for (const row of data ?? []) costByProduct.set(row.product_id, row.cost_minor === null ? null : Number(row.cost_minor));
+  }
+  const products = (productsResult.data ?? []).map((product) => ({
+    ...product,
+    cost_minor: canViewCosts ? costByProduct.get(product.id) ?? null : null,
+  }));
   const categories = categoriesResult.data ?? [];
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
 
