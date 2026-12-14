@@ -35,14 +35,34 @@ drop policy if exists "Organization owners can read role permission configs"
 create policy "Organization owners can read role permission configs"
   on public.organization_role_permission_configs
   for select to authenticated
-  using (private.is_org_owner(organization_id));
+  using (
+    private.is_org_owner(organization_id)
+    or exists (
+      select 1
+      from public.organization_members m
+      where m.organization_id = organization_role_permission_configs.organization_id
+        and m.role_id = organization_role_permission_configs.role_id
+        and m.user_id = (select auth.uid())
+        and m.status = 'active'
+    )
+  );
 
 drop policy if exists "Organization owners can read role permission overrides"
   on public.organization_role_permissions;
 create policy "Organization owners can read role permission overrides"
   on public.organization_role_permissions
   for select to authenticated
-  using (private.is_org_owner(organization_id));
+  using (
+    private.is_org_owner(organization_id)
+    or exists (
+      select 1
+      from public.organization_members m
+      where m.organization_id = organization_role_permissions.organization_id
+        and m.role_id = organization_role_permissions.role_id
+        and m.user_id = (select auth.uid())
+        and m.status = 'active'
+    )
+  );
 
 revoke all on public.organization_role_permission_configs from anon, authenticated;
 revoke all on public.organization_role_permissions from anon, authenticated;
