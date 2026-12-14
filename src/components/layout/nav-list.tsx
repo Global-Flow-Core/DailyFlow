@@ -19,7 +19,7 @@ export function NavList({ onNavigate, allowedModuleSlugs }: { onNavigate?: () =>
           {modulesInGroup(group.key).some((mod) => allowedModuleSlugs.includes(mod.slug)) ? <ul className="flex flex-col gap-1">
             {modulesInGroup(group.key).filter((mod) => allowedModuleSlugs.includes(mod.slug)).map((mod) => {
               const href = moduleHref(mod);
-              const active = isActivePath(pathname, href);
+              const active = isActivePath(pathname, href) || (mod.slug === "settings" && ["/permissions", "/notifications"].some((path) => isActivePath(pathname, path)));
               const Icon = mod.icon;
               return (
                 <li key={mod.slug}>
