@@ -74,6 +74,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   if (spacesResult.error) throw new Error("Impossible de charger les espaces Connect.");
   if (notificationsResult.error) throw new Error("Impossible de charger les notifications Connect.");
   if (membersResult.error) throw new Error("Impossible de charger les membres de l’entreprise.");
+  if (directRecipientsResult.error) throw new Error("Impossible de charger les destinataires des conversations privées.");
 
   const spaces = spacesResult.data ?? [];
   const selectedSpaceId = spaces.some((space) => space.id === params.space) ? params.space! : spaces[0]?.id;
@@ -310,7 +311,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
       <Card>
         <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Bell className="size-4" /> Notifications récentes</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          {(notificationsResult.data ?? []).map((notification) => <div key={notification.id} className="flex items-center justify-between gap-3 rounded-lg border p-3"><div className="min-w-0"><p className="text-sm font-medium">{notification.notification_type === "announcement" ? "Nouvelle annonce" : notification.notification_type === "new_poll" ? "Nouveau sondage" : "Nouveau message"}</p><p className="text-xs text-muted-foreground">{dateLabel(notification.created_at)}</p></div><form action={markCommunicationNotificationRead}><input type="hidden" name="notificationId" value={notification.id} /><Button type="submit" variant="ghost" size="sm"><CheckCheck className="size-4" /><span className="sr-only">Marquer comme lu</span></Button></form></div>)}
+          {(notificationsResult.data ?? []).map((notification) => <div key={notification.id} className="flex items-center justify-between gap-3 rounded-lg border p-3"><Link href={`/connect?space=${notification.space_id}`} className="min-w-0 flex-1 hover:underline"><p className="text-sm font-medium">{notification.notification_type === "announcement" ? "Nouvelle annonce" : notification.notification_type === "new_poll" ? "Nouveau sondage" : "Nouveau message"}</p><p className="text-xs text-muted-foreground">{dateLabel(notification.created_at)}</p></Link><form action={markCommunicationNotificationRead}><input type="hidden" name="notificationId" value={notification.id} /><Button type="submit" variant="ghost" size="sm"><CheckCheck className="size-4" /><span className="sr-only">Marquer comme lu</span></Button></form></div>)}
           {!notificationsResult.data?.length ? <p className="text-sm text-muted-foreground">Aucune nouvelle notification.</p> : null}
         </CardContent>
       </Card>
