@@ -108,6 +108,22 @@ export async function markCommunicationNotificationRead(formData: FormData) {
     .eq("recipient_id", context.user.id);
   if (error) fail("save");
   revalidatePath("/connect");
+  revalidatePath("/notifications");
+  revalidatePath("/", "layout");
+}
+
+export async function markAllCommunicationNotificationsRead() {
+  const context = await getActiveBusinessContext();
+  const { error } = await context.supabase.from("communication_notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("recipient_id", context.user.id)
+    .is("read_at", null);
+  if (error) fail("save");
+  revalidatePath("/connect");
+  revalidatePath("/notifications");
+  revalidatePath("/", "layout");
+  redirect("/notifications?view=all&success=all-read");
 }
 
 export async function markCommunicationSpaceRead(formData: FormData) {
