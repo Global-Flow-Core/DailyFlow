@@ -94,18 +94,25 @@ export default async function SalesPage({ searchParams }: PageProps) {
 
   const organizationId = context.activeOrganization.id;
   const locationId = context.activeLocation.id;
-  type SaleRow = { id: string; sale_number: string; customer_id: string | null; status: string; currency: string; total_minor: number | null; paid_minor: number | null; sold_at: string | null; created_at: string };
+  type SaleRow = { id: string; sale_number: string; customer_id: string | null; status: string; currency: string; total_minor: number | null; paid_minor: number | null; sold_at: string | null; created_at: string; item_count: number | null };
   let saleList: SaleRow[] = [];
   if (canViewFinancials) {
-    const { data, error } = await context.supabase.from("sales").select("id, sale_number, customer_id, status, currency, total_minor, paid_minor, sold_at, created_at").eq("organization_id", organizationId).eq("location_id", locationId).order("sold_at", { ascending: false }).limit(50);
+    const { data, error } = await context.supabase.rpc("get_sales_financial_rows", {
+      p_organization_id: organizationId,
+      p_location_id: locationId,
+    });
     if (error) throw new Error("Impossible de charger les ventes.");
-    saleList = (data ?? []).map((sale) => ({ ...sale, total_minor: Number(sale.total_minor), paid_minor: Number(sale.paid_minor) }));
+    saleList = (data ?? []).map((sale) => ({
+      ...sale,
+      total_minor: Number(sale.total_minor),
+      paid_minor: Number(sale.paid_minor),
+      item_count: Number(sale.item_count),
+    }));
   } else {
     const { data, error } = await context.supabase.from("sales").select("id, sale_number, customer_id, status, sold_at, created_at").eq("organization_id", organizationId).eq("location_id", locationId).order("sold_at", { ascending: false }).limit(50);
     if (error) throw new Error("Impossible de charger les ventes.");
-    saleList = (data ?? []).map((sale) => ({ ...sale, currency: context.activeOrganization.base_currency, total_minor: null, paid_minor: null }));
+    saleList = (data ?? []).map((sale) => ({ ...sale, currency: context.activeOrganization.base_currency, total_minor: null, paid_minor: null, item_count: null }));
   }
-  const saleIds = saleList.map((sale) => sale.id);
 
   let products: Array<{ id: string; name: string; sku: string | null; price_minor: number; unit_code: string }> = [];
   if (canCreate && canReadCatalog) {
@@ -129,23 +136,6 @@ export default async function SalesPage({ searchParams }: PageProps) {
       .order("name");
     if (error) throw new Error("Impossible de charger les clients.");
     customers = data ?? [];
-  }
-
-  let saleItemCounts = new Map<string, number>();
-  // Sale-item rows include unit prices and line totals. Until an operational-only
-  // projection exists, load their counts only for users with finance visibility.
-  if (canViewFinancials && saleIds.length > 0) {
-    const { data, error } = await context.supabase
-      .from("sale_items")
-      .select("sale_id")
-      .eq("organization_id", organizationId)
-      .eq("location_id", locationId)
-      .in("sale_id", saleIds);
-    if (error) throw new Error("Impossible de charger les lignes de vente.");
-    saleItemCounts = (data ?? []).reduce((counts, item) => {
-      counts.set(item.sale_id, (counts.get(item.sale_id) ?? 0) + 1);
-      return counts;
-    }, new Map<string, number>());
   }
 
   const customerNames = new Map(customers.map((customer) => [customer.id, customer.name]));
@@ -339,7 +329,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
                       <td className="px-4 py-3 text-muted-foreground">
                         {sale.customer_id ? customerNames.get(sale.customer_id) ?? "Client" : "Sans client"}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums">{canViewFinancials ? saleItemCounts.get(sale.id) ?? 0 : "—"}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{canViewFinancials ? sale.item_count ?? 0 : "—"}</td>
                       {canViewFinancials ? (
                         <>
                           <td className="px-4 py-3 text-right font-medium tabular-nums">
