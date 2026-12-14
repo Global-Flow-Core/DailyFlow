@@ -55,9 +55,9 @@ create table public.activity_events (
   visibility text not null check (visibility in ('management','finance','sales','inventory','hr')),
   details jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
-  constraint activity_events_location_same_org_fk
-    foreign key (organization_id,location_id)
-    references public.locations(organization_id,id) on delete set null
+  constraint activity_events_location_fk
+    foreign key (location_id)
+    references public.locations(id) on delete set null
 );
 create index activity_events_org_created_idx
   on public.activity_events(organization_id,created_at desc);
@@ -319,8 +319,8 @@ begin
   if p_status is null or p_status not in ('active','on_leave','suspended') then
     raise exception 'invalid_employee_status' using errcode='22023';
   end if;
-  if not exists (select 1 from public.employees e where e.id=p_employee_id and e.organization_id=p_organization_id) then
-    raise exception 'employee_not_found' using errcode='P0002';
+  if not exists (select 1 from public.employees e where e.id=p_employee_id and e.organization_id=p_organization_id and e.status <> 'terminated') then
+    raise exception 'employee_not_active' using errcode='P0002';
   end if;
   if not exists (
     select 1 from public.employee_locations el where el.employee_id=p_employee_id
@@ -329,9 +329,8 @@ begin
     select 1 from public.employee_locations el where el.employee_id=p_employee_id
       and el.organization_id=p_organization_id and not private.can_access_location(el.location_id)
   ) then raise exception 'forbidden' using errcode='42501'; end if;
-  update public.employees set status=p_status,departure_reason=null,departure_date=null,
-    departure_notes=null,departed_at=null,departed_by=null,updated_at=now()
-  where id=p_employee_id and organization_id=p_organization_id;
+  update public.employees set status=p_status,updated_at=now()
+  where id=p_employee_id and organization_id=p_organization_id and status <> 'terminated';
 end;
 $function$;
 
