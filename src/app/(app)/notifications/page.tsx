@@ -200,7 +200,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
             </CardContent>
           </Card>
           <p className="text-xs text-muted-foreground">
-            L’historique affiche les 100 notifications les plus récentes de l’établissement/entreprise actif.
+            L’historique affiche les 100 notifications les plus récentes de l’entreprise active.
           </p>
         </>
       )}
