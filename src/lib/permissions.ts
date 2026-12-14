@@ -46,11 +46,32 @@ export async function getUserPermissionCodes(
     return new Set();
   }
 
-  const { data: rolePermissions, error: rolePermissionsError } = await supabase
-    .from("role_permissions")
-    .select("permission_id")
-    .eq("role_id", membership.role_id);
+  // A customized role uses its organization's explicit grants. Untouched roles
+  // continue to inherit the shared system defaults from role_permissions.
+  const scopedSupabase = supabase as SupabaseClient;
+  const { data: roleConfig, error: roleConfigError } = await scopedSupabase
+    .from("organization_role_permission_configs")
+    .select("role_id")
+    .eq("organization_id", organizationId)
+    .eq("role_id", membership.role_id)
+    .maybeSingle();
 
+  if (roleConfigError) {
+    throw new Error("Impossible de vérifier la personnalisation des autorisations.");
+  }
+
+  const rolePermissionsQuery = roleConfig
+    ? scopedSupabase
+        .from("organization_role_permissions")
+        .select("permission_id")
+        .eq("organization_id", organizationId)
+        .eq("role_id", membership.role_id)
+    : scopedSupabase
+        .from("role_permissions")
+        .select("permission_id")
+        .eq("role_id", membership.role_id);
+
+  const { data: rolePermissions, error: rolePermissionsError } = await rolePermissionsQuery;
   if (rolePermissionsError) {
     throw new Error("Impossible de charger les autorisations de votre rôle.");
   }
