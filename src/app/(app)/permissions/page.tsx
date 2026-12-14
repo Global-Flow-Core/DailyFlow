@@ -31,6 +31,7 @@ export default async function PermissionsPage() {
     context.supabase.from("permissions").select("id,code,name,description").order("code"),
     context.supabase.from("organization_members").select("id,user_id,role_id,status,created_at").eq("organization_id", organizationId).order("created_at"),
     context.supabase.from("member_locations").select("member_id,location_id").eq("organization_id", organizationId),
+    context.supabase.from("organization_role_permission_configs").select("role_id").eq("organization_id", organizationId),
   ]);
 
   if (rolesResult.error || permissionsResult.error || membersResult.error || assignmentsResult.error || configsResult.error) {
