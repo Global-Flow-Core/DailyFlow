@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Activity, LockKeyhole, MapPin, Users } from "lucide-react";
 
-import { assignMemberLocation, revokeEmployeeInvitation, terminateOrganizationMember } from "@/app/actions/member-access";
+import { assignMemberLocation, promoteOrganizationMember, revokeEmployeeInvitation, terminateOrganizationMember } from "@/app/actions/member-access";
 import { InvitationForm } from "@/components/members/invitation-form";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -143,6 +143,9 @@ export default async function MembersPage({ searchParams }: PageProps) {
       {params.success === "terminated" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le départ a été enregistré. Les accès de ce membre à cette entreprise sont désormais désactivés.</p>
       ) : null}
+      {params.success === "promoted" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le nouveau grade a été attribué. Les permissions de ce grade sont désormais appliquées.</p>
+      ) : null}
       {params.success === "assignment" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           L&apos;établissement a été attribué au membre.
@@ -217,6 +220,25 @@ export default async function MembersPage({ searchParams }: PageProps) {
                 </div>
                 {member.status === "active" ? (
                   <div className="mt-3 space-y-3 border-t pt-3">
+                    <details className="rounded-md border border-primary/20 p-3">
+                      <summary className="cursor-pointer text-sm font-medium">Promouvoir / changer le grade</summary>
+                      <p className="mt-2 text-xs text-muted-foreground">Le nouveau grade détermine les fonctionnalités accessibles. Les droits de chaque grade se règlent dans <Link href="/permissions" className="font-medium text-primary underline underline-offset-4">Rôles et permissions</Link>. Toute promotion est inscrite dans l&apos;historique de l&apos;entreprise.</p>
+                      <form action={promoteOrganizationMember} className="mt-3 grid gap-2 sm:grid-cols-2">
+                        <input type="hidden" name="memberId" value={member.id} />
+                        <label className="grid gap-1 text-xs font-medium">Nouveau grade
+                          <select name="newRoleId" required defaultValue="" className="h-9 rounded-md border border-input bg-card px-2 text-sm">
+                            <option value="" disabled>Choisir un grade</option>
+                            {(rolesResult.data ?? []).filter((candidate) => candidate.code !== "owner" && (role === "owner" || candidate.code !== "admin") && candidate.id !== member.role_id).map((candidate) => (
+                              <option key={candidate.id} value={candidate.id}>{candidate.name}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="grid gap-1 text-xs font-medium">Note (facultatif)
+                          <input name="notes" maxLength={1000} className="h-9 rounded-md border border-input bg-card px-3 text-sm" placeholder="Motif ou commentaire" />
+                        </label>
+                        <div className="sm:col-span-2"><Button type="submit" size="sm">Confirmer le nouveau grade</Button></div>
+                      </form>
+                    </details>
                     {availableLocations.length > 0 ? (
                       <form action={assignMemberLocation} className="flex flex-col gap-2 sm:flex-row sm:items-end">
                         <input type="hidden" name="memberId" value={member.id} />
