@@ -161,7 +161,7 @@ describe("sorties RPC et confidentialité financière", () => {
 
   it("désactive l'ancien RPC complete_sale à un seul argument", () => {
     expect(salesOutputMigration).toMatch(
-      /revoke execute on function public\\.complete_sale\\(uuid\\) from public, anon, authenticated/i,
+      /revoke execute on function public\.complete_sale\(uuid\) from public, anon, authenticated/i,
     );
   });
 });
