@@ -52,7 +52,7 @@ export function InvitationForm({ roles, locations, canAssignAdmin }: { roles: Ro
           ) : (
             <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
               Numéro de téléphone
-              <input name="phone" type="tel" required inputMode="tel" placeholder="+2250700000000" pattern="\\+[1-9][0-9]{7,14}" className="h-10 rounded-md border border-input bg-card px-3 font-normal" />
+              <input name="phone" type="tel" required inputMode="tel" placeholder="+2250700000000" pattern="\+[1-9][0-9]{7,14}" className="h-10 rounded-md border border-input bg-card px-3 font-normal" />
               <span className="text-xs font-normal text-muted-foreground">Le membre devra créer ou utiliser un compte avec ce numéro vérifié. Format international.</span>
             </label>
           )}
