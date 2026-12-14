@@ -6,6 +6,7 @@ create table public.communication_message_reports (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
   message_id uuid not null,
+  reported_message_body text not null,
   reporter_id uuid not null references auth.users(id),
   reason text not null check (reason in ('inappropriate','harassment','spam','confidential_data','other')),
   details text check (details is null or length(details) <= 1000),
@@ -44,6 +45,7 @@ declare
   v_report_id uuid;
   v_sender_id uuid;
   v_space_id uuid;
+  v_message_body text;
 begin
   if (select auth.uid()) is null then
     raise exception 'unauthorized' using errcode='42501';
@@ -53,7 +55,7 @@ begin
     raise exception 'invalid_report' using errcode='22023';
   end if;
 
-  select m.sender_id,m.space_id into v_sender_id,v_space_id
+  select m.sender_id,m.space_id,m.body into v_sender_id,v_space_id,v_message_body
   from public.communication_messages m
   where m.id=p_message_id and m.organization_id=p_organization_id
     and m.deleted_at is null;
@@ -65,9 +67,9 @@ begin
   end if;
 
   insert into public.communication_message_reports(
-    organization_id,message_id,reporter_id,reason,details
+    organization_id,message_id,reported_message_body,reporter_id,reason,details
   ) values (
-    p_organization_id,p_message_id,(select auth.uid()),p_reason,
+    p_organization_id,p_message_id,v_message_body,(select auth.uid()),p_reason,
     nullif(btrim(coalesce(p_details,'')),'')
   )
   on conflict (message_id,reporter_id) do nothing
