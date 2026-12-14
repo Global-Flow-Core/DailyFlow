@@ -45,10 +45,10 @@ export function AcceptInvitation() {
 
   const copy: Record<Status, { title: string; description: string }> = {
     checking: { title: "Vérification de votre invitation", description: "Nous vérifions votre session et le lien sécurisé." },
-    login: { title: "Connectez-vous pour continuer", description: "Connectez-vous avec l'adresse e-mail qui a reçu l'invitation, puis ouvrez à nouveau le lien reçu." },
+    login: { title: "Connectez-vous pour continuer", description: "Connectez-vous avec l'adresse e-mail ou le numéro de téléphone auquel l'invitation a été envoyée, puis ouvrez à nouveau le lien." },
     accepting: { title: "Activation de votre accès", description: "Votre compte est en cours de rattachement à l'entreprise et aux établissements autorisés." },
     success: { title: "Invitation acceptée", description: "Votre accès est activé. Vous pouvez maintenant ouvrir votre espace DailyFlow." },
-    invalid: { title: "Invitation invalide ou expirée", description: "Ce lien a déjà été utilisé, a été révoqué, a expiré ou ne correspond pas à l'adresse e-mail connectée." },
+    invalid: { title: "Invitation invalide ou expirée", description: "Ce lien a déjà été utilisé, a été révoqué, a expiré ou ne correspond pas à l'adresse e-mail ou au numéro vérifié du compte connecté." },
     error: { title: "Impossible de traiter l'invitation", description: "Une erreur technique est survenue. Demandez à votre employeur de vérifier l'invitation." },
   };
 
