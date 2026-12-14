@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { KeyRound, ShieldCheck, Users } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
@@ -23,6 +24,7 @@ export default async function PermissionsPage() {
   await requireModuleReadPermission("permissions");
   const context = await getActiveBusinessContext();
   const organizationId = context.activeOrganization.id;
+  const scopedSupabase = context.supabase as SupabaseClient;
   const currentRole = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
   const canManage = currentRole === "owner";
 
@@ -31,7 +33,7 @@ export default async function PermissionsPage() {
     context.supabase.from("permissions").select("id,code,name,description").order("code"),
     context.supabase.from("organization_members").select("id,user_id,role_id,status,created_at").eq("organization_id", organizationId).order("created_at"),
     context.supabase.from("member_locations").select("member_id,location_id").eq("organization_id", organizationId),
-    context.supabase.from("organization_role_permission_configs").select("role_id").eq("organization_id", organizationId),
+    scopedSupabase.from("organization_role_permission_configs").select("role_id").eq("organization_id", organizationId),
   ]);
 
   if (rolesResult.error || permissionsResult.error || membersResult.error || assignmentsResult.error || configsResult.error) {
@@ -52,7 +54,7 @@ export default async function PermissionsPage() {
 
   const customizedRoleIds = (configsResult.data ?? []).map((item) => item.role_id);
   const overridesResult = customizedRoleIds.length
-    ? await context.supabase
+    ? await scopedSupabase
         .from("organization_role_permissions")
         .select("role_id,permission_id")
         .eq("organization_id", organizationId)
@@ -118,7 +120,10 @@ export default async function PermissionsPage() {
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {roles.map((role) => {
-            const granted = rolePermissions.filter((item) => item.role_id === role.id);
+            const isCustomized = customizedRoleIds.includes(role.id);
+            const granted = isCustomized
+              ? (overridesResult.data ?? []).filter((item) => item.role_id === role.id)
+              : rolePermissions.filter((item) => item.role_id === role.id);
             return (
               <div key={role.id} className="rounded-xl border p-4">
                 <div className="flex items-center justify-between gap-2">
