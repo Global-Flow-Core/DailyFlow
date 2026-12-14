@@ -82,10 +82,13 @@ export async function createEmployeeInvitation(
   formData: FormData,
 ): Promise<InvitationActionResult> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const phone = String(formData.get("phone") ?? "").trim();
   const roleId = String(formData.get("roleId") ?? "").trim();
   const locationIds = formData.getAll("locationIds").map((value) => String(value));
   if (
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    ((email.length > 0) === (phone.length > 0)) ||
+    (email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
+    (phone.length > 0 && !/^\+[1-9]\d{7,14}$/.test(phone)) ||
     !UUID_PATTERN.test(roleId) ||
     locationIds.length < 1 ||
     locationIds.length > 20 ||
@@ -104,9 +107,10 @@ export async function createEmployeeInvitation(
 
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
-  const { error } = await context.supabase.rpc("create_employee_invitation", {
+  const { error } = await context.supabase.rpc("create_employee_invitation_by_contact", {
     p_organization_id: organizationId,
-    p_email: email,
+    p_email: email || null,
+    p_phone: phone || null,
     p_role_id: roleId,
     p_token_hash: tokenHash,
     p_location_ids: locationIds,
