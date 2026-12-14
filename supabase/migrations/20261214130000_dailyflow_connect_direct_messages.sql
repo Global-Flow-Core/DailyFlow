@@ -16,11 +16,13 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if (select auth.uid()) is null or not exists (
-    select 1 from public.organization_members om
-    where om.organization_id=p_organization_id
-      and om.user_id=(select auth.uid()) and om.status='active'
-  ) then
+  if (select auth.uid()) is null
+     or not private.has_permission(p_organization_id,'connect.read')
+     or not exists (
+       select 1 from public.organization_members om
+       where om.organization_id=p_organization_id
+         and om.user_id=(select auth.uid()) and om.status='active'
+     ) then
     raise exception 'forbidden' using errcode='42501';
   end if;
 
@@ -51,11 +53,12 @@ begin
     raise exception 'invalid_participants' using errcode='22023';
   end if;
 
-  if not exists (
-    select 1 from public.organization_members om
-    where om.organization_id=p_organization_id
-      and om.user_id=v_user_id and om.status='active'
-  ) or not exists (
+  if not private.has_permission(p_organization_id,'connect.read')
+     or not exists (
+       select 1 from public.organization_members om
+       where om.organization_id=p_organization_id
+         and om.user_id=v_user_id and om.status='active'
+     ) or not exists (
     select 1 from public.organization_members om
     where om.organization_id=p_organization_id
       and om.user_id=p_recipient_id and om.status='active'
@@ -208,6 +211,7 @@ as $function$
       and sm.user_id=p_user_id
       and sm.left_at is null
       and om.status='active'
+      and private.has_permission(s.organization_id,'connect.read')
       and s.archived_at is null
   );
 $function$;
