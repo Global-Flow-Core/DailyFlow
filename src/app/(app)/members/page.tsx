@@ -25,6 +25,11 @@ const memberStatusLabels: Record<string, string> = {
   terminated: "A quitté l'entreprise",
 };
 
+const departureReasonLabels: Record<string, string> = {
+  dismissal: "Licenciement", resignation: "Démission", contract_end: "Fin de contrat",
+  mutual_agreement: "Rupture d'un commun accord", retirement: "Retraite", other: "Autre",
+};
+
 const invitationStatusLabels: Record<string, string> = {
   pending: "En attente",
   accepted: "Acceptée",
@@ -200,7 +205,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
                   <div className="min-w-0 space-y-1">
                     <p className="text-sm font-medium">Membre · {member.user_id.slice(0, 8)}…</p>
                     <p className="text-xs text-muted-foreground">{memberRole?.name ?? "Rôle non identifié"} · {memberRole?.code ?? "—"}</p>
-                    {member.status === "terminated" ? <p className="text-xs text-muted-foreground">Départ : {member.departure_date ? new Date(member.departure_date + "T00:00:00").toLocaleDateString("fr-FR") : "—"} · Motif : {member.departure_reason ?? "—"}</p> : null}
+                    {member.status === "terminated" ? <p className="text-xs text-muted-foreground">Départ : {member.departure_date ? new Date(member.departure_date + "T00:00:00").toLocaleDateString("fr-FR") : "—"} · Motif : {departureReasonLabels[member.departure_reason ?? ""] ?? member.departure_reason ?? "—"}</p> : null}
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                       <MapPin className="size-3.5" />
                       <span>{assignedLocations.length ? assignedLocations.join(", ") : "Aucun établissement attribué"}</span>
