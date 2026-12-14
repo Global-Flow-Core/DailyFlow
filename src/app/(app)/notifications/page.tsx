@@ -71,11 +71,8 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         .limit(100)
     : { data: [], error: null };
 
-  if (notificationsResult.error) {
-    throw new Error("Impossible de charger vos notifications.");
-  }
-
-  const allNotifications = notificationsResult.data ?? [];
+  const notificationsUnavailable = Boolean(notificationsResult.error);
+  const allNotifications = notificationsUnavailable ? [] : notificationsResult.data ?? [];
   const unreadCount = allNotifications.filter((notification) => !notification.read_at).length;
   const notifications = view === "unread"
     ? allNotifications.filter((notification) => !notification.read_at)
@@ -89,10 +86,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         .in("id", spaceIds)
     : { data: [], error: null };
 
-  if (spacesResult.error) {
-    throw new Error("Impossible de charger les espaces associés aux notifications.");
-  }
-
+  const spacesUnavailable = Boolean(spacesResult.error);
   const spaceLabels = new Map((spacesResult.data ?? []).map((space) => [
     space.id,
     space.space_type === "direct" ? "Conversation privée" : space.title,
@@ -124,6 +118,11 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         </Card>
       ) : (
         <>
+          {notificationsUnavailable || spacesUnavailable ? (
+            <p role="status" className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm">
+              Le centre de notifications est préparé, mais les tables Connect ne sont pas encore disponibles sur cette base. Il sera activé après validation et application des migrations.
+            </p>
+          ) : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Button asChild size="sm" variant={view === "all" ? "default" : "outline"}>
