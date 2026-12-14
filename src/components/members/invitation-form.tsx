@@ -7,9 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 type Choice = { id: string; name: string };
 type RoleChoice = Choice & { code: string };
+type InviteMethod = "email" | "phone";
 
 const messages: Record<string, string> = {
-  invalid: "Vérifiez l'adresse e-mail, le rôle et les établissements sélectionnés.",
+  invalid: "Vérifiez l'adresse e-mail ou le numéro de téléphone, le rôle et les établissements sélectionnés.",
   forbidden: "Vous n'avez pas les droits nécessaires pour envoyer cette invitation.",
   save: "L'invitation n'a pas pu être créée. Vérifiez les accès et réessayez.",
 };
@@ -17,6 +18,7 @@ const messages: Record<string, string> = {
 export function InvitationForm({ roles, locations, canAssignAdmin }: { roles: RoleChoice[]; locations: Choice[]; canAssignAdmin: boolean }) {
   const [state, action, pending] = useActionState<InvitationActionResult | null, FormData>(createEmployeeInvitation, null);
   const [copied, setCopied] = useState(false);
+  const [method, setMethod] = useState<InviteMethod>("email");
   const shareUrl = state?.ok && typeof window !== "undefined"
     ? new URL(state.invitationUrl, window.location.origin).toString()
     : "";
@@ -35,10 +37,25 @@ export function InvitationForm({ roles, locations, canAssignAdmin }: { roles: Ro
       </CardHeader>
       <CardContent className="space-y-4">
         <form action={action} className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
-            Adresse e-mail
-            <input name="email" type="email" required maxLength={320} placeholder="membre@entreprise.com" className="h-10 rounded-md border border-input bg-card px-3 font-normal" />
-          </label>
+          <fieldset className="grid gap-2 sm:col-span-2">
+            <legend className="text-sm font-medium">Inviter avec</legend>
+            <div className="grid grid-cols-2 rounded-lg bg-muted p-1">
+              <button type="button" onClick={() => setMethod("email")} aria-pressed={method === "email"} className={"rounded-md px-3 py-2 text-sm font-medium " + (method === "email" ? "bg-background shadow-sm" : "text-muted-foreground")}>E-mail</button>
+              <button type="button" onClick={() => setMethod("phone")} aria-pressed={method === "phone"} className={"rounded-md px-3 py-2 text-sm font-medium " + (method === "phone" ? "bg-background shadow-sm" : "text-muted-foreground")}>Téléphone</button>
+            </div>
+          </fieldset>
+          {method === "email" ? (
+            <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
+              Adresse e-mail
+              <input name="email" type="email" required maxLength={320} placeholder="membre@entreprise.com" className="h-10 rounded-md border border-input bg-card px-3 font-normal" />
+            </label>
+          ) : (
+            <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
+              Numéro de téléphone
+              <input name="phone" type="tel" required inputMode="tel" placeholder="+2250700000000" pattern="\\+[1-9][0-9]{7,14}" className="h-10 rounded-md border border-input bg-card px-3 font-normal" />
+              <span className="text-xs font-normal text-muted-foreground">Le membre devra créer ou utiliser un compte avec ce numéro vérifié. Format international.</span>
+            </label>
+          )}
           <label className="grid gap-1.5 text-sm font-medium">
             Rôle
             <select name="roleId" required defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 font-normal">
@@ -62,10 +79,10 @@ export function InvitationForm({ roles, locations, canAssignAdmin }: { roles: Ro
         </form>
         {state?.ok ? (
           <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
-            <p className="text-sm font-medium">Invitation créée. Copiez le lien et transmettez-le au destinataire.</p>
+            <p className="text-sm font-medium">Invitation créée. Copiez le lien et transmettez-le au destinataire {method === "phone" ? "par SMS ou WhatsApp" : "par e-mail"}.</p>
             <div className="break-all rounded-md bg-background p-2 text-xs">{shareUrl}</div>
             <Button type="button" variant="outline" size="sm" onClick={copyLink}>{copied ? "Lien copié" : "Copier le lien"}</Button>
-            <p className="text-xs text-muted-foreground">Le destinataire doit créer ou utiliser un compte avec exactement la même adresse e-mail que celle invitée.</p>
+            <p className="text-xs text-muted-foreground">{method === "email" ? "Le destinataire doit créer ou utiliser un compte avec exactement la même adresse e-mail que celle invitée." : "Le destinataire doit créer ou utiliser un compte avec exactement le même numéro vérifié. Il peut ensuite ajouter une adresse e-mail à son compte depuis Paramètres."}</p>
           </div>
         ) : null}
       </CardContent>
