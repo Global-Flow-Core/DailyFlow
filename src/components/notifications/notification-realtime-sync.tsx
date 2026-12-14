@@ -43,6 +43,27 @@ export function NotificationRealtimeSync({
           }
         },
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "communication_notifications",
+          filter: `recipient_id=eq.${userId}`,
+        },
+        (payload) => {
+          const notification = payload.new as {
+            organization_id?: string;
+            recipient_id?: string;
+          };
+          if (
+            notification.organization_id === organizationId &&
+            notification.recipient_id === userId
+          ) {
+            router.refresh();
+          }
+        },
+      )
       .subscribe();
 
     return () => {
