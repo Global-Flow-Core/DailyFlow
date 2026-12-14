@@ -63,6 +63,17 @@ begin
     raise exception 'forbidden' using errcode='42501';
   end if;
 
+  -- Serialize creation for this organization/user pair to avoid duplicate threads
+  -- when both participants open the conversation at nearly the same time.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(
+      p_organization_id::text || ':' ||
+      least(v_user_id::text,p_recipient_id::text) || ':' ||
+      greatest(v_user_id::text,p_recipient_id::text),
+      0
+    )
+  );
+
   -- Reuse the existing one-to-one space; never create duplicate private threads.
   select s.id into v_space_id
   from public.communication_spaces s
