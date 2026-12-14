@@ -87,6 +87,11 @@ export async function createLocation(formData: FormData) {
     redirect("/onboarding");
   }
 
+  const role = await getUserOrganizationRole(supabase, organizationId, user.id);
+  if (role !== "owner" && role !== "admin") {
+    redirect("/locations?error=forbidden");
+  }
+
   const { data: organization, error: organizationError } = await supabase
     .from("organizations")
     .select("country_code, timezone")
@@ -98,8 +103,41 @@ export async function createLocation(formData: FormData) {
     redirect("/dashboard?organization=unavailable");
   }
 
+  const [subscriptionsResult, usedSubscriptionsResult] = await Promise.all([
+    supabase
+      .from("location_addon_subscriptions")
+      .select("id")
+      .eq("organization_id", organizationId)
+      .eq("status", "active")
+      .gt("current_period_end", new Date().toISOString())
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("locations")
+      .select("subscription_id")
+      .eq("organization_id", organizationId)
+      .not("subscription_id", "is", null),
+  ]);
+
+  if (subscriptionsResult.error || usedSubscriptionsResult.error) {
+    redirect("/locations?error=subscription-check");
+  }
+
+  const usedSubscriptionIds = new Set(
+    (usedSubscriptionsResult.data ?? [])
+      .map((location) => location.subscription_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const availableSubscription = (subscriptionsResult.data ?? []).find(
+    (subscription) => !usedSubscriptionIds.has(subscription.id),
+  );
+
+  if (!availableSubscription) {
+    redirect("/subscription?reason=additional-location");
+  }
+
   const { error } = await supabase.from("locations").insert({
     organization_id: organizationId,
+    subscription_id: availableSubscription.id,
     name,
     code,
     address_line: addressLine || null,
@@ -122,6 +160,7 @@ export async function createLocation(formData: FormData) {
 
   revalidatePath("/locations");
   revalidatePath("/dashboard");
+  revalidatePath("/subscription");
   redirect("/locations?created=1");
 }
 
