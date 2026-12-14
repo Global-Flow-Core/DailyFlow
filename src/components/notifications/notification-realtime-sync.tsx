@@ -6,7 +6,7 @@ import { MessageSquare, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
-import { playMessageSound, type MessageSound } from "@/lib/notification-sounds";
+import { playMessageSound, unlockMessageAudio, type MessageSound } from "@/lib/notification-sounds";
 
 /**
  * Updates the unread badge and announces incoming messages in the active app.
@@ -31,6 +31,9 @@ export function NotificationRealtimeSync({
   useEffect(() => {
     const supabase = createClient();
     let alertTimeout: ReturnType<typeof setTimeout> | undefined;
+    const unlockAudio = () => unlockMessageAudio();
+    window.addEventListener("pointerdown", unlockAudio, { once: true });
+    window.addEventListener("keydown", unlockAudio, { once: true });
     const channel = supabase
       .channel(`dailyflow-notifications:${organizationId}:${userId}`)
       .on(
@@ -86,6 +89,8 @@ export function NotificationRealtimeSync({
 
     return () => {
       if (alertTimeout) clearTimeout(alertTimeout);
+      window.removeEventListener("pointerdown", unlockAudio);
+      window.removeEventListener("keydown", unlockAudio);
       void supabase.removeChannel(channel);
     };
   }, [organizationId, router, userId, soundEnabled, sound, volume]);
