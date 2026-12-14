@@ -54,12 +54,8 @@ export async function createCategory(formData: FormData) {
   });
 
   if (error) {
-    if (error.code === "23505") {
-      redirect("/categories?error=duplicate");
-    }
-    if (error.code === "42501") {
-      redirect("/categories?error=forbidden");
-    }
+    if (error.code === "23505") redirect("/categories?error=duplicate");
+    if (error.code === "42501") redirect("/categories?error=forbidden");
     redirect("/categories?error=save");
   }
 
@@ -72,6 +68,7 @@ export async function createProduct(formData: FormData) {
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
   if (!permissions.has("products.manage")) redirect("/products?error=forbidden");
+
   const name = readText(formData, "name");
   const sku = readText(formData, "sku");
   const barcode = readText(formData, "barcode");
@@ -82,7 +79,7 @@ export async function createProduct(formData: FormData) {
   const costRaw = readText(formData, "cost");
   const currency = context.activeOrganization.base_currency as CurrencyCode;
 
-  if (name.length < 2 || name.length > 160 || unitCode.length > 32) {
+  if (name.length < 2 || name.length > 180 || unitCode.length > 24) {
     redirect("/products?error=invalid");
   }
 
@@ -92,28 +89,23 @@ export async function createProduct(formData: FormData) {
     redirect("/products?error=invalid-price");
   }
 
-  const { error } = await context.supabase.from("products").insert({
-    organization_id: context.activeOrganization.id,
-    category_id: categoryId || null,
-    name,
-    sku: sku || null,
-    barcode: barcode || null,
-    description: description || null,
-    unit_code: unitCode,
-    price_minor: priceMinor,
-    cost_minor: costMinor,
-    track_inventory: formData.get("track_inventory") === "on",
-    is_active: true,
-    created_by: context.user.id,
+  const { error } = await context.supabase.rpc("create_product", {
+    p_organization_id: context.activeOrganization.id,
+    p_category_id: categoryId || null,
+    p_name: name,
+    p_sku: sku || null,
+    p_barcode: barcode || null,
+    p_description: description || null,
+    p_unit_code: unitCode,
+    p_price_minor: priceMinor,
+    p_cost_minor: permissions.has("finances.read") ? costMinor : null,
+    p_track_inventory: formData.get("track_inventory") === "on",
   });
 
   if (error) {
-    if (error.code === "23505") {
-      redirect("/products?error=duplicate");
-    }
-    if (error.code === "42501") {
-      redirect("/products?error=forbidden");
-    }
+    if (error.code === "23505") redirect("/products?error=duplicate");
+    if (error.code === "42501") redirect("/products?error=forbidden");
+    if (error.code === "22023") redirect("/products?error=invalid");
     redirect("/products?error=save");
   }
 
