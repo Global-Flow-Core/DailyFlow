@@ -1,7 +1,7 @@
 import { requireModuleReadPermission } from "@/lib/permissions";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, BadgePercent, Building2, Globe2, MessageSquareHeart, Palette, Save } from "lucide-react";
+import { ArrowUpRight, BadgePercent, Bell, Building2, Globe2, MessageSquareHeart, Palette, Save, ShieldCheck } from "lucide-react";
 
 import { updateOrganizationSettings } from "@/app/actions/settings";
 import { PageHeader } from "@/components/page-header";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { getUserPermissionCodes } from "@/lib/permissions";
 import { getUserOrganizationRole } from "@/lib/organizations";
 
 export const metadata: Metadata = { title: "Paramètres" };
@@ -39,6 +40,9 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
     context.user.id,
   );
   const canManage = role === "owner";
+  const permissionCodes = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  const canOpenPermissions = permissionCodes.has("permissions.read");
+  const canOpenNotifications = permissionCodes.has("notifications.read");
   const organization = context.activeOrganization;
   const { data: organizationProfile } = await context.supabase
     .from("organizations")
@@ -137,6 +141,32 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         </CardContent>
       </Card>
 
+      {canOpenPermissions || canOpenNotifications ? (
+        <Card className="df-card">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
+              <CardTitle className="text-base">Accès et alertes</CardTitle>
+            </div>
+            <CardDescription>Retrouvez ici la gestion des accès de l’équipe et le centre de notifications, sans multiplier les onglets dans le menu principal.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-3">
+            {canOpenPermissions ? (
+              <Link href="/permissions" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
+                <ShieldCheck className="size-4" aria-hidden="true" /> Gérer les permissions <ArrowUpRight className="size-4" aria-hidden="true" />
+              </Link>
+            ) : null}
+            {canOpenNotifications ? (
+              <Link href="/notifications" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
+                <Bell className="size-4" aria-hidden="true" /> Centre de notifications <ArrowUpRight className="size-4" aria-hidden="true" />
+              </Link>
+            ) : null}
+            <Link href="/preferences" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
+              <Bell className="size-4" aria-hidden="true" /> Sonneries et alertes personnelles <ArrowUpRight className="size-4" aria-hidden="true" />
+            </Link>
+          </CardContent>
+        </Card>
+      ) : null}
       <Card className="df-card">
         <CardHeader>
           <div className="flex items-center gap-2">
