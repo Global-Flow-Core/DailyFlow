@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight, BadgePercent, Bell, Building2, Globe2, MessageSquareHeart, Palette, Save, ShieldCheck } from "lucide-react";
 
 import { updateOrganizationSettings } from "@/app/actions/settings";
+import { AccountContactSettings } from "@/components/settings/account-contact-settings";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -67,6 +68,21 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           {errors[params.error] ?? "Une erreur est survenue."}
         </p>
       ) : null}
+
+      <Card className="df-card">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
+            <CardTitle className="text-base">Mon compte et mes coordonnées</CardTitle>
+          </div>
+          <CardDescription>
+            Associez une adresse e-mail et un numéro de téléphone au même compte. Vous pourrez utiliser l&apos;un ou l&apos;autre pour vous connecter.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AccountContactSettings />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
