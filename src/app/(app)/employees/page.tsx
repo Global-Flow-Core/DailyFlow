@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BriefcaseBusiness, Users } from "lucide-react";
 
 import { createEmployee, terminateEmployee, updateEmployeeStatus } from "@/app/actions/hr";
@@ -250,6 +251,8 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
           </CardContent>
         </Card>
       )}
+
+      <p className="text-xs text-muted-foreground">La fin de contrat dans cet annuaire archive la fiche RH. Si la personne possède aussi un compte DailyFlow, désactivez également son accès dans <Link href="/members" className="font-medium text-primary underline underline-offset-4">Membres et accès</Link>.</p>
 
       <Card>
         <CardHeader>
