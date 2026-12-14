@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { RolePermissionForm } from "./role-permission-form";
@@ -32,8 +32,7 @@ describe("RolePermissionForm", () => {
     expect(screen.getByText("Consulter les ventes")).toBeInTheDocument();
     expect(screen.queryByText("Consulter les finances")).not.toBeInTheDocument();
 
-    const salesCheckbox = screen.getByRole("checkbox", { name: /Consulter les ventes/ });
-    fireEvent.click(salesCheckbox);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Consulter les ventes/ }));
 
     const form = screen.getByRole("button", { name: "Enregistrer les droits" }).closest("form");
     expect(form).not.toBeNull();
