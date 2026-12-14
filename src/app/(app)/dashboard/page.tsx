@@ -88,6 +88,7 @@ export default async function DashboardPage() {
     getUserOrganizationRole(context.supabase, context.activeOrganization.id, context.user.id),
   ]);
   const canOpenFullHistory = organizationRole === "owner" || organizationRole === "admin";
+  const currencyForActivity = context.activeOrganization.base_currency;
   const activityVisibilityLabels: Record<string, string> = {
     management: "Gestion", finance: "Finances", sales: "Ventes",
     inventory: "Stocks", hr: "Ressources humaines",
@@ -138,8 +139,6 @@ export default async function DashboardPage() {
       </CardContent>
     </Card>
   );
-
-  const currencyForActivity = context.activeOrganization.base_currency;
 
   // Never load financial aggregates for members without explicit finance access.
   if (!canSeeFinancialDashboard) {
