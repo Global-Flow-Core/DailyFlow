@@ -236,7 +236,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
                     )}
                     <details className="rounded-md border border-destructive/20 p-3">
                       <summary className="cursor-pointer text-sm font-medium text-destructive">Enregistrer un départ / licenciement</summary>
-                      <p className="mt-2 text-xs text-muted-foreground">Cette action désactive immédiatement les droits de ce membre dans cette entreprise. Son historique est conservé. Elle ne supprime pas son compte personnel ni ses accès à d'autres entreprises.</p>
+                      <p className="mt-2 text-xs text-muted-foreground">Cette action désactive immédiatement les droits de ce membre dans cette entreprise. Son historique est conservé. Elle ne supprime pas son compte personnel ni ses accès à d&apos;autres entreprises.</p>
                       <form action={terminateOrganizationMember} className="mt-3 grid gap-2 sm:grid-cols-2">
                         <input type="hidden" name="memberId" value={member.id} />
                         <label className="grid gap-1 text-xs font-medium">Motif du départ
@@ -245,7 +245,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
                             <option value="dismissal">Licenciement</option>
                             <option value="resignation">Démission</option>
                             <option value="contract_end">Fin de contrat</option>
-                            <option value="mutual_agreement">Rupture d'un commun accord</option>
+                            <option value="mutual_agreement">Rupture d&apos;un commun accord</option>
                             <option value="retirement">Départ à la retraite</option>
                             <option value="other">Autre</option>
                           </select>
@@ -270,8 +270,8 @@ export default async function MembersPage({ searchParams }: PageProps) {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2"><Activity className="size-5 text-primary" /><CardTitle className="text-base">Activité récente de l'entreprise</CardTitle></div>
-            <Button asChild variant="outline" size="sm"><Link href="/members/activity">Voir tout l'historique</Link></Button>
+            <div className="flex items-center gap-2"><Activity className="size-5 text-primary" /><CardTitle className="text-base">Activité récente de l&apos;entreprise</CardTitle></div>
+            <Button asChild variant="outline" size="sm"><Link href="/members/activity">Voir tout l&apos;historique</Link></Button>
           </div>
           <CardDescription>Les opérations importantes visibles selon vos permissions : finances, ventes, stock, RH et gestion des accès.</CardDescription>
         </CardHeader>
@@ -319,11 +319,11 @@ export default async function MembersPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle className="text-base">Membres ayant quitté l'entreprise</CardTitle><CardDescription>Les départs sont conservés pour assurer la traçabilité. Ces membres ne peuvent plus accéder aux données de cette organisation.</CardDescription></CardHeader>
+        <CardHeader><CardTitle className="text-base">Membres ayant quitté l&apos;entreprise</CardTitle><CardDescription>Les départs sont conservés pour assurer la traçabilité. Ces membres ne peuvent plus accéder aux données de cette organisation.</CardDescription></CardHeader>
         <CardContent className="space-y-2">
           {departedMembers.length === 0 ? <p className="text-sm text-muted-foreground">Aucun départ enregistré.</p> : departedMembers.map((member) => (
             <div key={member.id} className="flex flex-col gap-1 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div><p className="text-sm font-medium">Membre · {member.user_id.slice(0,8)}…</p><p className="text-xs text-muted-foreground">{memberRoleLabel(member.role_id, rolesById)} · {member.departure_reason ?? "Départ"} · {member.departure_date ? new Date(member.departure_date + "T00:00:00").toLocaleDateString("fr-FR") : "Date non renseignée"}</p></div>
+              <div><p className="text-sm font-medium">Membre · {member.user_id.slice(0,8)}…</p><p className="text-xs text-muted-foreground">{memberRoleLabel(member.role_id, rolesById)} · {departureReasonLabels[member.departure_reason ?? ""] ?? member.departure_reason ?? "Départ"} · {member.departure_date ? new Date(member.departure_date + "T00:00:00").toLocaleDateString("fr-FR") : "Date non renseignée"}</p></div>
               <Badge variant="secondary">Accès désactivé</Badge>
             </div>
           ))}
