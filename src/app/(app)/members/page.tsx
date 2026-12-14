@@ -37,7 +37,6 @@ const errors: Record<string, string> = {
   save: "L'opération n'a pas pu être enregistrée. Réessayez.",
   forbidden: "Votre rôle ne permet pas cette opération ou la ressource n'est pas accessible.",
   invalid: "Les informations transmises sont invalides.",
-  save: "L'affectation n'a pas pu être enregistrée. Réessayez.",
 };
 
 function memberRoleLabel(roleId: string, rolesById: Map<string, { name: string; code: string }>) {
