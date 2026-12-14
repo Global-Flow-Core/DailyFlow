@@ -61,16 +61,18 @@ export async function createCommunicationPoll(formData: FormData) {
   const question = String(formData.get("question") ?? "").trim();
   const options = String(formData.get("options") ?? "").split("\n").map((value) => value.trim()).filter(Boolean);
   const closesOn = String(formData.get("closesOn") ?? "").trim();
+  const closesAt = closesOn ? new Date(closesOn) : null;
   if (!UUID_PATTERN.test(spaceId) || question.length < 5 || question.length > 500
       || options.length < 2 || options.length > 10
-      || (closesOn && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(closesOn))) fail("invalid");
+      || (closesOn && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(closesOn)
+        || !closesAt || Number.isNaN(closesAt.getTime()) || closesAt.getTime() <= Date.now()))) fail("invalid");
   const context = await getActiveBusinessContext();
   const { data, error } = await context.supabase.rpc("create_communication_poll", {
     p_organization_id: context.activeOrganization.id,
     p_space_id: spaceId,
     p_question: question,
     p_options: options,
-    p_closes_at: closesOn ? new Date(closesOn).toISOString() : null,
+    p_closes_at: closesAt ? closesAt.toISOString() : null,
     p_results_visibility: "after_vote",
     p_allow_vote_change: false,
   });
@@ -82,7 +84,8 @@ export async function createCommunicationPoll(formData: FormData) {
 export async function voteCommunicationPoll(formData: FormData) {
   const pollId = String(formData.get("pollId") ?? "");
   const optionId = String(formData.get("optionId") ?? "");
-  if (!UUID_PATTERN.test(pollId) || !UUID_PATTERN.test(optionId)) fail("invalid");
+  const spaceId = String(formData.get("spaceId") ?? "");
+  if (!UUID_PATTERN.test(pollId) || !UUID_PATTERN.test(optionId) || !UUID_PATTERN.test(spaceId)) fail("invalid");
   const context = await getActiveBusinessContext();
   const { error } = await context.supabase.from("communication_poll_votes").insert({
     organization_id: context.activeOrganization.id,
@@ -92,7 +95,7 @@ export async function voteCommunicationPoll(formData: FormData) {
   });
   if (error) fail(error.code === "23505" ? "already-voted" : error.code === "42501" ? "forbidden" : "save");
   revalidatePath("/connect");
-  redirect(`/connect?success=voted`);
+  redirect(`/connect?space=${spaceId}&success=voted`);
 }
 
 export async function markCommunicationNotificationRead(formData: FormData) {
