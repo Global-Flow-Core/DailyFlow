@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireModuleReadPermission } from "@/lib/permissions";
+import { getUserOrganizationRole } from "@/lib/organizations";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Historique de l'entreprise" };
@@ -43,6 +44,10 @@ function formatAmount(details: Record<string, string | number | null>) {
 export default async function MembersActivityPage() {
   await requireModuleReadPermission("members");
   const context = await getActiveBusinessContext();
+  const role = await getUserOrganizationRole(context.supabase, context.activeOrganization.id, context.user.id);
+  if (role !== "owner" && role !== "admin") {
+    return <Card><CardContent className="p-6"><Badge variant="outline">Accès réservé</Badge><p className="mt-3 text-sm text-muted-foreground">L'historique complet de l'entreprise est réservé au propriétaire et aux administrateurs.</p></CardContent></Card>;
+  }
   const { data, error } = await context.supabase
     .from("activity_events")
     .select("id, actor_id, event_type, entity_type, entity_id, summary, visibility, details, created_at, location_id")
@@ -96,6 +101,7 @@ export default async function MembersActivityPage() {
                       {typeof details.vendor === "string" ? <span>Fournisseur : {details.vendor}</span> : null}
                       {typeof details.number === "string" ? <span>Référence : {details.number}</span> : null}
                       {typeof details.movement_type === "string" ? <span>Mouvement : {details.movement_type}</span> : null}
+                      {typeof details.payment_method === "string" ? <span>Paiement : {details.payment_method}</span> : null}
                       {typeof details.quantity_delta === "string" ? <span>Quantité : {details.quantity_delta}</span> : null}
                       {typeof details.status === "string" ? <span>Statut : {details.status}</span> : null}
                       {typeof details.departure_reason === "string" ? <span>Motif : {departureReasonLabels[details.departure_reason] ?? details.departure_reason}</span> : null}
