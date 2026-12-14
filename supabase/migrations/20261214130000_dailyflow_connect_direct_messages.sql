@@ -33,7 +33,8 @@ begin
   where om.organization_id=p_organization_id
     and om.status='active'
     and om.user_id is distinct from (select auth.uid())
-  order by coalesce(r.name, 'Membre'), om.created_at;
+  order by coalesce(r.name, 'Membre'), om.created_at
+  limit 200;
 end;
 $function$;
 
@@ -221,6 +222,7 @@ create policy communication_notifications_recipient_read
 on public.communication_notifications for select to authenticated
 using (
   recipient_id=(select auth.uid())
+  and private.has_permission(communication_notifications.organization_id,'connect.read')
   and exists (
     select 1 from public.organization_members om
     where om.organization_id=communication_notifications.organization_id
