@@ -27,7 +27,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
   const { data: savedAppearance } = await supabase.from("user_interface_preferences").select("color_mode, accent_color, interface_style, density, sidebar_style, message_sound_enabled, message_sound, message_sound_volume").eq("user_id", user.id).maybeSingle();
   const appearance = { ...DEFAULT_INTERFACE_PREFERENCES, ...(savedAppearance ?? {}) } as InterfacePreferences;
   const allowedModuleSlugs = MODULES.filter((module) => permissionCodes.has(moduleReadPermission(module.slug))).map((module) => module.slug);
-  const navigationModuleSlugs = allowedModuleSlugs.filter((slug) => slug !== "permissions" && slug !== "notifications");
+  const navigationModuleSlugs = allowedModuleSlugs.filter((slug) => !["permissions", "notifications", "expenses", "revenues"].includes(slug));
   const canOpenNotifications = allowedModuleSlugs.includes("notifications");
   let unreadNotificationCount = 0;
   if (canOpenNotifications && permissionCodes.has("connect.read")) {
