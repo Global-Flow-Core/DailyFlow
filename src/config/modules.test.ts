@@ -12,6 +12,7 @@ import {
   isActivePath,
   requireModule,
   modulesInGroup,
+  moduleReadPermission,
 } from "./modules";
 
 // Les modules exigés par le cahier des charges.
@@ -53,6 +54,11 @@ describe("configuration des modules", () => {
   it("exclut le tableau de bord des pages « en préparation »", () => {
     expect(PLACEHOLDER_MODULES).toHaveLength(22);
     expect(PLACEHOLDER_MODULES.some((m) => m.slug === "dashboard")).toBe(false);
+  });
+
+  it("sépare le droit de lecture du droit de gestion des permissions", () => {
+    expect(moduleReadPermission("permissions")).toBe("permissions.read");
+    expect(moduleReadPermission("sales")).toBe("sales.read");
   });
 
   it("retrouve un module par son slug", () => {
