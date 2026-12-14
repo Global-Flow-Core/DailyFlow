@@ -79,10 +79,10 @@ export function InvitationForm({ roles, locations, canAssignAdmin }: { roles: Ro
         </form>
         {state?.ok ? (
           <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
-            <p className="text-sm font-medium">Invitation créée. Copiez le lien et transmettez-le au destinataire {method === "phone" ? "par SMS ou WhatsApp" : "par e-mail"}.</p>
+            <p className="text-sm font-medium">Invitation créée. Copiez le lien et transmettez-le au destinataire {state.method === "phone" ? "par SMS ou WhatsApp" : "par e-mail"}.</p>
             <div className="break-all rounded-md bg-background p-2 text-xs">{shareUrl}</div>
             <Button type="button" variant="outline" size="sm" onClick={copyLink}>{copied ? "Lien copié" : "Copier le lien"}</Button>
-            <p className="text-xs text-muted-foreground">{method === "email" ? "Le destinataire doit créer ou utiliser un compte avec exactement la même adresse e-mail que celle invitée." : "Le destinataire doit créer ou utiliser un compte avec exactement le même numéro vérifié. Il peut ensuite ajouter une adresse e-mail à son compte depuis Paramètres."}</p>
+            <p className="text-xs text-muted-foreground">{state.method === "email" ? `Le destinataire ${state.destination} doit utiliser un compte avec exactement cette adresse e-mail.` : `Le destinataire ${state.destination} doit utiliser un compte avec exactement ce numéro vérifié. Il pourra ensuite ajouter une adresse e-mail depuis Paramètres.`}</p>
           </div>
         ) : null}
       </CardContent>
