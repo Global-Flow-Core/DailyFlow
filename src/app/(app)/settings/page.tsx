@@ -1,4 +1,4 @@
-import { requireModuleReadPermission } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, BadgePercent, Bell, Building2, Globe2, MessageSquareHeart, Palette, Save, ShieldCheck } from "lucide-react";
@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
-import { getUserPermissionCodes } from "@/lib/permissions";
 import { getUserOrganizationRole } from "@/lib/organizations";
 
 export const metadata: Metadata = { title: "Paramètres" };
@@ -166,7 +165,6 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
             </Link>
           </CardContent>
         </Card>
-      ) : null}
       <Card className="df-card">
         <CardHeader>
           <div className="flex items-center gap-2">
