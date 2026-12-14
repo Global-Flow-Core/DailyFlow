@@ -26,14 +26,6 @@ begin
   if v_updated = v_definition then raise exception 'complete_sale_scoped_permission_pattern_not_found'; end if;
   execute v_updated;
 
-  -- Retain the legacy overload's own organization-scoped check as well.
-  v_definition := pg_get_functiondef('public.complete_sale(uuid)'::regprocedure);
-  v_updated := replace(v_definition,
-    'private.has_permission(v_sale.organization_id, ''sales.manage'')',
-    'private.has_permission(v_sale.organization_id, ''sales.update'')');
-  if v_updated = v_definition then raise exception 'complete_sale_legacy_permission_pattern_not_found'; end if;
-  execute v_updated;
-
   -- Payment recording is financial: require both the sales action and finance visibility.
   v_definition := pg_get_functiondef('public.record_sale_payment(uuid,uuid,uuid,bigint,text,text)'::regprocedure);
   v_old := 'if not private.has_permission(p_organization_id, ''sales.manage'')' || E'\n'
