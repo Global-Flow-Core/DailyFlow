@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BriefcaseBusiness, Users } from "lucide-react";
 
-import { createEmployee, updateEmployeeStatus } from "@/app/actions/hr";
+import { createEmployee, terminateEmployee, updateEmployeeStatus } from "@/app/actions/hr";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,7 +66,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
   const [employeesResult, assignmentsResult] = await Promise.all([
     context.supabase
       .from("employees")
-      .select("id,employee_number,first_name,last_name,email,phone,job_title,department,employment_type,status,hired_on,created_at")
+      .select("id,employee_number,first_name,last_name,email,phone,job_title,department,employment_type,status,hired_on,created_at,departure_reason,departure_date,departure_notes,departed_at")
       .eq("organization_id", context.activeOrganization.id)
       .order("last_name")
       .order("first_name")
@@ -104,6 +104,9 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
           La fiche employé a été créée.
         </p>
       ) : null}
+      {params.success === "terminated" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le départ de l&apos;employé a été enregistré. Sa fiche est conservée dans les archives RH.</p>
+      ) : null}
       {params.success === "status" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           Le statut de l&apos;employé a été mis à jour.
@@ -121,7 +124,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
             <div>
               <p className="text-sm text-muted-foreground">Employés visibles</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{employees.length}</p>
-              <p className="mt-1 text-xs text-muted-foreground">200 fiches récentes maximum</p>
+              <p className="mt-1 text-xs text-muted-foreground">{employees.filter((item) => item.status === "active").length} actif(s) · {employees.filter((item) => item.status === "terminated").length} départ(s)</p>
             </div>
             <span className="rounded-lg bg-secondary p-3 text-primary"><Users className="size-5" /></span>
           </CardContent>
@@ -293,9 +296,10 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <Badge variant={employee.status === "active" ? "success" : "outline"}>
+                          <Badge variant={employee.status === "active" ? "success" : employee.status === "terminated" ? "secondary" : "outline"}>
                             {statusLabels[employee.status] ?? employee.status}
                           </Badge>
+                          {employee.status === "terminated" ? <p className="mt-1 text-xs text-muted-foreground">{employee.departure_reason ?? "Départ"} · {employee.departure_date ?? "Date non renseignée"}</p> : null}
                         </td>
                         {canManage ? (
                           <td className="px-4 py-3">
@@ -305,10 +309,36 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
                                 <option value="active">Actif</option>
                                 <option value="on_leave">En congé</option>
                                 <option value="suspended">Suspendu</option>
-                                <option value="terminated">Terminé</option>
+                                 
                               </select>
                               <Button type="submit" size="sm" variant="outline">Enregistrer</Button>
                             </form>
+                            {employee.status !== "terminated" ? (
+                              <details className="mt-2 rounded-md border border-destructive/20 p-2">
+                                <summary className="cursor-pointer text-xs font-medium text-destructive">Gérer le départ / licenciement</summary>
+                                <form action={terminateEmployee} className="mt-2 grid gap-2">
+                                  <input type="hidden" name="employee_id" value={employee.id} />
+                                  <label className="grid gap-1 text-xs font-medium">Motif
+                                    <select name="departure_reason" required defaultValue="" className="h-9 rounded-md border border-input bg-card px-2 text-xs">
+                                      <option value="" disabled>Choisir un motif</option>
+                                      <option value="dismissal">Licenciement</option>
+                                      <option value="resignation">Démission</option>
+                                      <option value="contract_end">Fin de contrat</option>
+                                      <option value="mutual_agreement">Rupture d&apos;un commun accord</option>
+                                      <option value="retirement">Départ à la retraite</option>
+                                      <option value="other">Autre</option>
+                                    </select>
+                                  </label>
+                                  <label className="grid gap-1 text-xs font-medium">Date effective
+                                    <Input name="departure_date" type="date" required max={new Date().toISOString().slice(0,10)} defaultValue={new Date().toISOString().slice(0,10)} />
+                                  </label>
+                                  <label className="grid gap-1 text-xs font-medium">Note (facultatif)
+                                    <textarea name="departure_notes" maxLength={1000} rows={2} className="rounded-md border border-input bg-card p-2 text-xs" />
+                                  </label>
+                                  <Button type="submit" size="sm" variant="destructive">Confirmer le départ</Button>
+                                </form>
+                              </details>
+                            ) : null}
                           </td>
                         ) : null}
                       </tr>
@@ -318,6 +348,22 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
               </table>
             </div>
           )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Employés ayant quitté l&apos;entreprise</CardTitle>
+          <CardDescription>Les fiches sont conservées à des fins d&apos;historique RH et ne sont plus considérées comme actives.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {employees.filter((item) => item.status === "terminated").length === 0 ? (
+            <p className="text-sm text-muted-foreground">Aucun départ enregistré.</p>
+          ) : employees.filter((item) => item.status === "terminated").map((employee) => (
+            <div key={employee.id} className="flex flex-col gap-1 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div><p className="text-sm font-medium">{employee.first_name} {employee.last_name} · {employee.employee_number}</p><p className="text-xs text-muted-foreground">{employmentLabels[employee.employment_type] ?? employee.employment_type} · {employee.departure_reason ?? "Départ"} · {employee.departure_date ?? "Date non renseignée"}</p></div>
+              <Badge variant="secondary">Terminé</Badge>
+            </div>
+          ))}
         </CardContent>
       </Card>
     </div>
