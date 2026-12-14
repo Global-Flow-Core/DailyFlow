@@ -62,7 +62,8 @@ const numberFormat = new Intl.NumberFormat("fr-FR");
 
 export default async function FinancesPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("finances");
-  const [context, params] = await Promise.all([getActiveBusinessContext(), searchParams ?? Promise.resolve({})]);
+  const context = await getActiveBusinessContext();
+  const params: NonNullable<Awaited<PageProps["searchParams"]>> = (await searchParams) ?? {};
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
   if (!permissions.has("finance.read") || !permissions.has("sales.read")) {
     return <Card><CardContent className="p-6"><Badge variant="outline">Accès limité</Badge><p className="mt-3 text-sm text-muted-foreground">La consultation du financement nécessite les permissions Finance et Ventes. Demandez à l’administrateur de vérifier votre rôle.</p></CardContent></Card>;
