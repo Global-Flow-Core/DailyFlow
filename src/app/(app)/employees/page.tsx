@@ -30,6 +30,11 @@ const statusLabels: Record<string, string> = {
   terminated: "Terminé",
 };
 
+const departureReasonLabels: Record<string, string> = {
+  dismissal: "Licenciement", resignation: "Démission", contract_end: "Fin de contrat",
+  mutual_agreement: "Rupture d'un commun accord", retirement: "Retraite", other: "Autre",
+};
+
 const employmentLabels: Record<string, string> = {
   permanent: "CDI",
   fixed_term: "CDD",
@@ -299,7 +304,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
                           <Badge variant={employee.status === "active" ? "success" : employee.status === "terminated" ? "secondary" : "outline"}>
                             {statusLabels[employee.status] ?? employee.status}
                           </Badge>
-                          {employee.status === "terminated" ? <p className="mt-1 text-xs text-muted-foreground">{employee.departure_reason ?? "Départ"} · {employee.departure_date ?? "Date non renseignée"}</p> : null}
+                          {employee.status === "terminated" ? <p className="mt-1 text-xs text-muted-foreground">{departureReasonLabels[employee.departure_reason ?? ""] ?? employee.departure_reason ?? "Départ"} · {employee.departure_date ?? "Date non renseignée"}</p> : null}
                         </td>
                         {canManage ? (
                           <td className="px-4 py-3">
@@ -360,7 +365,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
             <p className="text-sm text-muted-foreground">Aucun départ enregistré.</p>
           ) : employees.filter((item) => item.status === "terminated").map((employee) => (
             <div key={employee.id} className="flex flex-col gap-1 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div><p className="text-sm font-medium">{employee.first_name} {employee.last_name} · {employee.employee_number}</p><p className="text-xs text-muted-foreground">{employmentLabels[employee.employment_type] ?? employee.employment_type} · {employee.departure_reason ?? "Départ"} · {employee.departure_date ?? "Date non renseignée"}</p></div>
+              <div><p className="text-sm font-medium">{employee.first_name} {employee.last_name} · {employee.employee_number}</p><p className="text-xs text-muted-foreground">{employmentLabels[employee.employment_type] ?? employee.employment_type} · {departureReasonLabels[employee.departure_reason ?? ""] ?? employee.departure_reason ?? "Départ"} · {employee.departure_date ?? "Date non renseignée"}</p></div>
               <Badge variant="secondary">Terminé</Badge>
             </div>
           ))}
