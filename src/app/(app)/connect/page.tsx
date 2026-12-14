@@ -9,6 +9,8 @@ import {
   sendCommunicationMessage,
   voteCommunicationPoll,
   markCommunicationSpaceRead,
+  moderateCommunicationMessageReport,
+  reportCommunicationMessage,
 } from "@/app/actions/connect";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +30,8 @@ const messages: Record<string, string> = {
   "poll-created": "Le sondage a été publié.",
   voted: "Votre vote a été enregistré.",
   "read-confirmed": "La lecture des messages a été confirmée.",
+  "report-sent": "Le signalement a été transmis aux responsables.",
+  "moderation-saved": "La décision de modération a été enregistrée.",
 };
 const errors: Record<string, string> = {
   invalid: "Vérifiez les informations saisies.",
@@ -115,6 +119,14 @@ export default async function ConnectPage({ searchParams }: PageProps) {
     `Membre · ${member.user_id.slice(0, 8)}…`,
   ]));
   const locationNames = new Map(context.locations.map((location) => [location.id, location.name]));
+  const reportsResult = canCreateSpace
+    ? await context.supabase.from("communication_message_reports")
+        .select("id,reported_message_body,reason,details,created_at")
+        .eq("organization_id", organizationId).eq("status", "open")
+        .order("created_at", { ascending: true }).limit(50)
+    : { data: [], error: null };
+  if (reportsResult.error) throw new Error("Impossible de charger les signalements.");
+
   const selectedSpaceLabel = selectedSpace?.location_id
     ? locationNames.get(selectedSpace.location_id) ?? "Établissement"
     : "Toute l’entreprise";
@@ -173,7 +185,25 @@ export default async function ConnectPage({ searchParams }: PageProps) {
                     const mine = message.sender_id === context.user.id;
                     return <div key={message.id} className={`max-w-[90%] rounded-xl border p-3 text-sm ${mine ? "ml-auto border-primary/20 bg-primary/5" : "border-border bg-card"}`}>
                       <p className="mb-1 text-[11px] text-muted-foreground">{mine ? "Vous" : memberLabels.get(message.sender_id) ?? `Membre · ${message.sender_id.slice(0, 8)}…`} · {dateLabel(message.created_at)}</p>
-                      <p className="whitespace-pre-wrap break-words">{message.body}</p>{mine ? <p className="mt-1 text-right text-[10px] text-muted-foreground">{readMessageIds.has(message.id) ? "Lu" : "Envoyé"}</p> : null}
+                      <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                      {mine ? <p className="mt-1 text-right text-[10px] text-muted-foreground">{readMessageIds.has(message.id) ? "Lu" : "Envoyé"}</p> : (
+                        <details className="mt-2 border-t pt-2 text-xs text-muted-foreground">
+                          <summary className="cursor-pointer">Signaler ce message</summary>
+                          <form action={reportCommunicationMessage} className="mt-2 space-y-2">
+                            <input type="hidden" name="messageId" value={message.id} />
+                            <input type="hidden" name="spaceId" value={selectedSpace.id} />
+                            <select name="reason" defaultValue="other" className="h-9 w-full rounded-md border border-input bg-card px-2 text-xs">
+                              <option value="inappropriate">Contenu inapproprié</option>
+                              <option value="harassment">Harcèlement</option>
+                              <option value="spam">Spam</option>
+                              <option value="confidential_data">Information confidentielle</option>
+                              <option value="other">Autre motif</option>
+                            </select>
+                            <Input name="details" maxLength={1000} placeholder="Précisions (facultatives)" />
+                            <Button type="submit" size="sm" variant="outline">Envoyer le signalement</Button>
+                          </form>
+                        </details>
+                      )}
                     </div>;
                   })}
                   {!messagesResult.data?.length ? <p className="py-8 text-center text-sm text-muted-foreground">Pas encore de message. Lancez la conversation.</p> : null}
@@ -213,6 +243,37 @@ export default async function ConnectPage({ searchParams }: PageProps) {
           </> : <Card><CardContent className="flex min-h-64 flex-col items-center justify-center p-8 text-center"><MessageSquare className="mb-3 size-8 text-muted-foreground" /><h2 className="font-semibold">Bienvenue dans DailyFlow Connect</h2><p className="mt-2 max-w-md text-sm text-muted-foreground">Les annonces, discussions et sondages auxquels vous êtes autorisé apparaîtront ici. Un responsable peut créer votre premier espace.</p></CardContent></Card>}
         </div>
       </div>
+
+      {canCreateSpace ? <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">Modération des messages</CardTitle>
+          <CardDescription>Signalements transmis par les membres. Le texte signalé est conservé pour permettre une vérification.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {(reportsResult.data ?? []).map((report) => (
+            <div key={report.id} className="space-y-2 rounded-lg border p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Badge variant="warning">{report.reason === "confidential_data" ? "Information confidentielle" : report.reason === "harassment" ? "Harcèlement" : report.reason === "spam" ? "Spam" : report.reason === "inappropriate" ? "Contenu inapproprié" : "Autre motif"}</Badge>
+                <span className="text-xs text-muted-foreground">{dateLabel(report.created_at)}</span>
+              </div>
+              <blockquote className="rounded-md bg-muted/40 p-3 text-sm">{report.reported_message_body}</blockquote>
+              {report.details ? <p className="text-sm text-muted-foreground">Précisions : {report.details}</p> : null}
+              <div className="flex flex-wrap gap-2">
+                {(["reviewed", "dismissed", "message_removed"] as const).map((decision) => (
+                  <form key={decision} action={moderateCommunicationMessageReport}>
+                    <input type="hidden" name="reportId" value={report.id} />
+                    <input type="hidden" name="decision" value={decision} />
+                    <Button type="submit" size="sm" variant={decision === "message_removed" ? "destructive" : "outline"}>
+                      {decision === "reviewed" ? "Examiner" : decision === "dismissed" ? "Classer sans suite" : "Supprimer le message"}
+                    </Button>
+                  </form>
+                ))}
+              </div>
+            </div>
+          ))}
+          {!reportsResult.data?.length ? <p className="text-sm text-muted-foreground">Aucun signalement en attente.</p> : null}
+        </CardContent>
+      </Card> : null}
 
       <Card>
         <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Bell className="size-4" /> Notifications récentes</CardTitle></CardHeader>
