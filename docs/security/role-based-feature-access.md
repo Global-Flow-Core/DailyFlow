@@ -64,6 +64,16 @@ La navigation desktop/mobile et plusieurs gardes serveur sont déjà filtrées p
 - Les actions de création de vente, finalisation/paiement, gestion de stock, catalogue, clients et fournisseurs, finance et RH vérifient leurs permissions côté serveur.
 - L'écran Ventes ne charge plus les montants des ventes pour les rôles sans `finances.read`. Les coûts d'achat des produits ne sont chargés/affichés que pour les rôles autorisés à consulter les finances.
 
+### Correctifs de cohérence ajoutés sur la branche
+
+- La migration `20261214160000_reconcile_standard_role_permissions.sql` remplace les anciennes attributions globales des rôles admin/manager/employee/viewer au lieu de simplement ajouter des permissions. Elle retire notamment les anciens droits larges `finance.read`, `sales.manage` et `inventory.manage` qui ne correspondent plus au catalogue granulaire.
+- Le profil employé conserve les actions opérationnelles de vente (`sales.create`, `sales.update`) et la lecture des produits, catégories et stocks. Il ne reçoit toujours pas `customers.read`, `finances.read`, `dashboard.read`, `employees.read` ou `subscription.read`.
+- La migration `20261214161000_align_rpc_permission_codes.sql` aligne les RPC SECURITY DEFINER sur les permissions contrôlées par l'application : création de vente, finalisation, paiement, mouvement de stock et rapport financier. Elle échoue volontairement si la définition SQL attendue n'est pas présente.
+- L'action serveur d'enregistrement d'un paiement exige maintenant à la fois `sales.update` et `finances.read`; le simple droit de traiter une vente ne révèle donc pas le droit d'enregistrer ou consulter un paiement.
+- Des tests de régression vérifient la matrice par défaut et l'alignement des codes de permissions SQL/actions.
+
+**Important :** ces correctifs sont uniquement dans GitHub. Ils ne prouvent pas encore l'état effectif de la base active et ne doivent pas être appliqués en production sans environnement isolé, vérification de chaque fonction et tests négatifs multi-rôles.
+
 ### À terminer avant activation réelle
 - La migration est uniquement sur la branche GitHub ; elle n'a pas été appliquée à Supabase, car aucune branche de base isolée n'est disponible sur le forfait actuel. Ne pas considérer les nouveaux profils comme actifs dans la base tant que cette migration n'a pas été validée puis appliquée.
 - Les permissions granulaires doivent encore être raccordées à toutes les actions restantes et aux politiques RLS de chaque table/RPC, puis testées avec des comptes distincts pour chaque rôle.
