@@ -1,14 +1,210 @@
-import { requireModuleReadPermission } from "@/lib/permissions";
+import Link from "next/link";
 import type { Metadata } from "next";
+import { AlertTriangle, Bell, CheckCheck, MessageSquare, Vote } from "lucide-react";
 
-import { ModulePlaceholder } from "@/components/module-placeholder";
-import { requireModule } from "@/config/modules";
+import { markAllCommunicationNotificationsRead, markCommunicationNotificationRead } from "@/app/actions/connect";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireModuleReadPermission, getUserPermissionCodes } from "@/lib/permissions";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
-const mod = requireModule("notifications");
+export const metadata: Metadata = { title: "Notifications" };
 
-export const metadata: Metadata = { title: mod.label };
+type PageProps = {
+  searchParams: Promise<{ view?: string; success?: string }>;
+};
 
-export default async function Page() {
+function dateLabel(value: string) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+function notificationPresentation(type: string) {
+  if (type === "announcement") {
+    return {
+      title: "Annonce officielle",
+      description: "Une information importante a été publiée dans votre espace.",
+      priority: "Important",
+      icon: AlertTriangle,
+      variant: "warning" as const,
+    };
+  }
+  if (type === "new_poll") {
+    return {
+      title: "Nouveau sondage",
+      description: "Votre équipe attend peut-être votre participation.",
+      priority: "À consulter",
+      icon: Vote,
+      variant: "info" as const,
+    };
+  }
+  return {
+    title: "Nouveau message",
+    description: "Un membre a envoyé un message dans un espace auquel vous participez.",
+    priority: "Normal",
+    icon: MessageSquare,
+    variant: "secondary" as const,
+  };
+}
+
+export default async function NotificationsPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("notifications");
-  return <ModulePlaceholder module={mod} />;
+  const [context, params] = await Promise.all([getActiveBusinessContext(), searchParams]);
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  const canReadConnect = permissions.has("connect.read");
+  const view = params.view === "unread" ? "unread" : "all";
+
+  const notificationsResult = canReadConnect
+    ? await context.supabase.from("communication_notifications")
+        .select("id,notification_type,created_at,read_at,space_id")
+        .eq("organization_id", context.activeOrganization.id)
+        .eq("recipient_id", context.user.id)
+        .order("created_at", { ascending: false })
+        .limit(100)
+    : { data: [], error: null };
+
+  if (notificationsResult.error) {
+    throw new Error("Impossible de charger vos notifications.");
+  }
+
+  const allNotifications = notificationsResult.data ?? [];
+  const unreadCount = allNotifications.filter((notification) => !notification.read_at).length;
+  const notifications = view === "unread"
+    ? allNotifications.filter((notification) => !notification.read_at)
+    : allNotifications;
+
+  const spaceIds = [...new Set(notifications.map((notification) => notification.space_id))];
+  const spacesResult = spaceIds.length
+    ? await context.supabase.from("communication_spaces")
+        .select("id,title,space_type")
+        .eq("organization_id", context.activeOrganization.id)
+        .in("id", spaceIds)
+    : { data: [], error: null };
+
+  if (spacesResult.error) {
+    throw new Error("Impossible de charger les espaces associés aux notifications.");
+  }
+
+  const spaceLabels = new Map((spacesResult.data ?? []).map((space) => [
+    space.id,
+    space.space_type === "direct" ? "Conversation privée" : space.title,
+  ]));
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Centre de notifications"
+        description="Retrouvez les annonces, messages et sondages de vos espaces DailyFlow Connect."
+        badge={<Badge variant="info">Historique</Badge>}
+      />
+
+      {params.success === "all-read" ? (
+        <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+          Toutes les notifications ont été marquées comme lues.
+        </p>
+      ) : null}
+
+      {!canReadConnect ? (
+        <Card>
+          <CardContent className="py-10 text-center">
+            <Bell className="mx-auto mb-3 size-8 text-muted-foreground" />
+            <p className="font-medium">Aucune notification disponible</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Votre rôle ne dispose pas de l’accès aux notifications Connect.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Button asChild size="sm" variant={view === "all" ? "default" : "outline"}>
+                <Link href="/notifications?view=all">Toutes</Link>
+              </Button>
+              <Button asChild size="sm" variant={view === "unread" ? "default" : "outline"}>
+                <Link href="/notifications?view=unread">
+                  Non lues{unreadCount ? ` · ${unreadCount}` : ""}
+                </Link>
+              </Button>
+            </div>
+            {unreadCount > 0 ? (
+              <form action={markAllCommunicationNotificationsRead}>
+                <Button type="submit" size="sm" variant="outline">
+                  <CheckCheck className="mr-2 size-4" />
+                  Tout marquer comme lu
+                </Button>
+              </form>
+            ) : null}
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">
+                {view === "unread" ? "Notifications non lues" : "Historique des notifications"}
+              </CardTitle>
+              <CardDescription>
+                {unreadCount} non lue{unreadCount > 1 ? "s" : ""} · Les annonces officielles sont signalées comme importantes.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {notifications.map((notification) => {
+                const presentation = notificationPresentation(notification.notification_type);
+                const Icon = presentation.icon;
+                const spaceLabel = spaceLabels.get(notification.space_id) ?? "Espace Connect";
+                return (
+                  <div
+                    key={notification.id}
+                    className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${notification.read_at ? "bg-muted/20" : "border-primary/30 bg-primary/[0.03]"}`}
+                  >
+                    <Link href={`/connect?space=${notification.space_id}`} className="flex min-w-0 flex-1 items-start gap-3 hover:underline">
+                      <span className="mt-0.5 rounded-lg bg-muted p-2">
+                        <Icon className="size-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="flex flex-wrap items-center gap-2 font-medium">
+                          {presentation.title}
+                          {!notification.read_at ? <Badge variant="info">Nouveau</Badge> : null}
+                          <Badge variant={presentation.variant}>{presentation.priority}</Badge>
+                        </span>
+                        <span className="mt-1 block text-sm text-muted-foreground">{presentation.description}</span>
+                        <span className="mt-1 block truncate text-xs text-muted-foreground">{spaceLabel} · {dateLabel(notification.created_at)}</span>
+                      </span>
+                    </Link>
+                    {!notification.read_at ? (
+                      <form action={markCommunicationNotificationRead} className="sm:shrink-0">
+                        <input type="hidden" name="notificationId" value={notification.id} />
+                        <Button type="submit" size="sm" variant="outline">Marquer comme lu</Button>
+                      </form>
+                    ) : (
+                      <Badge variant="secondary">Lu</Badge>
+                    )}
+                  </div>
+                );
+              })}
+              {!notifications.length ? (
+                <div className="py-12 text-center">
+                  <Bell className="mx-auto mb-3 size-8 text-muted-foreground" />
+                  <p className="font-medium">{view === "unread" ? "Vous êtes à jour" : "Aucune notification pour le moment"}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {view === "unread" ? "Vous n’avez aucune notification non lue." : "Les annonces, messages et sondages apparaîtront ici."}
+                  </p>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+          <p className="text-xs text-muted-foreground">
+            L’historique affiche les 100 notifications les plus récentes de l’établissement/entreprise actif.
+          </p>
+        </>
+      )}
+    </div>
+  );
 }
