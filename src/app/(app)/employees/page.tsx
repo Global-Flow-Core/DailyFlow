@@ -46,7 +46,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
     context.activeOrganization.id,
     context.user.id,
   );
-  const canRead = permissions.has("hr.read");
+  const canRead = permissions.has("employees.read");
   const canManage = permissions.has("hr.manage");
   const params = searchParams ? await searchParams : {};
 
