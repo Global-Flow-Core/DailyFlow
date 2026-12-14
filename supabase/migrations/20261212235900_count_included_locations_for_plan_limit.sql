@@ -48,8 +48,7 @@ begin
   select count(*)::integer
   into v_included_locations
   from public.locations l
-  where l.organization_id = p_organization_id
-    and l.subscription_id is null;
+  where l.organization_id = p_organization_id;
 
   return v_included_locations < v_max_locations;
 end;
