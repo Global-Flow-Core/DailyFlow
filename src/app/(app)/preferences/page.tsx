@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ArrowLeft, LayoutDashboard, Palette, SlidersHorizontal } from "lucide-react";
 
 import { saveInterfacePreferences } from "@/app/actions/interface-preferences";
+import { NotificationSoundPreferences } from "@/components/notifications/notification-sound-preferences";
+import type { MessageSound } from "@/lib/notification-sounds";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +14,7 @@ import { getUserPermissionCodes } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Personnaliser mon interface" };
 
-type Props = { searchParams: Promise<{ saved?: string; error?: string }> };
+type Props = { searchParams: Promise<{ saved?: string; error?: string; "sound-saved"?: string }> };
 
 export default async function InterfacePreferencesPage({ searchParams }: Props) {
   const [context, params] = await Promise.all([getActiveBusinessContext(), searchParams]);
@@ -20,7 +22,7 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
   const canCustomizeDashboard = permissionCodes.has("dashboard.read");
   const { data } = await context.supabase
     .from("user_interface_preferences")
-    .select("color_mode, accent_color, interface_style, density, sidebar_style")
+    .select("color_mode, accent_color, interface_style, density, sidebar_style, message_sound_enabled, message_sound, message_sound_volume")
     .eq("user_id", context.user.id)
     .maybeSingle();
   const preferences = { ...DEFAULT_INTERFACE_PREFERENCES, ...(data ?? {}) } as InterfacePreferences;
@@ -34,6 +36,8 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
       />
 
       {params.saved === "1" ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">Votre interface a été personnalisée.</p> : null}
+      {params["sound-saved"] === "1" ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">Vos alertes sonores ont été enregistrées.</p> : null}
+      {params.error?.startsWith("notification-") ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{params.error === "notification-invalid" ? "Les paramètres de sonnerie sont invalides." : "Impossible d’enregistrer les alertes. Vérifiez que la migration des préférences est appliquée."}</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{params.error === "invalid" ? "Choix non valide. Sélectionnez une option proposée." : "Impossible d'enregistrer vos préférences. La configuration de la base peut être en attente."}</p> : null}
 
       {canCustomizeDashboard ? (
@@ -96,6 +100,12 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
           <Button type="submit">Enregistrer mon interface</Button>
         </div>
       </form>
+
+      <NotificationSoundPreferences
+        enabled={data?.message_sound_enabled ?? true}
+        sound={(data?.message_sound ?? "chime") as MessageSound}
+        volume={data?.message_sound_volume ?? 65}
+      />
     </div>
   );
 }
