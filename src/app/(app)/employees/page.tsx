@@ -303,7 +303,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
                         </td>
                         {canManage ? (
                           <td className="px-4 py-3">
-                            <form action={updateEmployeeStatus} className="flex items-center gap-2">
+                            {employee.status !== "terminated" ? <form action={updateEmployeeStatus} className="flex items-center gap-2">
                               <input type="hidden" name="employee_id" value={employee.id} />
                               <select name="status" defaultValue={employee.status} className="h-9 rounded-md border border-input bg-card px-2 text-xs">
                                 <option value="active">Actif</option>
@@ -312,7 +312,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
                                  
                               </select>
                               <Button type="submit" size="sm" variant="outline">Enregistrer</Button>
-                            </form>
+                            </form> : <p className="text-xs text-muted-foreground">Départ définitif enregistré</p>}
                             {employee.status !== "terminated" ? (
                               <details className="mt-2 rounded-md border border-destructive/20 p-2">
                                 <summary className="cursor-pointer text-xs font-medium text-destructive">Gérer le départ / licenciement</summary>
