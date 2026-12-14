@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getUserOrganizationRole } from "@/lib/organizations";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
@@ -32,7 +33,8 @@ export async function saveOrganizationRolePermissions(formData: FormData): Promi
     throw new Error("Seul le propriétaire peut modifier les permissions des rôles.");
   }
 
-  const { error } = await context.supabase.rpc("save_organization_role_permissions", {
+  const scopedSupabase = context.supabase as SupabaseClient;
+  const { error } = await scopedSupabase.rpc("save_organization_role_permissions", {
     p_organization_id: organizationId,
     p_role_id: roleId,
     p_permission_ids: permissionIds,
