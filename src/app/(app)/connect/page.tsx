@@ -27,6 +27,7 @@ const messages: Record<string, string> = {
   "message-sent": "Votre message a été envoyé.",
   "poll-created": "Le sondage a été publié.",
   voted: "Votre vote a été enregistré.",
+  "read-confirmed": "La lecture des messages a été confirmée.",
 };
 const errors: Record<string, string> = {
   invalid: "Vérifiez les informations saisies.",
@@ -191,7 +192,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
                   const result = resultsByPoll.get(poll.id);
                   return <div key={poll.id} className="rounded-xl border p-3">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{poll.question}</p><Badge variant={closed ? "secondary" : "outline"}>{closed ? "Clôturé" : "Ouvert"}</Badge></div>
-                    {!alreadyVoted && !closed ? <form action={voteCommunicationPoll} className="space-y-2"><input type="hidden" name="pollId" value={poll.id} />{options.map((option) => <label key={option.id} className="flex items-center gap-2 text-sm"><input type="radio" name="optionId" value={option.id} required className="accent-primary" />{option.label}</label>)}<Button type="submit" size="sm">Voter</Button></form> : null}
+                    {!alreadyVoted && !closed ? <form action={voteCommunicationPoll} className="space-y-2"><input type="hidden" name="pollId" value={poll.id} /><input type="hidden" name="spaceId" value={selectedSpace.id} />{options.map((option) => <label key={option.id} className="flex items-center gap-2 text-sm"><input type="radio" name="optionId" value={option.id} required className="accent-primary" />{option.label}</label>)}<Button type="submit" size="sm">Voter</Button></form> : null}
                     {result?.available ? <div className="mt-3 space-y-2 border-t pt-3">{result.results.map((item) => {
                       const total = result.results.reduce((sum, row) => sum + Number(row.vote_count), 0);
                       const percent = total ? Math.round((Number(item.vote_count) / total) * 100) : 0;
