@@ -1,0 +1,110 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft, Activity } from "lucide-react";
+
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireModuleReadPermission } from "@/lib/permissions";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+
+export const metadata: Metadata = { title: "Historique de l'entreprise" };
+
+const visibilityLabels: Record<string, string> = {
+  management: "Gestion des accès",
+  finance: "Finances",
+  sales: "Ventes",
+  inventory: "Stocks et produits",
+  hr: "Ressources humaines",
+};
+
+function readDetails(value: unknown): Record<string, string | number | null> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return value as Record<string, string | number | null>;
+}
+
+function formatAmount(details: Record<string, string | number | null>) {
+  const amount = Number(details.amount_minor);
+  const currency = typeof details.currency === "string" ? details.currency : "XOF";
+  if (!Number.isFinite(amount)) return null;
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(amount / 100);
+}
+
+export default async function MembersActivityPage() {
+  await requireModuleReadPermission("members");
+  const context = await getActiveBusinessContext();
+  const { data, error } = await context.supabase
+    .from("activity_events")
+    .select("id, actor_id, event_type, entity_type, entity_id, summary, visibility, details, created_at, location_id")
+    .eq("organization_id", context.activeOrganization.id)
+    .order("created_at", { ascending: false })
+    .limit(200);
+
+  if (error) throw new Error("Impossible de charger l'historique de l'entreprise.");
+
+  const events = data ?? [];
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Historique de l'entreprise"
+        description={"Journal des opérations importantes de " + context.activeOrganization.name + ". Les événements visibles respectent vos permissions."}
+        actions={<Button asChild variant="outline"><Link href="/members"><ArrowLeft className="mr-2 size-4" />Retour aux membres</Link></Button>}
+        badge={<Badge variant="outline">{events.length} événement(s)</Badge>}
+      />
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2"><Activity className="size-5 text-primary" /><CardTitle className="text-base">Journal d'activité</CardTitle></div>
+          <CardDescription>Les événements sont enregistrés automatiquement. Ils ne peuvent pas être modifiés ou supprimés depuis l'application.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {events.length === 0 ? (
+            <div className="rounded-lg border border-dashed p-8 text-center">
+              <Activity className="mx-auto mb-2 size-6 text-muted-foreground" />
+              <p className="text-sm font-medium">Aucune activité visible</p>
+              <p className="mt-1 text-xs text-muted-foreground">Les prochaines ventes, dépenses, opérations de stock et actions administratives apparaîtront ici selon vos autorisations.</p>
+            </div>
+          ) : events.map((event) => {
+            const details = readDetails(event.details);
+            const amount = formatAmount(details);
+            const location = context.locations.find((item) => item.id === event.location_id);
+            return (
+              <article key={event.id} className="rounded-lg border p-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-semibold">{event.summary}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary">{visibilityLabels[event.visibility] ?? event.visibility}</Badge>
+                      {location ? <Badge variant="outline">{location.name}</Badge> : null}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Auteur : {event.actor_id ? "Membre · " + event.actor_id.slice(0, 8) + "…" : "Système"}
+                    </p>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      {typeof details.category === "string" ? <span>Catégorie : {details.category}</span> : null}
+                      {typeof details.description === "string" ? <span>{details.description}</span> : null}
+                      {typeof details.vendor === "string" ? <span>Fournisseur : {details.vendor}</span> : null}
+                      {typeof details.number === "string" ? <span>Référence : {details.number}</span> : null}
+                      {typeof details.movement_type === "string" ? <span>Mouvement : {details.movement_type}</span> : null}
+                      {typeof details.quantity_delta === "string" ? <span>Quantité : {details.quantity_delta}</span> : null}
+                      {typeof details.status === "string" ? <span>Statut : {details.status}</span> : null}
+                      {typeof details.departure_reason === "string" ? <span>Motif : {details.departure_reason}</span> : null}
+                      {typeof details.departure_date === "string" ? <span>Date de départ : {details.departure_date}</span> : null}
+                      {amount ? <span className="font-semibold text-foreground">{amount}</span> : null}
+                    </div>
+                  </div>
+                  <time className="shrink-0 text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString("fr-FR")}</time>
+                </div>
+              </article>
+            );
+          })}
+          <p className="pt-2 text-xs text-muted-foreground">Affichage des 200 événements les plus récents accessibles à votre rôle. Les données historiques des opérations originales restent dans leurs modules respectifs.</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
