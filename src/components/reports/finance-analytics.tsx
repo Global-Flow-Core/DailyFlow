@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatMoney, SUPPORTED_CURRENCIES, type CurrencyCode } from "@/lib/money";
 
 type TrendPoint = { label: string; receipts: number; expenses: number };
 type DistributionItem = { label: string; value: number; color: string };
@@ -14,14 +15,10 @@ type FinanceAnalyticsProps = {
 };
 
 const money = (minorValue: number, currency: string) => {
-  const digits = currency === "XOF" || currency === "XAF" ? 0 : 2;
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: digits,
-    notation: "compact",
-    compactDisplay: "short",
-  }).format(minorValue / 10 ** digits);
+  const safeCurrency = SUPPORTED_CURRENCIES.includes(currency as CurrencyCode)
+    ? currency as CurrencyCode
+    : "XOF";
+  return formatMoney(minorValue, safeCurrency);
 };
 
 export function FinanceAnalytics({ points, distribution, currency, hasData }: FinanceAnalyticsProps) {
