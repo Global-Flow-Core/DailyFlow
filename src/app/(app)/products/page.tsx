@@ -58,6 +58,9 @@ export default async function ProductsPage({ searchParams }: PageProps) {
   }));
   const categories = categoriesResult.data ?? [];
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+  const activeProducts = products.filter((product) => product.is_active).length;
+  const trackedProducts = products.filter((product) => product.track_inventory).length;
+  const inactiveProducts = products.length - activeProducts;
 
   const errorMessages: Record<string, string> = {
     invalid: "Vérifiez le nom et l'unité du produit.",
@@ -94,9 +97,33 @@ export default async function ProductsPage({ searchParams }: PageProps) {
         </p>
       ) : null}
 
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card className="relative overflow-hidden border-border/70 bg-gradient-to-br from-card to-primary/[0.045] shadow-sm">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-muted-foreground">Références au catalogue</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{products.length}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Tous les produits enregistrés</p>
+          </CardContent>
+        </Card>
+        <Card className="relative overflow-hidden border-border/70 bg-gradient-to-br from-card to-chart-4/[0.07] shadow-sm">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-muted-foreground">Produits actifs</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{activeProducts}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Disponibles dans le catalogue</p>
+          </CardContent>
+        </Card>
+        <Card className="relative overflow-hidden border-border/70 bg-gradient-to-br from-card to-chart-2/[0.07] shadow-sm">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-muted-foreground">Suivi de stock</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{trackedProducts}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{inactiveProducts} produit(s) archivé(s)</p>
+          </CardContent>
+        </Card>
+      </div>
+
       {canManage ? (
-        <Card>
-          <CardHeader>
+        <Card className="overflow-hidden border-border/70 shadow-sm">
+          <CardHeader className="border-b bg-gradient-to-r from-muted/40 to-primary/[0.04]">
             <CardTitle className="text-base">Ajouter un produit</CardTitle>
             <CardDescription>
               Les prix sont enregistrés en unités mineures dans la devise principale : {currency}.
@@ -179,9 +206,9 @@ export default async function ProductsPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Ajoutez votre premier produit pour commencer.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="overflow-x-auto rounded-xl border border-border/70">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground backdrop-blur-sm">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">Produit</th>
                     <th scope="col" className="px-4 py-3 font-medium">Catégorie</th>
@@ -193,7 +220,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                 </thead>
                 <tbody className="divide-y">
                   {products.map((product) => (
-                    <tr key={product.id} className="hover:bg-muted/20">
+                    <tr key={product.id} className="transition-colors hover:bg-accent/40">
                       <td className="px-4 py-3">
                         <p className="font-medium">{product.name}</p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
