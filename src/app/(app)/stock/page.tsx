@@ -36,7 +36,10 @@ function movementLabel(type: string): string {
 
 export default async function StockPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("stock");
-  const context = await getActiveBusinessContext();
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({}),
+  ]);
   const permissions = await getUserPermissionCodes(
     context.supabase,
     context.activeOrganization.id,
@@ -44,7 +47,6 @@ export default async function StockPage({ searchParams }: PageProps) {
   );
   const canRead = permissions.has("stock.read");
   const canManage = permissions.has("stock.manage");
-  const params = searchParams ? await searchParams : {};
 
   if (!canRead) {
     return (
