@@ -153,6 +153,33 @@ export async function archiveBudget(formData: FormData) {
   redirect("/budgets?success=archived");
 }
 
+export async function updateBudgetTarget(formData: FormData) {
+  const context = await getFinanceWriteContext("/budgets");
+  const budgetId = readText(formData, "budget_id");
+  const amount = parseAmount(readText(formData, "amount"), context.currency);
+  const notes = readText(formData, "notes");
+  if (!/^[0-9a-f-]{36}$/i.test(budgetId) || amount === null || notes.length > 500) {
+    redirect("/budgets?error=invalid");
+  }
+
+  const { error } = await context.supabase.rpc("update_budget_target", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_budget_id: budgetId,
+    p_amount_minor: amount,
+    p_notes: notes || null,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/budgets?error=forbidden");
+    if (error.code === "22023") redirect("/budgets?error=not-active");
+    redirect("/budgets?error=update");
+  }
+  revalidatePath("/budgets");
+  revalidatePath("/finances");
+  revalidatePath("/dashboard");
+  redirect("/budgets?success=updated");
+}
+
 export async function createBudget(formData: FormData) {
   const context = await getFinanceWriteContext("/budgets");
   const category = readText(formData, "category");
