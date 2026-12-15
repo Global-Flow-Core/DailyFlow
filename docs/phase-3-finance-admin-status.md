@@ -144,6 +144,7 @@ La Phase 3 ne sera clôturée qu'après implémentation des éléments restants,
 - Un remboursement est toujours lié à un avoir et ne peut dépasser ni le solde remboursable de cet avoir, ni le trop-perçu réel après déduction des avoirs et remboursements antérieurs.
 - Le registre initial des paiements reste intact ; les remboursements sont des sorties séparées. Le solde de facture est calculé à partir du total diminué des avoirs et du paiement net après remboursements.
 - La RPC d'enregistrement des paiements a été mise à jour pour refuser les paiements au-delà du nouveau solde.
+- Les rapports Finances et Rapports incluent les remboursements dans les sorties de trésorerie, les tendances, les comparaisons multi-établissements, les projections et les mouvements récents, sans les mélanger aux dépenses ordinaires. Migration `20261216070000_include_invoice_refunds_in_finance_reports.sql`.
 - Les factures entièrement créditées prennent le statut \`credited\`. Les factures avec avoir ne peuvent plus être annulées ; migration \`20261216020000_prevent_cancelling_invoices_with_credit_notes.sql\`.
 - L'interface Factures affiche les avoirs, remboursements, nouveaux soldes et formulaires de gestion réservés à \`finance.manage\`.
 - Le test SQL \`phase3_invoice_security.sql\` passe sur staging. La validation visuelle et les scénarios fonctionnels avec données de test restent à faire.
