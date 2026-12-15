@@ -42,6 +42,17 @@ export async function createGoal(formData: FormData) {
   const startsOn = textValue(formData, "starts_on");
   const dueOn = textValue(formData, "due_on");
   const target = Number(targetRaw);
+  let resolvedUnit = type === "sales_revenue" || type === "expense_limit"
+    ? context.activeOrganization.base_currency
+    : unit;
+  if (type === "stock_quantity" && /^[0-9a-f-]{36}$/i.test(productId)) {
+    const { data: product, error: productError } = await context.supabase
+      .from("products").select("unit_code").eq("id", productId)
+      .eq("organization_id", context.activeOrganization.id)
+      .eq("track_inventory", true).eq("is_active", true).maybeSingle();
+    if (productError || !product) redirect("/goals?error=invalid");
+    resolvedUnit = product.unit_code;
+  }
 
   if (title.length < 2 || title.length > 120 || description.length > 1000 ||
       !typeAllowed ||
@@ -59,7 +70,7 @@ export async function createGoal(formData: FormData) {
     p_description: description || null,
     p_goal_type: type,
     p_target_value: target,
-    p_unit_label: type === "sales_revenue" || type === "expense_limit" ? context.activeOrganization.base_currency : unit,
+    p_unit_label: resolvedUnit,
     p_starts_on: startsOn,
     p_due_on: dueOn,
     p_product_id: type === "stock_quantity" ? productId : null,
