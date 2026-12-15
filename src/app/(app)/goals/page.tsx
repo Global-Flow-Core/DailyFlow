@@ -15,10 +15,10 @@ export const metadata: Metadata = { title: "Objectifs" };
 type PageProps = { searchParams?: Promise<{ success?: string; error?: string }> };
 
 const errors: Record<string, string> = {
-  "no-location": "Sélectionnez d'abord un établissement.",
+  "no-location": "Sélectionnez d&apos;abord un établissement.",
   forbidden: "Votre rôle ne permet pas de gérer les objectifs.",
   invalid: "Vérifiez le titre, la cible et les dates.",
-  save: "L'objectif n'a pas pu être créé. Réessayez.",
+  save: "L&apos;objectif n&apos;a pas pu être créé. Réessayez.",
   update: "La progression n'a pas pu être enregistrée.",
 };
 
@@ -95,7 +95,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
         badge={<Badge variant="info">Suivi des résultats</Badge>}
         actions={<Link href="/reports" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent">Rapports <ArrowUpRight className="size-4"/></Link>}
       />
-      {params.success === "created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">L'objectif a été créé.</p> : null}
+      {params.success === "created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">L&apos;objectif a été créé.</p> : null}
       {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La progression a été mise à jour.</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
 
