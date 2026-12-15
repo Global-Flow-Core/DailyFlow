@@ -223,7 +223,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
                 <div className="max-h-[440px] space-y-3 overflow-y-auto rounded-lg bg-muted/20 p-3">
                   {conversationMessages.map((message) => {
                     const mine = message.sender_id === context.user.id;
-                    return <div key={message.id} className={`max-w-[90%] rounded-xl border p-3 text-sm ${mine ? "ml-auto border-primary/20 bg-primary/5" : "border-border bg-card"}`}>
+                    return <div key={message.id} className={`max-w-[90%] rounded-2xl border p-3 text-sm shadow-sm transition-shadow duration-200 hover:shadow-md ${mine ? "ml-auto border-primary/20 bg-gradient-to-br from-primary/10 to-card" : "border-border bg-gradient-to-br from-card to-muted/20"}`}>
                       <p className="mb-1 text-[11px] text-muted-foreground">{mine ? "Vous" : memberLabels.get(message.sender_id) ?? `Membre · ${message.sender_id.slice(0, 8)}…`} · {dateLabel(message.created_at)}</p>
                       <p className="whitespace-pre-wrap break-words">{message.body}</p>
                       {mine ? <p className="mt-1 text-right text-[10px] text-muted-foreground">{readMessageIds.has(message.id) ? "Lu" : "Envoyé"}</p> : (
