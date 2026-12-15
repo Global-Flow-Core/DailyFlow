@@ -106,6 +106,10 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   // the selected month; the view-specific date filter below keeps the display exact.
   const rangeStart = new Date(start);
   const rangeEnd = new Date(end);
+  // Include a one-day UTC buffer so local month boundaries work in every
+  // organization timezone, including UTC offsets ahead of or behind UTC.
+  rangeStart.setUTCDate(rangeStart.getUTCDate() - 1);
+  rangeEnd.setUTCDate(rangeEnd.getUTCDate() + 1);
   if (mode === "day" || mode === "week") {
     rangeStart.setUTCDate(rangeStart.getUTCDate() - 7);
     rangeEnd.setUTCDate(rangeEnd.getUTCDate() + 7);
@@ -161,7 +165,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
     const key = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(event.starts_at));
     if (mode === "day") return key === selectedDate;
     if (mode === "week") return key >= weekStart && key <= shiftDay(weekStart, 6);
-    return true;
+    return key.slice(0, 7) === month;
   });
   const firstWeekdayOffset = (start.getUTCDay() + 6) % 7;
   const weekdayLabels = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
