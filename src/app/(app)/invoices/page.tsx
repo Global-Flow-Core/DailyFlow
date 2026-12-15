@@ -15,7 +15,7 @@ import { formatMoney, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Factures" };
-type PageProps = { searchParams?: Promise<{ success?: string; error?: string }> };
+type PageProps = { searchParams?: Promise<{ success?: string; error?: string; status?: string; from?: string; to?: string; q?: string }> };
 const errors: Record<string,string> = {
   "no-location":"Sélectionnez d'abord un établissement.",
   forbidden:"Votre rôle ne permet pas de gérer les factures.",
@@ -44,8 +44,19 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
   if (!canRead) return <Card><CardContent className="p-6"><Badge variant="outline">Accès limité</Badge><p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de consulter les factures.</p></CardContent></Card>;
   if (!context.activeLocation) return <div className="space-y-6"><PageHeader title="Factures" description="Créez et suivez les factures clients."/><Card><CardContent className="p-6 text-center"><p className="text-sm font-medium">Aucun établissement sélectionné</p><Link href="/locations" className="mt-3 inline-block text-sm text-primary hover:underline">Voir les établissements</Link></CardContent></Card></div>;
 
+  const validFilterDate = (value?: string) => { if (!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false; const date = new Date(value + "T00:00:00.000Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value; };
+  const filterFrom = validFilterDate(params.from) ? params.from! : "";
+  const filterTo = validFilterDate(params.to) ? params.to! : "";
+  const filterStatus = ["sent","partially_paid","paid","cancelled"].includes(params.status ?? "") ? params.status! : "";
+  const filterQuery = (params.q ?? "").trim().slice(0, 80);
+  let invoiceQuery = context.supabase.from("invoices").select("id,customer_id,invoice_number,status,issue_date,due_date,currency,subtotal_minor,discount_minor,tax_minor,total_minor,paid_minor,notes,created_at")
+    .eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id);
+  if (filterFrom) invoiceQuery = invoiceQuery.gte("issue_date",filterFrom);
+  if (filterTo) invoiceQuery = invoiceQuery.lte("issue_date",filterTo);
+  if (filterStatus) invoiceQuery = invoiceQuery.eq("status",filterStatus);
+  if (filterQuery) invoiceQuery = invoiceQuery.ilike("invoice_number", `%${filterQuery}%`);
   const [{data: invoicesData,error}, {data: customersData}] = await Promise.all([
-    context.supabase.from("invoices").select("id,customer_id,invoice_number,status,issue_date,due_date,currency,subtotal_minor,discount_minor,tax_minor,total_minor,paid_minor,notes,created_at").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).order("issue_date",{ascending:false}).order("created_at",{ascending:false}).limit(200),
+    invoiceQuery.order("issue_date",{ascending:false}).order("created_at",{ascending:false}).limit(200),
     context.supabase.from("customers").select("id,name,company_name").eq("organization_id",context.activeOrganization.id).eq("is_active",true).order("name").limit(500),
   ]);
   if (error) throw new Error("Impossible de charger les factures.");
@@ -94,6 +105,15 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
       <p className="mt-3 text-xs text-muted-foreground">Les montants définitifs, remises et taxes sont recalculés et validés par le serveur avant émission.</p>
     </CardContent></Card> : null}
 
+    <Card><CardHeader><CardTitle className="text-base">Filtrer les factures</CardTitle><CardDescription>Recherchez par numéro, statut et période d’émission.</CardDescription></CardHeader><CardContent>
+      <form method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <label className="grid gap-1.5 text-sm font-medium">Numéro<Input name="q" maxLength={80} defaultValue={filterQuery} placeholder="N° de document"/></label>
+        <label className="grid gap-1.5 text-sm font-medium">Statut<select name="status" defaultValue={filterStatus} className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="">Tous</option><option value="sent">Envoyée</option><option value="partially_paid">Partiellement payée</option><option value="paid">Payée</option><option value="cancelled">Annulée</option></select></label>
+        <label className="grid gap-1.5 text-sm font-medium">Du<Input name="from" type="date" defaultValue={filterFrom}/></label>
+        <label className="grid gap-1.5 text-sm font-medium">Au<Input name="to" type="date" defaultValue={filterTo}/></label>
+        <div className="flex items-end gap-2"><Button type="submit">Appliquer</Button><Link href="/invoices" className="inline-flex h-10 items-center rounded-md border px-3 text-sm">Effacer</Link></div>
+      </form>
+    </CardContent></Card>
     <Card><CardHeader><CardTitle className="text-base">Historique des factures</CardTitle><CardDescription>{invoices.length} facture(s) affichée(s), maximum 200 pour cet établissement.</CardDescription></CardHeader><CardContent>
       {invoices.length===0 ? <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center"><FileText className="mb-2 size-6 text-muted-foreground"/><p className="text-sm font-medium">Aucune facture</p><p className="mt-1 text-xs text-muted-foreground">Les factures créées apparaîtront ici.</p></div> : <div className="space-y-4">
         {invoices.map(invoice=>{
