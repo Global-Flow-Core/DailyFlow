@@ -58,7 +58,7 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
               <legend className="text-sm font-medium">Couleur principale</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {Object.entries(ACCENT_PALETTES).map(([key, palette]) => (
-                  <label key={key} className="flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-accent">
+                  <label key={key} className="group flex cursor-pointer items-center gap-3 rounded-xl border bg-gradient-to-br from-card to-muted/20 p-3 text-sm shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:shadow-md">
                     <input type="radio" name="accent_color" value={key} defaultChecked={preferences.accent_color === key} className="sr-only" />
                     <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border" aria-hidden="true"><span className="grid size-full grid-cols-2 grid-rows-2">{[palette.primary, palette.primaryDark, palette.soft, palette.sidebar].map((color) => <span key={color} style={{ background: color }} />)}</span></span>
                     <span className="min-w-0"><span className="block font-medium">{palette.label}</span><span className="block text-[10px] text-muted-foreground">Palette harmonisée</span></span>
