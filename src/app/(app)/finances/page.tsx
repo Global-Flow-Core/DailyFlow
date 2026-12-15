@@ -231,6 +231,9 @@ export default async function FinancesPage({ searchParams }: PageProps) {
           .gte("refunded_at", refundStart).lt("refunded_at", refundEndExclusive).order("refunded_at", { ascending: false }).limit(100),
       ])
     : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+  if (expenseResult.error || revenueResult.error || refundResult.error) {
+    throw new Error("Impossible de charger les mouvements financiers récents.");
+  }
   const saleReturnResult = selectedLocationId && permissions.has("finances.read")
     ? await context.supabase.from("sale_returns")
         .select("id, return_number, refund_amount_minor, refund_method, refund_reference, created_at")
