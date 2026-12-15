@@ -66,6 +66,33 @@ begin
   ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 2 then
     raise exception 'goal_notification_rpc_security_configuration_invalid';
   end if;
+  if not (select relrowsecurity from pg_class where oid='public.goal_teams'::regclass)
+     or not (select relrowsecurity from pg_class where oid='public.goal_team_members'::regclass)
+     or not (select relrowsecurity from pg_class where oid='public.goal_team_assignments'::regclass) then
+    raise exception 'goal_team_rls_not_enabled';
+  end if;
+  if has_table_privilege('authenticated','public.goal_teams','INSERT')
+     or has_table_privilege('authenticated','public.goal_team_members','INSERT')
+     or has_table_privilege('authenticated','public.goal_team_assignments','INSERT') then
+    raise exception 'direct_goal_team_writes_must_be_revoked';
+  end if;
+  if has_function_privilege('anon','public.create_goal_team(uuid,text,text)','EXECUTE')
+     or has_function_privilege('anon','public.add_goal_team_member(uuid,uuid,uuid)','EXECUTE')
+     or has_function_privilege('anon','public.assign_goal_to_team(uuid,uuid,uuid,uuid)','EXECUTE') then
+    raise exception 'anon_goal_team_rpc_execution_must_be_revoked';
+  end if;
+  if not has_function_privilege('authenticated','public.create_goal_team(uuid,text,text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.add_goal_team_member(uuid,uuid,uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.assign_goal_to_team(uuid,uuid,uuid,uuid)','EXECUTE') then
+    raise exception 'authenticated_goal_team_rpc_grants_missing';
+  end if;
+  if (select count(*) from pg_proc p where p.oid in (
+    'public.create_goal_team(uuid,text,text)'::regprocedure,
+    'public.add_goal_team_member(uuid,uuid,uuid)'::regprocedure,
+    'public.assign_goal_to_team(uuid,uuid,uuid,uuid)'::regprocedure
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 3 then
+    raise exception 'goal_team_rpc_security_configuration_invalid';
+  end if;
   if has_function_privilege('anon','public.process_goal_automated_notifications()','EXECUTE')
      or has_function_privilege('authenticated','public.process_goal_automated_notifications()','EXECUTE')
      or not has_function_privilege('service_role','public.process_goal_automated_notifications()','EXECUTE') then
