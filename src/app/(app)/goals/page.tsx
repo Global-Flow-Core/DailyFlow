@@ -169,6 +169,22 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   const stockProductLabels = new Map(stockProducts.map((product) => [product.id, product.name]));
   type GoalMember = { user_id: string; email: string; role_name: string };
   const goalMembers = (membersResult.data ?? []) as GoalMember[];
+  const requestedHistoryUser = canManage ? goalMembers.find((member) => member.user_id === params.user_id) : undefined;
+  const historyUserId = requestedHistoryUser?.user_id ?? context.user.id;
+  const historyResult = await context.supabase.rpc("get_goal_performance_history", {
+    p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id,
+    p_user_id: historyUserId, p_from_date: periodFromDate, p_to_date: periodToDate,
+  });
+  if (historyResult.error) throw new Error("Impossible de charger l’historique des performances.");
+  const performanceHistory = (historyResult.data ?? []) as Array<{
+    snapshot_date: string; assigned_goals: number; completed_goals: number;
+    completion_rate: number; average_progress: number | null;
+  }>;
+  const historyChartPoints = performanceHistory.map((point, index) => {
+    const x = performanceHistory.length === 1 ? 320 : 24 + index * (592 / (performanceHistory.length - 1));
+    const y = 154 - Math.max(0, Math.min(100, Number(point.completion_rate))) * 1.25;
+    return x + "," + y;
+  }).join(" ");
   const memberLabels = new Map(goalMembers.map((member) => [member.user_id, member.email + " · " + member.role_name]));
   type GoalTeam = { id: string; name: string; description: string | null };
   const goalTeams = (teamsResult.data ?? []) as GoalTeam[];
@@ -392,6 +408,50 @@ export default async function GoalsPage({ searchParams }: PageProps) {
           {(assignmentEventsResult.data ?? []).length ? (assignmentEventsResult.data ?? []).map((event) => <div key={event.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><span>{event.event_type === "member_assigned" ? "Membre affecté" : event.event_type === "member_revoked" ? "Affectation individuelle retirée" : event.event_type === "team_assigned" ? "Équipe affectée" : "Affectation collective retirée"} · {goalTitles.get(event.goal_id) ?? "Objectif"} · {event.target_user_id ? memberLabels.get(event.target_user_id) ?? "Membre" : event.team_id ? teamLabels.get(event.team_id) ?? "Équipe" : ""}</span><time className="text-xs text-muted-foreground">{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.created_at))}</time></div>) : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucune affectation modifiée pour le moment.</p>}
         </CardContent>
       </Card> : null}
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">Évolution des performances</CardTitle><CardDescription>Une photographie quotidienne des objectifs attribués et atteints, conservée automatiquement. Les données historiques commencent à la mise en service de ce suivi.</CardDescription></CardHeader>
+        <CardContent className="space-y-4">
+          {canManage ? <form method="get" className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <input type="hidden" name="period" value={period}/>
+            <label className="grid flex-1 gap-1 text-sm font-medium">Collaborateur suivi
+              <select name="user_id" defaultValue={historyUserId} className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                <option value={context.user.id}>Mon activité</option>
+                {goalMembers.filter((member) => member.user_id !== context.user.id).map((member) => <option key={member.user_id} value={member.user_id}>{member.email} · {member.role_name}</option>)}
+              </select>
+            </label>
+            <Button type="submit" variant="outline" size="sm">Afficher l’évolution</Button>
+          </form> : null}
+          {performanceHistory.length ? <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Objectifs suivis</p><p className="mt-1 text-xl font-semibold tabular-nums">{performanceHistory[performanceHistory.length - 1].assigned_goals}</p></div>
+              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Objectifs atteints</p><p className="mt-1 text-xl font-semibold tabular-nums">{performanceHistory[performanceHistory.length - 1].completed_goals}</p></div>
+              <div className="col-span-2 rounded-lg border p-3 sm:col-span-1"><p className="text-xs text-muted-foreground">Taux de réussite</p><p className="mt-1 text-xl font-semibold tabular-nums">{Number(performanceHistory[performanceHistory.length - 1].completion_rate).toLocaleString("fr-FR")}%</p></div>
+            </div>
+            <div className="rounded-xl border p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">Taux d’objectifs atteints</p><span className="text-xs text-muted-foreground">{performanceHistory.length} relevé(s) quotidien(s)</span></div>
+              <svg viewBox="0 0 640 190" role="img" aria-label="Évolution quotidienne du taux d’objectifs atteints" className="h-auto w-full overflow-visible">
+                {[0,25,50,75,100].map((value) => <g key={value}><line x1="24" x2="616" y1={154-value*1.25} y2={154-value*1.25} stroke="currentColor" opacity=".12" strokeDasharray="4 4"/><text x="18" y={158-value*1.25} textAnchor="end" fontSize="10" fill="currentColor" opacity=".65">{value}%</text></g>)}
+                {performanceHistory.length > 1 ? <polyline points={historyChartPoints} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-primary"/> : null}
+                {performanceHistory.map((point,index) => {
+                  const x=performanceHistory.length===1?320:24+index*(592/(performanceHistory.length-1));
+                  const y=154-Math.max(0,Math.min(100,Number(point.completion_rate)))*1.25;
+                  return <circle key={point.snapshot_date} cx={x} cy={y} r="4" fill="currentColor" className="text-primary"><title>{dateLabel(point.snapshot_date)} : {Number(point.completion_rate).toLocaleString("fr-FR")}%</title></circle>;
+                })}
+                <text x="24" y="180" fontSize="10" fill="currentColor" opacity=".65">{dateLabel(performanceHistory[0].snapshot_date)}</text>
+                <text x="616" y="180" textAnchor="end" fontSize="10" fill="currentColor" opacity=".65">{dateLabel(performanceHistory[performanceHistory.length-1].snapshot_date)}</text>
+              </svg>
+              <p className="mt-1 text-xs text-muted-foreground">Le graphique montre le taux d’objectifs atteints à chaque relevé quotidien. Les objectifs de dépenses ne sont pas inclus dans la progression moyenne.</p>
+            </div>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Historique quotidien</p>
+              {[...performanceHistory].reverse().slice(0,14).map((point) => <div key={point.snapshot_date} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+                <span className="text-muted-foreground">{dateLabel(point.snapshot_date)}</span><span className="tabular-nums">{point.completed_goals}/{point.assigned_goals} atteint(s)</span><span className="font-semibold tabular-nums">{Number(point.completion_rate).toLocaleString("fr-FR")}%</span>
+              </div>)}
+            </div>
+          </> : <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">Aucun relevé historique disponible pour cette période. Les relevés sont créés automatiquement chaque jour. Revenez après le prochain relevé pour commencer à visualiser l’évolution.</p>}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle className="text-base">Historique des résultats et progressions</CardTitle><CardDescription>{auditEvents.length} événement(s) sur la période sélectionnée · Les créations, progressions, changements de statut et suppressions sont conservés automatiquement.</CardDescription></CardHeader>
