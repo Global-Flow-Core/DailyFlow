@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, ArrowUpRight, CalendarDays, CircleDollarSign, Clock3, Landmark, TrendingDown, TrendingUp } from "lucide-react";
+import { Activity, ArrowUpRight, CalendarDays, CircleDollarSign, Clock3, Landmark, TrendingDown, TrendingUp, Users, ShoppingCart, Package, Wallet, FileText, BriefcaseBusiness } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { FinanceAnalytics } from "@/components/reports/finance-analytics";
@@ -94,49 +94,69 @@ export default async function DashboardPage() {
     inventory: "Stocks", hr: "Ressources humaines",
   };
   const activityFeed = (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+    <Card className="overflow-hidden">
+      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 border-b bg-muted/20">
         <div>
           <CardTitle className="flex items-center gap-2 text-base"><Clock3 className="size-4 text-primary" />Historique de l’entreprise</CardTitle>
-          <CardDescription>Les dernières opérations enregistrées et visibles selon vos autorisations.</CardDescription>
+          <CardDescription>Chaque nouvelle opération apparaît ici automatiquement.</CardDescription>
         </div>
-        {canOpenFullHistory ? <Link href="/members/activity" className="shrink-0 text-xs font-medium text-primary hover:underline">Tout voir</Link> : null}
+        {canOpenFullHistory ? <Link href="/members/activity" className="shrink-0 text-xs font-semibold text-primary hover:underline">Tout voir</Link> : null}
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="p-3 sm:p-4">
         {(recentActivity ?? []).length === 0 ? (
-          <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Aucune activité récente à afficher pour votre profil.</p>
-        ) : (recentActivity ?? []).map((event) => {
-          const eventDetails = event.details && typeof event.details === "object" && !Array.isArray(event.details)
-            ? event.details as Record<string, unknown>
-            : {};
-          const eventAmount = Number(eventDetails.amount_minor);
-          const eventCurrency = typeof eventDetails.currency === "string" ? eventDetails.currency : currencyForActivity;
-          const formattedEventAmount = Number.isFinite(eventAmount)
-            ? (() => {
-                try { const fractionDigits = eventCurrency === "XOF" || eventCurrency === "XAF" ? 0 : 2;
-                return new Intl.NumberFormat("fr-FR", { style: "currency", currency: eventCurrency, maximumFractionDigits: fractionDigits }).format(eventAmount / 10 ** fractionDigits); }
-                catch { return null; }
-              })()
-            : null;
-          return (
-            <div key={event.id} className="flex flex-col gap-1 border-b pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{event.summary}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary">{activityVisibilityLabels[event.visibility] ?? event.visibility}</Badge>
-                  {typeof eventDetails.old_role === "string" && typeof eventDetails.new_role === "string"
-                    ? <span className="text-xs text-muted-foreground">{eventDetails.old_role} → {eventDetails.new_role}</span>
-                    : null}
-                  {typeof eventDetails.departure_reason === "string"
-                    ? <span className="text-xs text-muted-foreground">Motif : {eventDetails.departure_reason}</span>
-                    : null}
-                  {formattedEventAmount ? <span className="text-xs font-semibold tabular-nums">{formattedEventAmount}</span> : null}
-                </div>
-              </div>
-              <time className="shrink-0 text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString("fr-FR")}</time>
-            </div>
-          );
-        })}
+          <p className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">Aucune activité récente à afficher pour votre profil.</p>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(recentActivity ?? []).map((event) => {
+              const eventDetails = event.details && typeof event.details === "object" && !Array.isArray(event.details)
+                ? event.details as Record<string, unknown>
+                : {};
+              const eventAmount = Number(eventDetails.amount_minor);
+              const eventCurrency = typeof eventDetails.currency === "string" ? eventDetails.currency : currencyForActivity;
+              const formattedEventAmount = Number.isFinite(eventAmount)
+                ? (() => {
+                    try {
+                      const fractionDigits = eventCurrency === "XOF" || eventCurrency === "XAF" ? 0 : 2;
+                      return new Intl.NumberFormat("fr-FR", { style: "currency", currency: eventCurrency, maximumFractionDigits: fractionDigits }).format(eventAmount / 10 ** fractionDigits);
+                    } catch { return null; }
+                  })()
+                : null;
+              const Icon = event.visibility === "hr" || event.entity_type === "organization_members" || event.entity_type === "employees"
+                ? Users
+                : event.visibility === "sales" ? ShoppingCart
+                : event.visibility === "inventory" ? Package
+                : event.visibility === "finance" ? Wallet
+                : event.entity_type === "invoices" || event.entity_type === "quotes" ? FileText
+                : BriefcaseBusiness;
+              const eventDate = new Date(event.created_at);
+              return (
+                <article key={event.id} className="flex min-w-0 items-start gap-3 rounded-xl border bg-card p-3 shadow-sm transition-colors hover:bg-accent/30">
+                  <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                      <p className="text-sm font-semibold leading-5">{event.summary}</p>
+                      {formattedEventAmount ? <span className="shrink-0 text-xs font-semibold tabular-nums">{formattedEventAmount}</span> : null}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary" className="text-[10px]">{activityVisibilityLabels[event.visibility] ?? event.visibility}</Badge>
+                      {typeof eventDetails.old_role === "string" && typeof eventDetails.new_role === "string"
+                        ? <span className="text-xs text-muted-foreground">{eventDetails.old_role} → {eventDetails.new_role}</span>
+                        : null}
+                      {typeof eventDetails.departure_reason === "string"
+                        ? <span className="text-xs text-muted-foreground">Motif : {eventDetails.departure_reason}</span>
+                        : null}
+                    </div>
+                    <time dateTime={event.created_at} className="mt-2 block text-[11px] text-muted-foreground">
+                      {eventDate.toLocaleDateString("fr-FR")} · {eventDate.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                    </time>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
