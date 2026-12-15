@@ -406,3 +406,36 @@ describe("gestion du cycle de vie du catalogue et des contacts", () => {
     expect(suppliersPage).toContain("Modifier la fiche");
   });
 });
+
+
+describe("seuils d'alerte de stock", () => {
+  const thresholdMigration = readFileSync(
+    path.join(migrationDirectory, "20261215204000_product_low_stock_thresholds.sql"),
+    "utf8",
+  );
+
+  it("stocke un seuil positif ou nul par produit et autorise sa modification par products.manage", () => {
+    expect(thresholdMigration).toContain("low_stock_threshold numeric(14,3) not null default 0");
+    expect(thresholdMigration).toContain("grant update (low_stock_threshold) on public.products to authenticated");
+    const catalogActions = readFileSync(
+      path.join(process.cwd(), "src", "app", "actions", "catalog.ts"),
+      "utf8",
+    );
+    expect(catalogActions).toContain("low_stock_threshold: lowStockThreshold");
+    expect(catalogActions).toContain('permissions.has("products.manage")');
+  });
+
+  it("affiche les alertes lorsque la quantité disponible atteint le seuil configuré", () => {
+    const stockPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "stock", "page.tsx"),
+      "utf8",
+    );
+    const productPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "products", "page.tsx"),
+      "utf8",
+    );
+    expect(stockPage).toContain("Alertes de stock faible");
+    expect(stockPage).toContain('available <= Number(product.low_stock_threshold)');
+    expect(productPage).toContain('name="low_stock_threshold"');
+  });
+});
