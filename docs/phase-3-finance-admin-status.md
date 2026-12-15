@@ -148,3 +148,5 @@ La Phase 3 ne sera clôturée qu'après implémentation des éléments restants,
 - L'interface Factures affiche les avoirs, remboursements, nouveaux soldes et formulaires de gestion réservés à \`finance.manage\`.
 - Le test SQL \`phase3_invoice_security.sql\` passe sur staging. La validation visuelle et les scénarios fonctionnels avec données de test restent à faire.
 - Production inchangée ; aucun merge ni déploiement.
+
+- Migration corrective \`20261216060000_fix_invoice_payment_output_column_ambiguity.sql\` : qualification des colonnes dans le calcul des paiements pour éviter toute ambiguïté PL/pgSQL avec le nom de sortie \`invoice_id\`.
