@@ -47,15 +47,15 @@ export function FinanceAnalytics({ points, distribution, currency, hasData }: Fi
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
-      <Card className="overflow-hidden">
-        <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <Card className="overflow-hidden border-border/70 shadow-sm">
+        <CardHeader className="gap-3 border-b bg-gradient-to-r from-muted/25 via-card to-primary/[0.045] sm:flex-row sm:items-start sm:justify-between">
           <div>
             <CardTitle className="text-base">Évolution financière</CardTitle>
             <CardDescription>Progression sur la période sélectionnée, calculée à partir des écritures réelles.</CardDescription>
           </div>
-          <div className="inline-flex w-fit rounded-lg border bg-muted/50 p-1" role="group" aria-label="Indicateur à afficher">
-            <button type="button" onClick={() => setMetric("receipts")} aria-pressed={metric === "receipts"} className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${metric === "receipts" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Entrées</button>
-            <button type="button" onClick={() => setMetric("expenses")} aria-pressed={metric === "expenses"} className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${metric === "expenses" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Dépenses</button>
+          <div className="inline-flex w-fit rounded-xl border border-border/70 bg-muted/50 p-1 shadow-inner" role="group" aria-label="Indicateur à afficher">
+            <button type="button" onClick={() => setMetric("receipts")} aria-pressed={metric === "receipts"} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${metric === "receipts" ? "bg-background text-foreground shadow-sm ring-1 ring-border/60" : "text-muted-foreground hover:text-foreground"}`}>Entrées</button>
+            <button type="button" onClick={() => setMetric("expenses")} aria-pressed={metric === "expenses"} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${metric === "expenses" ? "bg-background text-foreground shadow-sm ring-1 ring-border/60" : "text-muted-foreground hover:text-foreground"}`}>Dépenses</button>
           </div>
         </CardHeader>
         <CardContent>
@@ -66,13 +66,13 @@ export function FinanceAnalytics({ points, distribution, currency, hasData }: Fi
                 <span className="text-xs text-muted-foreground">sur les intervalles affichés</span>
               </div>
               <div className="w-full">
-                <svg viewBox="0 0 100 100" role="img" aria-label={`Courbe d'évolution des ${metric === "receipts" ? "encaissements" : "dépenses"}`} className="h-56 w-full overflow-visible">
+                <svg viewBox="0 0 100 100" role="img" aria-label={`Courbe d'évolution des ${metric === "receipts" ? "encaissements" : "dépenses"}`} className="h-48 w-full overflow-visible sm:h-56">
                   {[18, 42, 66, 94].map((y) => <line key={y} x1="6" x2="94" y1={y} y2={y} stroke="currentColor" opacity=".12" strokeDasharray="1.5 2" />)}
-                  <path d={area} fill="var(--primary)" opacity=".10" />
-                  <path d={line} fill="none" stroke="var(--primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                  <path d={area} fill={metric === "receipts" ? "var(--chart-1)" : "var(--chart-5)"} opacity=".13" />
+                  <path d={line} fill="none" stroke={metric === "receipts" ? "var(--chart-1)" : "var(--chart-5)"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
                   {chartPoints.map((point) => (
                     <g key={point.label}>
-                      <circle cx={point.x} cy={point.y} r="2.1" fill="var(--primary)" stroke="var(--card)" strokeWidth="1" vectorEffect="non-scaling-stroke">
+                      <circle cx={point.x} cy={point.y} r="2.3" fill={metric === "receipts" ? "var(--chart-1)" : "var(--chart-5)"} stroke="var(--card)" strokeWidth="1" vectorEffect="non-scaling-stroke">
                         <title>{point.label} : {money(point.value, currency)}</title>
                       </circle>
                       <text x={point.x} y="99" textAnchor="middle" fill="currentColor" opacity=".65" fontSize="3.1">{point.label}</text>
