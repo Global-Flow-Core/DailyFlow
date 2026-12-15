@@ -51,7 +51,6 @@ Branche de développement : `integration/phase-3-finance-admin`
 ## À développer ensuite
 
 - Ajouter la gestion de plusieurs affectations, la révocation et la réattribution des objectifs.
-- Ajouter la modification et l'archivage des équipes, ainsi que le retrait sécurisé de leurs membres.
 - Décliner un objectif commun en objectifs distincts par établissement, avec cible par établissement et suivi consolidé limité aux établissements autorisés.
 - Ajouter des objectifs de marge, de bénéfice net, de rotation de stock et de seuil de réapprovisionnement après définition des règles métier correspondantes.
 - Historique automatique et immuable des créations, modifications de progression, changements de statut, mises à jour et suppressions, avec anciennes/nouvelles valeurs et horodatage.
