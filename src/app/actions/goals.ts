@@ -30,6 +30,13 @@ export async function createGoal(formData: FormData) {
   const title = textValue(formData, "title");
   const description = textValue(formData, "description");
   const type = textValue(formData, "goal_type");
+  const productId = textValue(formData, "product_id");
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  const typeAllowed = type === "manual"
+    || (type === "sales_count" && permissions.has("sales.read"))
+    || (type === "sales_revenue" && permissions.has("finance.read") && permissions.has("sales.read"))
+    || (type === "expense_limit" && permissions.has("finance.read"))
+    || (type === "stock_quantity" && permissions.has("stock.read") && /^[0-9a-f-]{36}$/i.test(productId));
   const targetRaw = textValue(formData, "target_value");
   const unit = textValue(formData, "unit_label");
   const startsOn = textValue(formData, "starts_on");
@@ -37,7 +44,7 @@ export async function createGoal(formData: FormData) {
   const target = Number(targetRaw);
 
   if (title.length < 2 || title.length > 120 || description.length > 1000 ||
-      !["manual", "sales_count"].includes(type) ||
+      !typeAllowed ||
       !/^(?:\d+)(?:\.\d{1,2})?$/.test(targetRaw) ||
       !Number.isFinite(target) || target <= 0 || target > 99999999999999 ||
       unit.length < 1 || unit.length > 24 || !validDate(startsOn) ||
@@ -52,9 +59,10 @@ export async function createGoal(formData: FormData) {
     p_description: description || null,
     p_goal_type: type,
     p_target_value: target,
-    p_unit_label: unit,
+    p_unit_label: type === "sales_revenue" || type === "expense_limit" ? context.activeOrganization.base_currency : unit,
     p_starts_on: startsOn,
     p_due_on: dueOn,
+    p_product_id: type === "stock_quantity" ? productId : null,
   });
   if (error) {
     if (error.code === "42501") redirect("/goals?error=forbidden");
