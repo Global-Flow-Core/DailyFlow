@@ -37,7 +37,10 @@ begin
      or position('sale_returns' in v_definition)=0
      or position('sale_refunds_minor' in v_result)=0
      or position('sale_refund_count' in v_result)=0
-     or position('sp.status in(''confirmed'',''refunded'')' in v_definition)=0 then
+     or position('sp.status in(''confirmed'',''refunded'')' in v_definition)=0
+     or position('sr.refund_amount_minor>0' in v_definition)=0
+     or position('sr.created_at>=v_start' in v_definition)=0
+     or position('sr.created_at<v_end' in v_definition)=0 then
     raise exception 'invoice_refunds_missing_from_finance_reporting';
   end if;
   if position('private.has_permission' in v_definition)=0
