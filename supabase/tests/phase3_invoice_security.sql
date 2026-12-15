@@ -110,7 +110,13 @@ begin
      or position('v_paid_by_date-greatest(0,v_invoice.total_minor-v_credited_by_date)-v_refunded_by_date' in v_refund_definition)=0
      or position('p_refunded_at<v_latest_refund_date' in v_refund_definition)=0
      or position('refund_date_precedes_existing_refund' in v_refund_definition)=0
-     or position('p_received_at<v_invoice.issue_date' in v_payment_definition)=0 then
+     or position('p_received_at<v_invoice.issue_date' in v_payment_definition)=0
+     or position('private.has_permission' in v_refund_definition)=0
+     or position('finance.manage' in v_refund_definition)=0
+     or position('private.can_access_location' in v_refund_definition)=0
+     or position('private.has_permission' in v_payment_definition)=0
+     or position('finance.manage' in v_payment_definition)=0
+     or position('private.can_access_location' in v_payment_definition)=0 then
     raise exception 'invoice_cash_chronology_validation_missing';
   end if;
   if position('invoice_credit_notes' in pg_get_functiondef('private.cancel_unpaid_invoice_internal(uuid,uuid,uuid)'::regprocedure))=0 then
