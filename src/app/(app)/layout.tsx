@@ -79,7 +79,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
           userId={user.id}
         />
         <main className="flex-1 px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-10">
-          <div className="mx-auto w-full max-w-6xl">{children}</div>
+          <div className="df-page-enter mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </div>
       <MobileNav allowedModuleSlugs={navigationModuleSlugs} />
