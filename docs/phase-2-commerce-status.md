@@ -1,7 +1,7 @@
 # DailyFlow — Phase 2 : Commerce
 
-Dernière mise à jour : 15 décembre 2026  
-Branche : `integration/phase-1-foundations`
+Dernière mise à jour : 15 décembre 2026 — branche d'intégration Phase 2  
+Branche : `integration/phase-2-commerce`
 
 ## État
 
@@ -95,7 +95,7 @@ Toutes ces migrations ont été appliquées au projet Supabase **DailyFlow-Stagi
 
 ## Environnements et déploiement
 
-- Code : `integration/phase-1-foundations`.
+- Code : `integration/phase-2-commerce`.
 - Base utilisée pour les migrations : `DailyFlow-Staging`.
 - CI : réussite complète sur le commit `eac3dfb`.
 - Preview Vercel : aucun déploiement trouvé pour le dernier commit au moment de la mise à jour.
