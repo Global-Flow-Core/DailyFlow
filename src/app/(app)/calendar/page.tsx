@@ -13,7 +13,7 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 export const metadata: Metadata = { title: "Calendrier" };
 
 type PageProps = {
-  searchParams: Promise<{ month?: string; view?: string; member?: string; success?: string; error?: string }>;
+  searchParams: Promise<{ month?: string; date?: string; mode?: string; q?: string; view?: string; member?: string; success?: string; error?: string }>;
 };
 
 const eventTypes: Record<string, string> = {
@@ -31,6 +31,11 @@ const inputClass = "h-10 w-full rounded-lg border border-input bg-background px-
 
 function validMonth(value: string | undefined, fallback: string) {
   return value && /^\d{4}-\d{2}$/.test(value) ? value : fallback;
+}
+
+function shiftDay(value: string, amount: number) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + amount)).toISOString().slice(0, 10);
 }
 
 function shiftMonth(value: string, amount: number) {
@@ -68,6 +73,9 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   const timezone = context.activeOrganization.timezone || "Africa/Abidjan";
   const today = new Intl.DateTimeFormat("fr-CA", { timeZone: timezone }).format(new Date());
   const month = validMonth(params.month, today.slice(0, 7));
+  const selectedDate = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : today;
+  const mode = ["day", "week", "month", "list"].includes(params.mode ?? "") ? params.mode! : "month";
+  const searchTerm = (params.q ?? "").trim().slice(0, 100);
   const view = ["company", "personal", "team"].includes(params.view ?? "") ? params.view! : "company";
   const selectedMember = params.member && /^[0-9a-f-]{36}$/i.test(params.member) ? params.member : "";
   const [year, monthNumber] = month.split("-").map(Number);
@@ -104,11 +112,21 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   ]);
 
   if (eventsResult.error) throw new Error("Impossible de charger le calendrier.");
-  const events = eventsResult.data ?? [];
+  const allEvents = eventsResult.data ?? [];
+  const events = searchTerm ? allEvents.filter((event) => (event.title + " " + (event.description ?? "")).toLocaleLowerCase("fr").includes(searchTerm.toLocaleLowerCase("fr"))) : allEvents;
   const members = membersResult.data ?? [];
   const monthLabel = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" })
     .format(start);
   const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const selectedWeekday = new Date(selectedDate + "T00:00:00Z").getUTCDay();
+  const weekStart = shiftDay(selectedDate, -((selectedWeekday + 6) % 7));
+  const visibleDays = mode === "day" ? [selectedDate] : mode === "week" ? Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i)) : [];
+  const displayEvents = events.filter((event) => {
+    const key = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(event.starts_at));
+    if (mode === "day") return key === selectedDate;
+    if (mode === "week") return key >= weekStart && key <= shiftDay(weekStart, 6);
+    return true;
+  });
   const firstWeekdayOffset = (start.getUTCDay() + 6) % 7;
   const weekdayLabels = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
   const eventsByDay = new Map<string, typeof events>();
@@ -166,26 +184,45 @@ export default async function CalendarPage({ searchParams }: PageProps) {
         </form>
       ) : null}
 
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-3">
+        <div className="flex flex-wrap gap-1" aria-label="Affichage du calendrier">
+          {([["day", "Jour"], ["week", "Semaine"], ["month", "Mois"], ["list", "Liste"]] as const).map(([key, label]) => (
+            <Button key={key} asChild size="sm" variant={mode === key ? "default" : "ghost"}>
+              <Link href={`/calendar?month=${month}&date=${selectedDate}&view=${view}&mode=${key}`}>{label}</Link>
+            </Button>
+          ))}
+        </div>
+        <Button asChild size="sm"><a href="#add-event"><Plus className="mr-2 size-4" />Ajouter</a></Button>
+      </div>
+      <form method="get" className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="month" value={month} /><input type="hidden" name="date" value={selectedDate} />
+        <input type="hidden" name="view" value={view} /><input type="hidden" name="mode" value={mode} />
+        <input name="q" defaultValue={searchTerm} placeholder="Rechercher un événement ou une note…" className={inputClass + " min-w-0 flex-1"} />
+        <Button type="submit" size="sm" variant="outline">Rechercher</Button>
+        {searchTerm ? <Button asChild size="sm" variant="ghost"><Link href={`/calendar?month=${month}&date=${selectedDate}&view=${view}&mode=${mode}`}>Effacer</Link></Button> : null}
+      </form>
+
       <Card>
         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <CalendarDays className="size-5 text-primary" />
             <div>
-              <CardTitle className="text-base capitalize">{monthLabel}</CardTitle>
-              <CardDescription>{events.length} événement{events.length > 1 ? "s" : ""} sur ce mois</CardDescription>
+              <CardTitle className="text-base capitalize">{mode === "day" ? localDate(selectedDate + "T12:00:00", timezone) : mode === "week" ? "Semaine du " + localDate(weekStart + "T12:00:00", timezone) : monthLabel}</CardTitle>
+              <CardDescription>{displayEvents.length} événement{displayEvents.length > 1 ? "s" : ""} affiché{displayEvents.length > 1 ? "s" : ""}</CardDescription>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <Button asChild size="icon" variant="outline">
-              <Link href={"/calendar?month=" + shiftMonth(month, -1) + "&view=" + view} aria-label="Mois précédent"><ChevronLeft className="size-4" /></Link>
+              <Link href={"/calendar?month=" + shiftMonth(month, -1) + "&date=" + shiftDay(selectedDate, mode === "day" ? -1 : mode === "week" ? -7 : -30) + "&view=" + view + "&mode=" + mode} aria-label="Mois précédent"><ChevronLeft className="size-4" /></Link>
             </Button>
-            <Button asChild size="sm" variant="outline"><Link href={"/calendar?month=" + today.slice(0, 7) + "&view=" + view}>Aujourd’hui</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link href={"/calendar?month=" + today.slice(0, 7) + "&date=" + today + "&view=" + view + "&mode=" + mode}>Aujourd’hui</Link></Button>
             <Button asChild size="icon" variant="outline">
-              <Link href={"/calendar?month=" + shiftMonth(month, 1) + "&view=" + view} aria-label="Mois suivant"><ChevronRight className="size-4" /></Link>
+              <Link href={"/calendar?month=" + shiftMonth(month, 1) + "&date=" + shiftDay(selectedDate, mode === "day" ? 1 : mode === "week" ? 7 : 30) + "&view=" + view + "&mode=" + mode} aria-label="Mois suivant"><ChevronRight className="size-4" /></Link>
             </Button>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {mode === "month" ? <>
           <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-muted-foreground sm:text-xs">
             {weekdayLabels.map((day) => <div key={day} className="py-1">{day}</div>)}
           </div>
@@ -212,15 +249,23 @@ export default async function CalendarPage({ searchParams }: PageProps) {
               );
             })}
           </div>
+
+          </> : null}
+          {mode === "week" || mode === "day" ? <div className={mode === "week" ? "grid grid-cols-1 gap-2 sm:grid-cols-7" : "space-y-2"}>
+            {visibleDays.map((dayKey) => {
+              const dayEvents = displayEvents.filter((event) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(event.starts_at)) === dayKey);
+              return <section key={dayKey} className="min-h-28 rounded-xl border p-3"><p className="mb-2 text-sm font-semibold capitalize">{localDate(dayKey + "T12:00:00", timezone)}</p>{dayEvents.length ? dayEvents.map((event) => <div key={event.id} className="mb-2 rounded-lg border-l-4 border-primary bg-primary/5 p-2 text-sm"><p className="font-medium">{event.title}</p><p className="text-xs text-muted-foreground">{localTime(event.starts_at, timezone)} – {localTime(event.ends_at, timezone)}</p></div>) : <p className="text-xs text-muted-foreground">Rien de prévu</p>}</section>;
+            })}
+          </div> : null}
           <div className="border-t pt-4">
             <p className="mb-3 text-sm font-semibold">Liste des événements</p>
-          {events.length === 0 ? (
+          {displayEvents.length === 0 ? (
             <div className="rounded-xl border border-dashed px-4 py-10 text-center">
               <CalendarDays className="mx-auto mb-3 size-8 text-muted-foreground" />
               <p className="font-medium">Aucun événement ce mois-ci</p>
               <p className="mt-1 text-sm text-muted-foreground">Ajoutez une réunion, une tâche ou un rappel pour commencer.</p>
             </div>
-          ) : events.map((event) => (
+          ) : displayEvents.map((event) => (
             <div key={event.id} className="flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
