@@ -234,6 +234,14 @@ begin
      or position('read_at=null' in pg_get_functiondef('public.assign_goal_to_team(uuid,uuid,uuid,uuid)'::regprocedure))=0 then
     raise exception 'goal_reattribution_notifications_must_be_reopened';
   end if;
+  if has_function_privilege('anon','public.get_organization_goal_leaderboard(uuid,integer)','EXECUTE')
+     or not has_function_privilege('authenticated','public.get_organization_goal_leaderboard(uuid,integer)','EXECUTE') then
+    raise exception 'organization_goal_leaderboard_rpc_grants_invalid';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='public.get_organization_goal_leaderboard(uuid,integer)'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'organization_goal_leaderboard_rpc_security_configuration_invalid';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
