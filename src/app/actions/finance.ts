@@ -178,6 +178,62 @@ export async function createBudget(formData: FormData) {
 }
 
 
+
+type DocumentItemInput = {
+  description: string;
+  quantity: number;
+  unit_price_minor: number;
+  discount_minor: number;
+  tax_rate_bps: number;
+};
+
+function parseNonNegativeAmount(raw: string, currency: CurrencyCode): number | null {
+  if (!/^(?:\\d+)(?:\\.\\d+)?$/.test(raw)) return null;
+  const exponent = currencyExponent(currency);
+  if ((raw.split(".")[1] ?? "").length > exponent) return null;
+  if (Number(raw) === 0) return 0;
+  return parseAmount(raw, currency);
+}
+
+function parseDocumentItems(raw: string, currency: CurrencyCode): DocumentItemInput[] | null {
+  if (!raw || raw.length > 50_000) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 100) return null;
+
+  const result: DocumentItemInput[] = [];
+  for (const value of parsed) {
+    if (!value || typeof value !== "object") return null;
+    const item = value as Record<string, unknown>;
+    const description = typeof item.description === "string" ? item.description.trim() : "";
+    const quantityRaw = typeof item.quantity === "string" ? item.quantity : "";
+    const priceRaw = typeof item.unit_price === "string" ? item.unit_price : "";
+    const discountRaw = typeof item.discount === "string" ? item.discount : "0";
+    const taxRaw = typeof item.tax_rate === "string" && item.tax_rate !== "" ? item.tax_rate : "0";
+    const quantity = Number(quantityRaw);
+    const unitPrice = parseNonNegativeAmount(priceRaw, currency);
+    const discount = parseNonNegativeAmount(discountRaw, currency);
+    if (
+      description.length < 1 || description.length > 250 ||
+      !/^(?:\\d+)(?:\\.\\d{1,3})?$/.test(quantityRaw) ||
+      !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 ||
+      unitPrice === null || discount === null ||
+      !/^(?:\\d{1,3})(?:\\.\\d{1,2})?$/.test(taxRaw)
+    ) return null;
+    const [whole, fraction = ""] = taxRaw.split(".");
+    const taxRateBps = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+    if (!Number.isInteger(taxRateBps) || taxRateBps < 0 || taxRateBps > 10_000) return null;
+    result.push({
+      description,
+      quantity,
+      unit_price_minor: unitPrice,
+      discount_minor: discount,
+      tax_rate_bps: taxRateBps,
+    });
+  }
+  return result;
+}
+
 function isValidISODate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
@@ -187,21 +243,15 @@ function isValidISODate(value: string): boolean {
 export async function createInvoice(formData: FormData) {
   const context = await getFinanceWriteContext("/invoices");
   const customerId = readText(formData, "customer_id");
-  const description = readText(formData, "description");
-  const quantityRaw = readText(formData, "quantity");
-  const quantity = Number(quantityRaw);
-  const unitPrice = parseAmount(readText(formData, "unit_price"), context.currency);
+  const items = parseDocumentItems(readText(formData, "items_json"), context.currency);
   const issueDate = readText(formData, "issue_date");
   const dueDate = readText(formData, "due_date");
   const notes = readText(formData, "notes");
 
-  if (
-    description.length < 1 || description.length > 250 ||
-    !/^(?:\d+)(?:\.\d{1,3})?$/.test(quantityRaw) ||
-    !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 ||
-    unitPrice === null || !isValidISODate(issueDate) || !isValidISODate(dueDate) ||
-    dueDate < issueDate || notes.length > 1000
-  ) redirect("/invoices?error=invalid");
+  if (!items || !isValidISODate(issueDate) || !isValidISODate(dueDate) ||
+      dueDate < issueDate || notes.length > 1000) {
+    redirect("/invoices?error=invalid");
+  }
 
   const { error } = await context.supabase.rpc("create_invoice", {
     p_organization_id: context.activeOrganization.id,
@@ -209,13 +259,7 @@ export async function createInvoice(formData: FormData) {
     p_customer_id: customerId || null,
     p_issue_date: issueDate,
     p_due_date: dueDate,
-    p_items: [{
-      description,
-      quantity,
-      unit_price_minor: unitPrice,
-      discount_minor: 0,
-      tax_rate_bps: 0,
-    }],
+    p_items: items,
     p_notes: notes || null,
   });
 
@@ -272,21 +316,15 @@ export async function recordInvoicePayment(formData: FormData) {
 export async function createQuote(formData: FormData) {
   const context = await getFinanceWriteContext("/quotes");
   const customerId = readText(formData, "customer_id");
-  const description = readText(formData, "description");
-  const quantityRaw = readText(formData, "quantity");
-  const quantity = Number(quantityRaw);
-  const unitPrice = parseAmount(readText(formData, "unit_price"), context.currency);
+  const items = parseDocumentItems(readText(formData, "items_json"), context.currency);
   const issueDate = readText(formData, "issue_date");
   const validUntil = readText(formData, "valid_until");
   const notes = readText(formData, "notes");
 
-  if (
-    description.length < 1 || description.length > 250 ||
-    !/^(?:\d+)(?:\.\d{1,3})?$/.test(quantityRaw) ||
-    !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 ||
-    unitPrice === null || !isValidISODate(issueDate) || !isValidISODate(validUntil) ||
-    validUntil < issueDate || notes.length > 1000
-  ) redirect("/quotes?error=invalid");
+  if (!items || !isValidISODate(issueDate) || !isValidISODate(validUntil) ||
+      validUntil < issueDate || notes.length > 1000) {
+    redirect("/quotes?error=invalid");
+  }
 
   const { error } = await context.supabase.rpc("create_quote", {
     p_organization_id: context.activeOrganization.id,
@@ -294,13 +332,7 @@ export async function createQuote(formData: FormData) {
     p_customer_id: customerId || null,
     p_issue_date: issueDate,
     p_valid_until: validUntil,
-    p_items: [{
-      description,
-      quantity,
-      unit_price_minor: unitPrice,
-      discount_minor: 0,
-      tax_rate_bps: 0,
-    }],
+    p_items: items,
     p_notes: notes || null,
   });
 
