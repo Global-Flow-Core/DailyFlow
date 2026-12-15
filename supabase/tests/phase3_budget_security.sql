@@ -64,7 +64,13 @@ begin
      or not (select proconfig @> array['search_path=""'] from pg_proc where oid=v_update_wrapper)
      or not (select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid=v_update_helper)
      or position('private.update_budget_target_internal' in pg_get_functiondef(v_update_wrapper))=0
-     or position('public.budget_audit_events' in pg_get_functiondef(v_update_helper))=0 then
+     or position('public.budget_audit_events' in pg_get_functiondef(v_update_helper))=0
+     or position('private.has_permission' in pg_get_functiondef(v_create_helper))=0
+     or position('private.can_access_location' in pg_get_functiondef(v_create_helper))=0
+     or position('private.has_permission' in pg_get_functiondef(v_archive_helper))=0
+     or position('private.can_access_location' in pg_get_functiondef(v_archive_helper))=0
+     or position('private.has_permission' in pg_get_functiondef(v_update_helper))=0
+     or position('private.can_access_location' in pg_get_functiondef(v_update_helper))=0 then
     raise exception 'budget_update_wrapper_or_helper_security_invalid';
   end if;
 
