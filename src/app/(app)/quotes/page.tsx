@@ -22,6 +22,7 @@ const errors: Record<string,string> = {
   invalid:"Vérifiez les informations, les dates et le montant.",
   save:"Le devis n'a pas pu être créé. Réessayez.",
   "invalid-status":"Ce changement de statut n'est pas autorisé.",
+  expired:"Ce devis a expiré. Il ne peut plus être accepté ni converti en facture.",
   convert:"Le devis n'a pas pu être converti. Vérifiez son statut et sa date de validité.",
 };
 const statusLabels: Record<string,string> = { sent:"Envoyé", accepted:"Accepté", rejected:"Refusé", cancelled:"Annulé", converted:"Converti" };
