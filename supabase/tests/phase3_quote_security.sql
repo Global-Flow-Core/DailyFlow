@@ -29,8 +29,6 @@ begin
   end if;
   if (select count(*) from pg_proc p where p.oid in (
     'public.create_quote(uuid,uuid,uuid,date,date,jsonb,text)'::regprocedure,
-    'public.update_quote_status(uuid,uuid,uuid,text)'::regprocedure,
-    'public.create_quote(uuid,uuid,uuid,date,date,jsonb,text)'::regprocedure,
     'public.update_quote_status(uuid,uuid,uuid,text)'::regprocedure
   ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 2 then
     raise exception 'quote_rpc_security_configuration_invalid';
