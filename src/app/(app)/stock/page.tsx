@@ -93,7 +93,7 @@ export default async function StockPage({ searchParams }: PageProps) {
   const [productsResult, levelsResult, movementsResult] = await Promise.all([
     context.supabase
       .from("products")
-      .select("id, name, sku, unit_code, track_inventory, is_active")
+      .select("id, name, sku, unit_code, low_stock_threshold, track_inventory, is_active")
       .eq("organization_id", organizationId)
       .order("name"),
     context.supabase
@@ -138,6 +138,12 @@ export default async function StockPage({ searchParams }: PageProps) {
     const level = levelByProduct.get(product.id);
     return Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0) <= 0;
   }).length;
+  const lowStockCount = activeProducts.filter((product) => {
+    const threshold = Number(product.low_stock_threshold ?? 0);
+    const level = levelByProduct.get(product.id);
+    const available = Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0);
+    return threshold > 0 && available > 0 && available <= threshold;
+  }).length;
   const availableProducts = activeProducts
     .map((product) => ({
       id: product.id,
@@ -179,7 +185,7 @@ export default async function StockPage({ searchParams }: PageProps) {
         </p>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="border-border/70 bg-gradient-to-br from-card to-primary/[0.045] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <CardContent className="flex items-center justify-between gap-4 p-5">
             <div>
@@ -198,6 +204,18 @@ export default async function StockPage({ searchParams }: PageProps) {
               <p className="text-sm text-muted-foreground">Produits sans stock disponible</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{outOfStockCount}</p>
               <p className="mt-1 text-xs text-muted-foreground">Stock disponible inférieur ou égal à zéro</p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-secondary text-primary">
+              <Boxes className="size-5" aria-hidden="true" />
+            </span>
+          </CardContent>
+        </Card>
+        <Card className="border-border/70 bg-gradient-to-br from-card to-chart-3/[0.055] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <CardContent className="flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">Alertes de stock faible</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{lowStockCount}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Sous le seuil défini sur la fiche produit</p>
             </div>
             <span className="flex size-10 items-center justify-center rounded-lg bg-secondary text-primary">
               <Boxes className="size-5" aria-hidden="true" />
@@ -377,8 +395,8 @@ export default async function StockPage({ searchParams }: PageProps) {
                         <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatQuantity(reserved)}</td>
                         <td className="px-4 py-3 text-right font-medium tabular-nums">{formatQuantity(available)}</td>
                         <td className="px-4 py-3">
-                          <Badge variant={!product.is_active ? "secondary" : available > 0 ? "success" : "secondary"}>
-                            {!product.is_active ? "Archivé" : available > 0 ? "En stock" : "Rupture"}
+                          <Badge variant={!product.is_active ? "secondary" : available <= 0 ? "secondary" : Number(product.low_stock_threshold ?? 0) > 0 && available <= Number(product.low_stock_threshold) ? "warning" : "success"}>
+                            {!product.is_active ? "Archivé" : available <= 0 ? "Rupture" : Number(product.low_stock_threshold ?? 0) > 0 && available <= Number(product.low_stock_threshold) ? "Stock faible" : "En stock"}
                           </Badge>
                         </td>
                       </tr>
