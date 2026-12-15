@@ -20,7 +20,10 @@ type PageProps = {
 
 export default async function ProductsPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("products");
-  const context = await getActiveBusinessContext();
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
+  ]);
   const currency = context.activeOrganization.base_currency as CurrencyCode;
   const exponent = currencyExponent(currency);
   const permissions = await getUserPermissionCodes(
@@ -30,7 +33,6 @@ export default async function ProductsPage({ searchParams }: PageProps) {
   );
   const canManage = permissions.has("products.manage");
   const canViewCosts = permissions.has("finances.read");
-  const params = searchParams ? await searchParams : {};
 
   const categoriesPromise = context.supabase.from("product_categories").select("id, name, is_active").eq("organization_id", context.activeOrganization.id).order("name");
   const productsPromise = context.supabase
