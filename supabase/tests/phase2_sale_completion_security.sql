@@ -31,14 +31,29 @@ begin
 
   if has_function_privilege('anon', 'public.create_sale_draft(uuid,uuid,uuid,text,jsonb)', 'EXECUTE')
      or has_function_privilege('anon', 'public.complete_sale(uuid,uuid,uuid,bigint,text,text)', 'EXECUTE')
-     or has_function_privilege('anon', 'public.record_sale_payment(uuid,uuid,uuid,bigint,text,text)', 'EXECUTE') then
+     or has_function_privilege('anon', 'public.record_sale_payment(uuid,uuid,uuid,bigint,text,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.refund_completed_sale(uuid,uuid,uuid,text,text,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'private.refund_completed_sale_internal(uuid,uuid,uuid,text,text,text)', 'EXECUTE') then
     raise exception 'anon_must_not_execute_sale_rpcs';
   end if;
 
   if not has_function_privilege('authenticated', 'public.create_sale_draft(uuid,uuid,uuid,text,jsonb)', 'EXECUTE')
      or not has_function_privilege('authenticated', 'public.complete_sale(uuid,uuid,uuid,bigint,text,text)', 'EXECUTE')
-     or not has_function_privilege('authenticated', 'public.record_sale_payment(uuid,uuid,uuid,bigint,text,text)', 'EXECUTE') then
+     or not has_function_privilege('authenticated', 'public.record_sale_payment(uuid,uuid,uuid,bigint,text,text)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.refund_completed_sale(uuid,uuid,uuid,text,text,text)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'private.refund_completed_sale_internal(uuid,uuid,uuid,text,text,text)', 'EXECUTE') then
     raise exception 'authenticated_sale_rpc_grants_missing';
+  end if;
+
+  if (select prosecdef or not (proconfig @> array['search_path=""']) from pg_proc where oid='public.refund_completed_sale(uuid,uuid,uuid,text,text,text)'::regprocedure) then
+    raise exception 'sale_refund_public_wrapper_security_invalid';
+  end if;
+  if not (select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid='private.refund_completed_sale_internal(uuid,uuid,uuid,text,text,text)'::regprocedure) then
+    raise exception 'sale_refund_private_helper_security_invalid';
+  end if;
+  if position('sales.update' in pg_get_functiondef('private.refund_completed_sale_internal(uuid,uuid,uuid,text,text,text)'::regprocedure))=0
+     or position('finances.read' in pg_get_functiondef('private.refund_completed_sale_internal(uuid,uuid,uuid,text,text,text)'::regprocedure))=0 then
+    raise exception 'sale_refund_permission_checks_missing';
   end if;
 
   if has_function_privilege('anon', 'public.complete_sale(uuid)', 'EXECUTE')
