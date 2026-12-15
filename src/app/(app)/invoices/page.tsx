@@ -22,7 +22,7 @@ const errors: Record<string,string> = {
   currency:"La devise de l'entreprise n'est pas prise en charge.",
   invalid:"Vérifiez les informations, les dates et le montant.",
   save:"La facture n'a pas pu être créée. Réessayez.",
-  "invalid-payment":"Vérifiez le montant et les informations du paiement.",
+  "invalid-payment":"Vérifiez le montant et la date : un paiement ne peut pas précéder l’émission de la facture ni être daté dans le futur.",
   "payment-save":"Le paiement n'a pas pu être enregistré.",
   "not-cancellable":"Seules les factures non réglées peuvent être annulées.",
   "cancel-save":"La facture n'a pas pu être annulée. Réessayez.",
