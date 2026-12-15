@@ -362,7 +362,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
       </Card> : null}
       {canManage ? (
         <Card>
-          <CardHeader><CardTitle className="text-base">Performances des équipes</CardTitle><CardDescription>Comparaison des équipes de cet établissement sur la période choisie. Chaque objectif collectif est compté une fois par équipe ; seuls les membres actifs disposant des accès nécessaires sont pris en compte.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-base">Performances des équipes</CardTitle><CardDescription>Comparaison des équipes de cet établissement. La période porte sur les affectations créées pendant la fenêtre choisie ; le taux utilise le statut actuel des objectifs. Chaque objectif collectif est compté une fois par équipe.</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             {teamPerformanceEntries.length ? teamPerformanceEntries.map((entry,index) => {
               const previous = previousTeamPerformanceById.get(entry.team_id);
@@ -378,7 +378,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
       ) : null}
       {canManage ? (
         <Card>
-          <CardHeader><CardTitle className="text-base">Comparaison des établissements accessibles</CardTitle><CardDescription>Les établissements sont comparés selon le nombre d’objectifs attribués et leur taux d’atteinte. Les données des établissements auxquels votre compte n’a pas accès sont exclues.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-base">Comparaison des établissements accessibles</CardTitle><CardDescription>Les objectifs sont rattachés à leur date d’affectation dans la période choisie ; leur statut est celui du jour de consultation. Seuls les établissements auxquels votre compte a accès sont comparés.</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             {locationComparisonEntries.length ? locationComparisonEntries.map((entry,index) => {
               const previous = previousLocationComparisonById.get(entry.location_id);
