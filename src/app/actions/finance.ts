@@ -391,3 +391,26 @@ export async function convertQuoteToInvoice(formData: FormData) {
   revalidatePath("/finances");
   redirect("/quotes?success=converted");
 }
+
+export async function cancelInvoice(formData: FormData) {
+  const context = await getFinanceWriteContext("/invoices");
+  const invoiceId = readText(formData, "invoice_id");
+  if (!/^[0-9a-f-]{36}$/i.test(invoiceId)) redirect("/invoices?error=invalid");
+
+  const { error } = await context.supabase.rpc("cancel_unpaid_invoice", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_invoice_id: invoiceId,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/invoices?error=forbidden");
+    if (error.code === "22023") redirect("/invoices?error=not-cancellable");
+    redirect("/invoices?error=cancel-save");
+  }
+
+  revalidatePath("/invoices");
+  revalidatePath("/finances");
+  revalidatePath("/dashboard");
+  redirect("/invoices?success=cancelled");
+}
