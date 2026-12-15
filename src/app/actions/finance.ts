@@ -188,7 +188,7 @@ type DocumentItemInput = {
 };
 
 function parseNonNegativeAmount(raw: string, currency: CurrencyCode): number | null {
-  if (!/^(?:\\d+)(?:\\.\\d+)?$/.test(raw)) return null;
+  if (!/^(?:\d+)(?:\.\d+)?$/.test(raw)) return null;
   const exponent = currencyExponent(currency);
   if ((raw.split(".")[1] ?? "").length > exponent) return null;
   if (Number(raw) === 0) return 0;
@@ -215,10 +215,10 @@ function parseDocumentItems(raw: string, currency: CurrencyCode): DocumentItemIn
     const discount = parseNonNegativeAmount(discountRaw, currency);
     if (
       description.length < 1 || description.length > 250 ||
-      !/^(?:\\d+)(?:\\.\\d{1,3})?$/.test(quantityRaw) ||
+      !/^(?:\d+)(?:\.\d{1,3})?$/.test(quantityRaw) ||
       !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 ||
       unitPrice === null || discount === null ||
-      !/^(?:\\d{1,3})(?:\\.\\d{1,2})?$/.test(taxRaw)
+      !/^(?:\d{1,3})(?:\.\d{1,2})?$/.test(taxRaw)
     ) return null;
     const [whole, fraction = ""] = taxRaw.split(".");
     const taxRateBps = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
