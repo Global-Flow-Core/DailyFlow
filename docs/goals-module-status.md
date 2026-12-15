@@ -70,7 +70,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql` à `20261215480000_fix_campaign_leaderboard_snapshot_join.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
+- Migrations `20261215250000_company_goals_foundation.sql` à `20261215500000_preserve_goal_performance_history.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
 - Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
@@ -97,4 +97,18 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Les RPC historiques tout-temps ont été corrigées pour utiliser la table d’instantanés d’équipe sans alias SQL invalide.
 - Les RPC de classement sont `SECURITY DEFINER`, `search_path` vide et non exécutables par `anon`.
 - Les filtres de période proposés dans l’interface sont 7, 30, 90 jours et depuis le début ; la comparaison porte sur la fenêtre précédente de même durée.
-- La progression historique détaillée reste consultable dans l’historique d’audit des objectifs ; les classements ne conservent pas encore de snapshots quotidiens des taux passés.
+- Les performances individuelles disposent maintenant d’un historique quotidien en instantanés : objectifs attribués, objectifs atteints et taux de réussite à chaque relevé. Les relevés du jour sont actualisés toutes les heures, sans créer plusieurs points pour la même journée.
+- Les instantanés sont conservés même si une affectation est ensuite retirée ou si l’objectif est supprimé. L’historique commence à la date d’activation du mécanisme et ne reconstitue pas artificiellement les jours antérieurs.
+- Un graphique chronologique et une liste des 14 derniers relevés sont disponibles dans le module Objectifs. Les responsables peuvent sélectionner un collaborateur actif ; un employé ne consulte que sa propre évolution.
+- Les données de chaque instantané sont filtrées au moment de la capture selon les accès à l’établissement et les permissions ventes, finance et stock. La table des instantanés n’est jamais lisible directement par les rôles clients ; une RPC agrégée contrôlée fournit uniquement les indicateurs autorisés.
+
+
+## Historique quotidien des performances
+
+- Table `goal_performance_snapshots` : une ligne par objectif, membre, établissement et date locale de l’entreprise. Les mises à jour horaires remplacent le point du même jour ; elles ne créent pas de doublons.
+- Fonction privée `private.capture_goal_performance_snapshots()` : recalcule les métriques manuelles, ventes, chiffre d’affaires, dépenses et stock ; les destinataires proviennent des affectations individuelles et des instantanés d’équipes.
+- Planification `15 * * * *` (UTC) : actualisation horaire des relevés quotidiens. Le premier relevé a été tenté lors de l’installation ; les nouveaux relevés apparaissent dès qu’un objectif est attribué et que le traitement planifié passe.
+- RPC `get_goal_performance_history` : exige l’authentification, le droit de lecture des objectifs, l’accès au site et, pour consulter un autre membre, `goals.manage`. Les permissions de domaine du membre sont revérifiées.
+- Les relevés ne contiennent pas de détail transactionnel ; la RPC renvoie seulement des totaux quotidiens. La table est sous RLS, sans privilèges directs pour `anon` ou `authenticated`.
+- La référence d’objectif n’a volontairement pas de clé étrangère avec suppression en cascade : les points historiques restent conservés après suppression de l’objectif.
+- Vérification staging : création d’un objectif, affectation, capture d’un point et lecture via la RPC effectuées dans une transaction annulée. Le test confirme également l’absence de lecture directe de la table.
