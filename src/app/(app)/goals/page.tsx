@@ -141,6 +141,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   const memberLabels = new Map(goalMembers.map((member) => [member.user_id, member.email + " · " + member.role_name]));
   type GoalTeam = { id: string; name: string; description: string | null };
   const goalTeams = (teamsResult.data ?? []) as GoalTeam[];
+  const leaderboardEntries = (leaderboardResult.data ?? []) as Array<{ user_id: string; email: string | null; assigned_goals: number; completed_goals: number; completion_rate: number }>;
   const teamMembersByTeam = new Map<string, string[]>();
   for (const item of teamMembersResult.data ?? []) {
     const current = teamMembersByTeam.get(item.team_id) ?? [];
@@ -263,7 +264,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
         <Card>
           <CardHeader><CardTitle className="text-base">Classement des performances</CardTitle><CardDescription>Classement des membres selon les objectifs qui leur sont attribués dans cet établissement. Les objectifs d’équipe comptent pour chaque membre actif de l’équipe.</CardDescription></CardHeader>
           <CardContent>
-            {leaderboardResult.data?.length ? <div className="space-y-2">{leaderboardResult.data.map((entry, index) => (
+            {leaderboardEntries.length ? <div className="space-y-2">{leaderboardEntries.map((entry, index) => (
               <div key={entry.user_id} className="flex items-center gap-3 rounded-lg border p-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold">{index + 1}</span>
                 <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{entry.email ?? "Membre"}</p><p className="text-xs text-muted-foreground">{entry.completed_goals} objectif(s) atteint(s) sur {entry.assigned_goals} attribué(s)</p></div>
