@@ -237,6 +237,9 @@ describe("calendrier partagé et agenda personnel", () => {
 
 
 describe("navigation filtrée et protection des accès directs", () => {
+  const grants = readDefaultGrants();
+  const permissionsFor = (role: string) =>
+    new Set(grants.filter((grant) => grant.role === role).map((grant) => grant.permission));
   const appLayout = readFileSync(
     path.join(process.cwd(), "src", "app", "(app)", "layout.tsx"),
     "utf8",
