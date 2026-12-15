@@ -389,6 +389,31 @@ begin
      or position('member_has_permission' in pg_get_functiondef('private.get_goal_location_comparison_period_internal(uuid,date,date)'::regprocedure))=0 then
     raise exception 'location_comparison_access_or_domain_permission_filters_missing';
   end if;
+  if not (select relrowsecurity from pg_class where oid='public.goal_reward_events'::regclass) then
+    raise exception 'goal_reward_events_rls_not_enabled';
+  end if;
+  if has_table_privilege('authenticated','public.goal_reward_events','INSERT')
+     or has_table_privilege('authenticated','public.goal_reward_events','UPDATE')
+     or has_table_privilege('authenticated','public.goal_reward_events','DELETE')
+     or has_table_privilege('anon','public.goal_reward_events','SELECT') then
+    raise exception 'goal_reward_events_direct_access_must_be_revoked';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='private.award_goal_completion_rewards()'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'goal_reward_trigger_function_security_invalid';
+  end if;
+  if has_function_privilege('anon','private.award_goal_completion_rewards()','EXECUTE')
+     or has_function_privilege('authenticated','private.award_goal_completion_rewards()','EXECUTE') then
+    raise exception 'goal_reward_trigger_function_must_be_private';
+  end if;
+  if not exists(select 1 from pg_trigger where tgrelid='public.goals'::regclass
+    and tgname='goal_completion_rewards' and not tgisinternal) then
+    raise exception 'goal_completion_reward_trigger_missing';
+  end if;
+  if not exists(select 1 from pg_constraint where conrelid='public.goal_reward_events'::regclass
+    and conname='goal_reward_events_once') then
+    raise exception 'goal_reward_events_deduplication_missing';
+  end if;
   if not exists (
     select 1 from pg_constraint
     where conrelid='public.goal_notifications'::regclass
