@@ -103,14 +103,14 @@ export function NotificationRealtimeSync({
   }, [organizationId, userId, soundEnabled, sound, volume]);
 
   return messageAlert || calendarAlert ? (
-    <div className="fixed right-4 top-20 z-50 flex max-w-sm items-start gap-3 rounded-xl border border-primary/30 bg-card p-4 shadow-xl" role="status" aria-live="polite">
+    <div className="fixed inset-x-3 top-16 z-50 flex items-start gap-3 rounded-xl border border-primary/30 bg-card p-4 shadow-xl sm:inset-x-auto sm:right-4 sm:top-20 sm:w-full sm:max-w-sm" role="status" aria-live="polite">
       <span className="rounded-lg bg-primary/10 p-2 text-primary">{calendarAlert ? <CalendarDays className="size-5" /> : <MessageSquare className="size-5" />}</span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{calendarAlert ? "Rappel du calendrier" : "Nouveau message reçu"}</p>
         <p className="text-sm text-muted-foreground">{calendarAlert ?? "Vous avez reçu un message dans DailyFlow Connect."}</p>
         <Link href={calendarAlert ? "/notifications" : "/notifications?priority=messages&view=unread"} className="mt-2 inline-block text-sm font-medium text-primary underline underline-offset-4">Consulter la notification</Link>
       </div>
-      <button type="button" onClick={() => { setMessageAlert(false); setCalendarAlert(null); }} className="rounded-md p-1 text-muted-foreground hover:bg-muted" aria-label="Fermer l’alerte"><X className="size-4" /></button>
+      <button type="button" onClick={() => { setMessageAlert(false); setCalendarAlert(null); }} className="min-h-11 min-w-11 rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted" aria-label="Fermer l’alerte"><X className="size-4" /></button>
     </div>
   ) : null;
 }
