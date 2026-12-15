@@ -26,8 +26,10 @@ begin
     raise exception 'invoice_refunds_missing_from_finance_reporting';
   end if;
   if position('private.has_permission' in v_definition) = 0
+     or position('finance.read' in v_definition) = 0
+     or position('finances.read' in v_definition) > 0
      or position('private.can_access_location' in v_definition) = 0 then
-    raise exception 'finance_report_permission_checks_missing';
+    raise exception 'finance_report_permission_checks_missing_or_invalid';
   end if;
   if position('p_location_id is null' in v_definition) = 0
      or position('accessible_locations' in v_definition) = 0
