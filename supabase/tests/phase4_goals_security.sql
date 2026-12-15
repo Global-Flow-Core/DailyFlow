@@ -284,6 +284,26 @@ begin
   ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 6 then
     raise exception 'goal_location_aware_rpc_security_configuration_invalid';
   end if;
+  if has_function_privilege('anon','public.get_goal_leaderboard_period(uuid,uuid,date,date,integer)','EXECUTE')
+     or has_function_privilege('anon','public.get_organization_goal_leaderboard_period(uuid,date,date,integer)','EXECUTE') then
+    raise exception 'anon_period_goal_leaderboard_execution_must_be_revoked';
+  end if;
+  if not has_function_privilege('authenticated','public.get_goal_leaderboard_period(uuid,uuid,date,date,integer)','EXECUTE')
+     or not has_function_privilege('authenticated','public.get_organization_goal_leaderboard_period(uuid,date,date,integer)','EXECUTE') then
+    raise exception 'authenticated_period_goal_leaderboard_grants_missing';
+  end if;
+  if (select count(*) from pg_proc p where p.oid in (
+    'public.get_goal_leaderboard_period(uuid,uuid,date,date,integer)'::regprocedure,
+    'public.get_organization_goal_leaderboard_period(uuid,date,date,integer)'::regprocedure
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 2 then
+    raise exception 'period_goal_leaderboard_security_configuration_invalid';
+  end if;
+  if position('ga.created_at' in pg_get_functiondef('public.get_goal_leaderboard_period(uuid,uuid,date,date,integer)'::regprocedure))=0
+     or position('ta.created_at' in pg_get_functiondef('public.get_goal_leaderboard_period(uuid,uuid,date,date,integer)'::regprocedure))=0
+     or position('ga.created_at' in pg_get_functiondef('public.get_organization_goal_leaderboard_period(uuid,date,date,integer)'::regprocedure))=0
+     or position('ta.created_at' in pg_get_functiondef('public.get_organization_goal_leaderboard_period(uuid,date,date,integer)'::regprocedure))=0 then
+    raise exception 'period_goal_leaderboard_assignment_date_filters_missing';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
