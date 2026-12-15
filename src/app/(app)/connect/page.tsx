@@ -163,7 +163,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
         <aside className="space-y-4">
           <Card>
             <CardHeader className="pb-3"><CardTitle className="text-base">Mes espaces</CardTitle><CardDescription>Uniquement les espaces auxquels vous avez accès.</CardDescription></CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="max-h-64 space-y-2 overflow-y-auto overscroll-contain lg:max-h-[calc(100vh-14rem)]">
               {spaces.map((space) => <Link key={space.id} href={`/connect?space=${space.id}`}
                 className={`flex items-start gap-2 rounded-lg border px-3 py-3 text-sm transition hover:bg-muted/60 ${space.id === selectedSpaceId ? "border-primary bg-primary/5" : "border-border"}`}>
                 {space.space_type === "announcement" ? <Megaphone className="mt-0.5 size-4 shrink-0 text-primary" /> : space.space_type === "direct" ? <UserRound className="mt-0.5 size-4 shrink-0 text-primary" /> : <MessageSquare className="mt-0.5 size-4 shrink-0 text-primary" />}
@@ -220,7 +220,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
             <Card>
               <CardHeader className="pb-2"><CardTitle className="text-base">Messages et annonces</CardTitle><CardDescription>Les messages sont visibles uniquement par les membres de cet espace. L’ouverture de la conversation confirme automatiquement leur lecture.</CardDescription></CardHeader>
               <CardContent className="space-y-3">
-                <div className="max-h-[440px] space-y-3 overflow-y-auto rounded-lg bg-muted/20 p-3">
+                <div className="max-h-[min(58vh,440px)] space-y-3 overflow-y-auto overscroll-contain rounded-lg bg-muted/20 p-3 [scrollbar-gutter:stable]">
                   {conversationMessages.map((message) => {
                     const mine = message.sender_id === context.user.id;
                     return <div key={message.id} className={`max-w-[90%] rounded-2xl border p-3 text-sm shadow-sm transition-shadow duration-200 hover:shadow-md ${mine ? "ml-auto border-primary/20 bg-gradient-to-br from-primary/10 to-card" : "border-border bg-gradient-to-br from-card to-muted/20"}`}>
@@ -248,7 +248,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
                   })}
                   {!conversationMessages.length ? <p className="py-8 text-center text-sm text-muted-foreground">Pas encore de message. Lancez la conversation.</p> : null}
                 </div>
-                <form action={sendCommunicationMessage} className="flex gap-2"><input type="hidden" name="spaceId" value={selectedSpace.id} /><Input name="body" minLength={1} maxLength={5000} placeholder="Écrire un message…" required /><Button type="submit" aria-label="Envoyer le message"><Send className="size-4" /></Button></form>
+                <form action={sendCommunicationMessage} className="sticky bottom-0 z-10 -mx-1 flex gap-2 border-t bg-card/95 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur"><input type="hidden" name="spaceId" value={selectedSpace.id} /><Input name="body" minLength={1} maxLength={5000} placeholder="Écrire un message…" required /><Button type="submit" aria-label="Envoyer le message"><Send className="size-4" /></Button></form>
               </CardContent>
             </Card>
 
