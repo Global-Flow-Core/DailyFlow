@@ -118,12 +118,12 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - [x] Filtres de recherche par numéro, statuts et périodes dans les historiques de factures et devis.
 - [x] Bloquer les remboursements antidatés avant les encaissements disponibles, et les remboursements antidatés avant un remboursement déjà enregistré.
 - [x] Refuser les paiements datés avant l'émission de la facture.
-- [ ] Vérifier les cas de factures échues, paiements partiels et paiements excédentaires.
+- [x] Vérifier les cas de factures échues, paiements partiels et paiements excédentaires dans un scénario transactionnel avec `ROLLBACK`.
 - [x] Indexer les clés étrangères des journaux d'audit financiers et des remboursements.
 - [x] Tests de sécurité SQL des tables d'avoirs/remboursements, des privilèges directs, des RPC et de la configuration \`SECURITY DEFINER\` / \`search_path\` vide.
 - [x] Refuser côté base l'acceptation d'un devis expiré, même par appel direct de la RPC ; conserver le refus et l'annulation possibles après expiration.
 - [ ] Renforcer les tests automatisés des calculs monétaires, permissions, dates et conversions devis-facture.
-- [ ] Vérifier la cohérence des indicateurs et des rapports sur plusieurs établissements.
+- [x] Vérifier le rapprochement des encaissements et remboursements de factures sur deux établissements et le périmètre consolidé ; vérifier l'isolation des budgets et dépenses par établissement.
 - [ ] Recette manuelle sur iPhone et ordinateur.
 
 ## Recette manuelle à effectuer après développement
@@ -164,6 +164,14 @@ La Phase 3 ne sera clôturée qu'après implémentation des éléments restants,
 - Migration appliquée et vérifiée sur DailyFlow-Staging uniquement. Vérifications SQL : lecture du seuil de stock = autorisée ; exécution du helper RLS calendrier = autorisée ; lecture de `calendar_events` = autorisée.
 - Production inchangée. Validation visuelle des pages encore à effectuer sur la Preview par l'utilisateur.
 
+
+## Expiration des devis selon le fuseau horaire de l'entreprise — 16 décembre 2026
+
+- L'audit a détecté une divergence possible entre la date UTC de PostgreSQL et la date métier locale utilisée par l'entreprise pour afficher l'expiration des devis.
+- La page Devis calcule maintenant la date du jour dans le fuseau horaire de l'organisation, avec repli sur Africa/Abidjan si le fuseau configuré est invalide.
+- La RPC interne `private.update_quote_status_internal` applique la même règle côté base, en validant le fuseau depuis `pg_timezone_names` et en comparant `valid_until` à la date locale. Le wrapper public `SECURITY INVOKER` reste inchangé.
+- Migration `20261216190000_quote_expiry_organization_timezone.sql` appliquée à Staging uniquement.
+- Le test `phase3_quote_security.sql` vérifie le garde-fou, l'usage de la date locale et l'absence de `current_date` dans cette décision. Test exécuté avec succès sur Staging.
 
 ## Protection des devis expirés — 16 décembre 2026
 
