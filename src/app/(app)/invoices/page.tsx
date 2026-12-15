@@ -28,11 +28,13 @@ const statusLabels: Record<string,string> = { sent:"Envoyée", partially_paid:"P
 
 export default async function InvoicesPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("invoices");
-  const context = await getActiveBusinessContext();
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({}),
+  ]);
   const permissions = await getUserPermissionCodes(context.supabase,context.activeOrganization.id,context.user.id);
   const canRead = permissions.has("finance.read");
   const canManage = permissions.has("finance.manage");
-  const params = searchParams ? await searchParams : {};
   const currency = context.activeOrganization.base_currency as CurrencyCode;
 
   if (!canRead) return <Card><CardContent className="p-6"><Badge variant="outline">Accès limité</Badge><p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de consulter les factures.</p></CardContent></Card>;
