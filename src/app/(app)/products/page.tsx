@@ -37,7 +37,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
   const categoriesPromise = context.supabase.from("product_categories").select("id, name, is_active").eq("organization_id", context.activeOrganization.id).order("name");
   const productsPromise = context.supabase
     .from("products")
-    .select("id, name, sku, barcode, category_id, unit_code, price_minor, track_inventory, is_active, description, created_at")
+    .select("id, name, sku, barcode, category_id, unit_code, price_minor, low_stock_threshold, track_inventory, is_active, description, created_at")
     .eq("organization_id", context.activeOrganization.id)
     .order("name");
   const [productsResult, categoriesResult] = await Promise.all([productsPromise, categoriesPromise]);
@@ -245,6 +245,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                               </label>
                               <label className="grid gap-1 text-xs">Prix ({currency})<Input name="price" type="number" min="0" step={exponent === 0 ? "1" : "0.01"} required defaultValue={(Number(product.price_minor) / 10 ** exponent).toFixed(exponent)} /></label>
                               <label className="grid gap-1 text-xs">Unité<Input name="unit_code" maxLength={24} defaultValue={product.unit_code} /></label>
+                              <label className="grid gap-1 text-xs">Seuil d’alerte stock<Input name="low_stock_threshold" type="number" min="0" step="0.001" defaultValue={String(product.low_stock_threshold)} /></label>
                               <label className="grid gap-1 text-xs sm:col-span-2">Description<Input name="description" maxLength={1000} defaultValue={product.description ?? ""} /></label>
                               <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="track_inventory" defaultChecked={product.track_inventory} className="size-4 accent-primary" /> Suivi du stock</label>
                               <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="is_active" defaultChecked={product.is_active} className="size-4 accent-primary" /> Produit actif</label>
