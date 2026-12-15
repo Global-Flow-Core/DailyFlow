@@ -4,7 +4,7 @@ import { ArrowUpRight, ReceiptText } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { SaleComposer } from "@/components/sales/sale-composer";
-import { completeSale, recordSalePayment, voidSaleDraft } from "@/app/actions/sales";
+import { completeSale, recordSalePayment, refundCompletedSale, voidSaleDraft } from "@/app/actions/sales";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
@@ -76,6 +76,10 @@ export default async function SalesPage({ searchParams }: PageProps) {
     complete: "La vente n'a pas pu être finalisée. Le brouillon est conservé.",
     "already-completed": "Cette vente a déjà été finalisée.",
     cancel: "Le brouillon n’a pas pu être annulé.",
+    refund: "Le remboursement n’a pas pu être enregistré.",
+    "refund-invalid": "Vérifiez le mode, la référence et la note du remboursement.",
+    "refund-unpaid": "Cette vente ne contient aucun paiement confirmé à rembourser.",
+    "already-refunded": "Cette vente a déjà été remboursée.",
     "invalid-payment": "Vérifiez le montant : il doit être positif et ne pas dépasser le solde restant.",
     payment: "Le paiement n'a pas pu être enregistré. Réessayez.",
   };
@@ -300,7 +304,9 @@ export default async function SalesPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
 
-      {params.success === "sale-cancelled" ? (
+      {params.success === "sale-refunded" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le retour intégral a été enregistré, les paiements ont été marqués comme remboursés et le stock a été réintégré.</p>
+      ) : params.success === "sale-cancelled" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le brouillon a été annulé.</p>
       ) : params.success === "payment-recorded" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le paiement a été enregistré.</p>
@@ -425,6 +431,27 @@ export default async function SalesPage({ searchParams }: PageProps) {
                             </button>
                           </form>
                         ) : "—"}
+                        {sale.status === "completed" && Number(sale.paid_minor) > 0 && canUpdate && canViewFinancials ? (
+                          <details className="mt-2 min-w-[230px] rounded-lg border border-border/70 p-2">
+                            <summary className="cursor-pointer text-xs font-medium text-destructive">Retour intégral / remboursement</summary>
+                            <form action={refundCompletedSale} className="mt-2 flex flex-col gap-2">
+                              <input type="hidden" name="sale_id" value={sale.id} />
+                              <p className="text-xs text-muted-foreground">
+                                Cette opération rembourse les montants encaissés ({formatMoney(Number(sale.paid_minor), sale.currency as CurrencyCode)}), annule le solde restant et réintègre les articles suivis en stock.
+                              </p>
+                              <select name="refund_method" required defaultValue="cash" className="h-8 rounded-md border border-input bg-card px-2 text-xs">
+                                <option value="cash">Espèces</option>
+                                <option value="mobile_money">Mobile Money</option>
+                                <option value="bank_transfer">Virement</option>
+                                <option value="card">Carte</option>
+                                <option value="other">Autre</option>
+                              </select>
+                              <input name="refund_reference" maxLength={160} placeholder="Référence du remboursement" className="h-8 rounded-md border border-input bg-card px-2 text-xs" />
+                              <input name="refund_notes" maxLength={500} placeholder="Motif du retour (facultatif)" className="h-8 rounded-md border border-input bg-card px-2 text-xs" />
+                              <button type="submit" className="text-left text-xs font-medium text-destructive hover:underline">Confirmer le retour intégral</button>
+                            </form>
+                          </details>
+                        ) : null}
                       </td>
                     </tr>
                   ))}
