@@ -230,6 +230,10 @@ begin
   ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 3 then
     raise exception 'goal_assignment_admin_rpc_security_configuration_invalid';
   end if;
+  if position('read_at=null' in pg_get_functiondef('public.assign_goal_to_member(uuid,uuid,uuid,uuid)'::regprocedure))=0
+     or position('read_at=null' in pg_get_functiondef('public.assign_goal_to_team(uuid,uuid,uuid,uuid)'::regprocedure))=0 then
+    raise exception 'goal_reattribution_notifications_must_be_reopened';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
