@@ -135,6 +135,14 @@ begin
   if (select count(*) from pg_trigger where tgrelid='public.goals'::regclass and tgname in ('goals_audit_after_insert','goals_audit_after_update','goals_audit_after_delete') and not tgisinternal) <> 3 then
     raise exception 'goal_audit_triggers_missing';
   end if;
+  if has_function_privilege('authenticated','private.member_has_permission(uuid,uuid,text)','EXECUTE')
+     or has_function_privilege('anon','private.member_has_permission(uuid,uuid,text)','EXECUTE') then
+    raise exception 'private_member_permission_helper_must_not_be_callable';
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='goal_notifications'
+      and policyname='goal_notifications_read_recipient' and qual like '%finance.read%' and qual like '%stock.read%') then
+    raise exception 'goal_notification_domain_policy_missing';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
