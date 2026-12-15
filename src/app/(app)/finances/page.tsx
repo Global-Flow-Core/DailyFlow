@@ -32,9 +32,16 @@ type PageProps = {
 };
 
 function datePartsInTimezone(timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(new Date());
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(new Date());
+  } catch {
+    parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Abidjan", year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(new Date());
+  }
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return { year: Number(values.year), month: Number(values.month), day: Number(values.day) };
 }
@@ -257,8 +264,9 @@ export default async function FinancesPage({ searchParams }: PageProps) {
     ...saleReturnRows.map((item) => ({ id: item.id, date: item.created_at, label: "Remboursement de vente · " + item.return_number, category: "Retour de vente", amount: Number(item.refund_amount_minor), positive: false })),
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
 
-  const periodLabel = new Intl.DateTimeFormat("fr-FR", { timeZone: timezone, dateStyle: "medium" }).format(new Date(from + "T12:00:00"))
-    + " → " + new Intl.DateTimeFormat("fr-FR", { timeZone: timezone, dateStyle: "medium" }).format(new Date(to + "T12:00:00"));
+  const periodDateFormatter = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", dateStyle: "medium" });
+  const periodLabel = periodDateFormatter.format(new Date(from + "T00:00:00.000Z"))
+    + " → " + periodDateFormatter.format(new Date(to + "T00:00:00.000Z"));
 
   return (
     <div className="space-y-6">
