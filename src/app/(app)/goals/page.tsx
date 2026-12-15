@@ -13,7 +13,7 @@ import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permi
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Objectifs" };
-type PageProps = { searchParams?: Promise<{ success?: string; error?: string }> };
+type PageProps = { searchParams?: Promise<{ success?: string; error?: string; period?: string }> };
 
 const errors: Record<string, string> = {
   "no-location": "Sélectionnez d&#39;abord un établissement.",
@@ -46,6 +46,12 @@ function dateLabel(value: string) {
     .format(new Date(value + "T12:00:00Z"));
 }
 
+function shiftDate(value: string, days: number) {
+  const date = new Date(value + "T12:00:00Z");
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 function validToday(timeZone: string) {
   try {
     return new Intl.DateTimeFormat("en-CA", {
@@ -69,6 +75,13 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   );
   const canManage = permissions.has("goals.manage");
   const today = validToday(context.activeOrganization.timezone || "Africa/Abidjan");
+  const requestedPeriod = params.period ?? "30";
+  const period = ["7", "30", "90", "all"].includes(requestedPeriod) ? requestedPeriod : "30";
+  const periodDays = period === "all" ? null : Number(period);
+  const periodFromDate = periodDays === null ? "2000-01-01" : shiftDate(today, -(periodDays - 1));
+  const periodToDate = today;
+  const previousPeriodFromDate = periodDays === null ? null : shiftDate(periodFromDate, -periodDays);
+  const previousPeriodToDate = periodDays === null ? null : shiftDate(periodFromDate, -1);
 
   if (!context.activeLocation) {
     return <div className="space-y-6"><PageHeader title="Objectifs" description="Définissez et suivez les résultats à atteindre."/><Card><CardContent className="p-6 text-center"><p className="text-sm font-medium">Aucun établissement sélectionné</p><Link href="/locations" className="mt-3 inline-block text-sm text-primary hover:underline">Voir les établissements</Link></CardContent></Card></div>;
@@ -95,7 +108,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   }));
   const metricValues = new Map(metricResults);
 
-  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult, leaderboardResult, organizationLeaderboardResult, locationsResult, campaignLinksResult, assignmentEventsResult] = await Promise.all([
+  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult, leaderboardResult, organizationLeaderboardResult, previousLeaderboardResult, previousOrganizationLeaderboardResult, locationsResult, campaignLinksResult, assignmentEventsResult] = await Promise.all([
     context.supabase.from("goal_assignments").select("goal_id,user_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
     canManage ? context.supabase.rpc("list_goal_members", { p_organization_id: context.activeOrganization.id }) : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_teams").select("id,name,description").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name"),
@@ -103,8 +116,10 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     context.supabase.from("goal_team_assignments").select("goal_id,team_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
     context.supabase.from("goal_audit_events").select("id,goal_id,event_type,old_values,new_values,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).order("created_at", { ascending: false }).limit(100),
     permissions.has("stock.read") ? context.supabase.from("products").select("id,name,unit_code").eq("organization_id", context.activeOrganization.id).eq("track_inventory", true).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
-    canManage ? context.supabase.rpc("get_goal_leaderboard", { p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
-    canManage ? context.supabase.rpc("get_organization_goal_leaderboard", { p_organization_id: context.activeOrganization.id, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
+    canManage ? context.supabase.rpc("get_goal_leaderboard_period", { p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id, p_from_date: periodFromDate, p_to_date: periodToDate, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
+    canManage ? context.supabase.rpc("get_organization_goal_leaderboard_period", { p_organization_id: context.activeOrganization.id, p_from_date: periodFromDate, p_to_date: periodToDate, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
+    canManage && previousPeriodFromDate && previousPeriodToDate ? context.supabase.rpc("get_goal_leaderboard_period", { p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id, p_from_date: previousPeriodFromDate, p_to_date: previousPeriodToDate, p_limit: 50 }) : Promise.resolve({ data: [], error: null }),
+    canManage && previousPeriodFromDate && previousPeriodToDate ? context.supabase.rpc("get_organization_goal_leaderboard_period", { p_organization_id: context.activeOrganization.id, p_from_date: previousPeriodFromDate, p_to_date: previousPeriodToDate, p_limit: 50 }) : Promise.resolve({ data: [], error: null }),
     canManage ? context.supabase.from("locations").select("id,name").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_campaign_locations").select("campaign_id,location_id,goal_id").eq("organization_id", context.activeOrganization.id),
     canManage ? context.supabase.from("goal_assignment_events").select("id,goal_id,target_user_id,team_id,event_type,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [], error: null }),
@@ -114,7 +129,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   if (teamsResult.error || teamMembersResult.error || teamAssignmentsResult.error) throw new Error("Impossible de charger les équipes.");
   if (auditResult.error) throw new Error("Impossible de charger l’historique des objectifs.");
   if (productsResult.error) throw new Error("Impossible de charger les produits suivis en stock.");
-  if (leaderboardResult.error || organizationLeaderboardResult.error) throw new Error("Impossible de charger le classement des objectifs.");
+  if (leaderboardResult.error || organizationLeaderboardResult.error || previousLeaderboardResult.error || previousOrganizationLeaderboardResult.error) throw new Error("Impossible de charger le classement des objectifs.");
   if (locationsResult.error || campaignLinksResult.error) throw new Error("Impossible de charger les objectifs multi-établissements.");
   if (assignmentEventsResult.error) throw new Error("Impossible de charger l’historique des affectations.");
   const campaignLinks = campaignLinksResult.data ?? [];
@@ -159,6 +174,10 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   const goalTeams = (teamsResult.data ?? []) as GoalTeam[];
   const leaderboardEntries = (leaderboardResult.data ?? []) as Array<{ user_id: string; email: string | null; assigned_goals: number; completed_goals: number; completion_rate: number }>;
   const organizationLeaderboardEntries = (organizationLeaderboardResult.data ?? []) as Array<{ user_id: string; email: string | null; assigned_goals: number; completed_goals: number; completion_rate: number }>;
+  const previousLeaderboardEntries = (previousLeaderboardResult.data ?? []) as Array<{ user_id: string; email: string | null; assigned_goals: number; completed_goals: number; completion_rate: number }>;
+  const previousOrganizationLeaderboardEntries = (previousOrganizationLeaderboardResult.data ?? []) as Array<{ user_id: string; email: string | null; assigned_goals: number; completed_goals: number; completion_rate: number }>;
+  const previousLeaderboardByUser = new Map(previousLeaderboardEntries.map((entry) => [entry.user_id, entry]));
+  const previousOrganizationLeaderboardByUser = new Map(previousOrganizationLeaderboardEntries.map((entry) => [entry.user_id, entry]));
   const teamMembersByTeam = new Map<string, string[]>();
   for (const item of teamMembersResult.data ?? []) {
     const current = teamMembersByTeam.get(item.team_id) ?? [];
@@ -303,22 +322,40 @@ export default async function GoalsPage({ searchParams }: PageProps) {
         </CardContent>
       </Card> : null}
       {canManage ? <Card>
+        <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div><p className="text-sm font-medium">Période de comparaison</p><p className="text-xs text-muted-foreground">Les objectifs sont regroupés selon leur date d’attribution.</p></div>
+          <form method="get" className="flex items-center gap-2">
+            <label htmlFor="goal-ranking-period" className="sr-only">Période du classement</label>
+            <select id="goal-ranking-period" name="period" defaultValue={period} className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+              <option value="7">7 derniers jours</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option><option value="all">Depuis le début</option>
+            </select>
+            <Button type="submit" size="sm" variant="outline">Appliquer</Button>
+          </form>
+        </CardContent>
+      </Card> : null}
+      {canManage ? <Card>
         <CardHeader><CardTitle className="text-base">Classement général de l’entreprise</CardTitle><CardDescription>Classement consolidé sur tous les établissements auxquels vous avez accès. Les objectifs d’équipe et individuels sont fusionnés sans doublons. Les nouvelles affectations collectives conservent la composition de l’équipe au moment de leur attribution.</CardDescription></CardHeader>
         <CardContent>
-          {organizationLeaderboardEntries.length ? <div className="space-y-2">{organizationLeaderboardEntries.map((entry,index) => <div key={entry.user_id} className="flex items-center gap-3 rounded-lg border p-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold">{index+1}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{entry.email ?? "Membre"}</p><p className="text-xs text-muted-foreground">{entry.completed_goals} objectif(s) atteint(s) sur {entry.assigned_goals} attribué(s)</p></div><div className="w-20 shrink-0 text-right"><p className="text-sm font-semibold tabular-nums">{Number(entry.completion_rate).toLocaleString("fr-FR")}%</p><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: Math.max(0,Math.min(100,Number(entry.completion_rate))) + "%" }}/></div></div></div>)}</div> : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Le classement général apparaîtra après les premières affectations.</p>}
+          {organizationLeaderboardEntries.length ? <div className="space-y-2">{organizationLeaderboardEntries.map((entry,index) => {
+            const previous = previousOrganizationLeaderboardByUser.get(entry.user_id);
+            const delta = previous ? Number(entry.completion_rate) - Number(previous.completion_rate) : null;
+            return <div key={entry.user_id} className="flex items-center gap-3 rounded-lg border p-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold">{index+1}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{entry.email ?? "Membre"}</p><p className="text-xs text-muted-foreground">{entry.completed_goals} atteint(s) sur {entry.assigned_goals} attribué(s){previous ? ` · période précédente : ${previous.completed_goals}/${previous.assigned_goals}` : ""}</p></div><div className="w-24 shrink-0 text-right"><p className="text-sm font-semibold tabular-nums">{Number(entry.completion_rate).toLocaleString("fr-FR")}%</p>{delta !== null ? <p className={`text-[11px] tabular-nums ${delta > 0 ? "text-emerald-600" : delta < 0 ? "text-destructive" : "text-muted-foreground"}`}>{delta > 0 ? "+" : ""}{delta.toLocaleString("fr-FR")} pts</p> : null}<div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: Math.max(0,Math.min(100,Number(entry.completion_rate))) + "%" }}/></div></div></div>;
+          })}</div> : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Le classement général apparaîtra après les premières affectations.</p>}
         </CardContent>
       </Card> : null}
       {canManage ? (
         <Card>
           <CardHeader><CardTitle className="text-base">Classement des performances</CardTitle><CardDescription>Classement des membres selon les objectifs qui leur sont attribués dans cet établissement. Les objectifs d’équipe comptent pour chaque membre actif de l’équipe.</CardDescription></CardHeader>
           <CardContent>
-            {leaderboardEntries.length ? <div className="space-y-2">{leaderboardEntries.map((entry, index) => (
-              <div key={entry.user_id} className="flex items-center gap-3 rounded-lg border p-3">
+            {leaderboardEntries.length ? <div className="space-y-2">{leaderboardEntries.map((entry, index) => {
+              const previous = previousLeaderboardByUser.get(entry.user_id);
+              const delta = previous ? Number(entry.completion_rate) - Number(previous.completion_rate) : null;
+              return <div key={entry.user_id} className="flex items-center gap-3 rounded-lg border p-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold">{index + 1}</span>
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{entry.email ?? "Membre"}</p><p className="text-xs text-muted-foreground">{entry.completed_goals} objectif(s) atteint(s) sur {entry.assigned_goals} attribué(s)</p></div>
-                <div className="w-20 shrink-0 text-right"><p className="text-sm font-semibold tabular-nums">{Number(entry.completion_rate).toLocaleString("fr-FR")}%</p><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: Math.max(0, Math.min(100, Number(entry.completion_rate))) + "%" }}/></div></div>
-              </div>
-            ))}</div> : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Le classement apparaîtra lorsque des objectifs seront attribués à des membres.</p>}
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{entry.email ?? "Membre"}</p><p className="text-xs text-muted-foreground">{entry.completed_goals} atteint(s) sur {entry.assigned_goals} attribué(s){previous ? ` · précédent : ${previous.completed_goals}/${previous.assigned_goals}` : ""}</p></div>
+                <div className="w-20 shrink-0 text-right"><p className="text-sm font-semibold tabular-nums">{Number(entry.completion_rate).toLocaleString("fr-FR")}%</p>{delta !== null ? <p className={`text-[11px] tabular-nums ${delta > 0 ? "text-emerald-600" : delta < 0 ? "text-destructive" : "text-muted-foreground"}`}>{delta > 0 ? "+" : ""}{delta.toLocaleString("fr-FR")} pts</p> : null}<div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: Math.max(0, Math.min(100, Number(entry.completion_rate))) + "%" }}/></div></div>
+              </div>;
+            })}</div> : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Le classement apparaîtra lorsque des objectifs seront attribués à des membres.</p>}
           </CardContent>
         </Card>
       ) : null}
