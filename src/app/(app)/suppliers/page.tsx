@@ -140,7 +140,7 @@ export default async function SuppliersPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Ajoutez vos fournisseurs pour les retrouver dans vos achats.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="df-table-scroll overflow-x-auto rounded-lg border" role="region" aria-label="Liste des fournisseurs, tableau défilant" tabIndex={0}>
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="bg-muted/60 text-xs text-muted-foreground">
                   <tr>
