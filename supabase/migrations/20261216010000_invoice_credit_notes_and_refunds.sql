@@ -29,6 +29,7 @@ create table public.invoice_credit_notes (
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   constraint invoice_credit_notes_org_number_key unique (organization_id,credit_note_number),
+  constraint invoice_credit_notes_composite_key unique (organization_id,location_id,invoice_id,id),
   constraint invoice_credit_notes_invoice_fk foreign key (organization_id,location_id,invoice_id)
     references public.invoices(organization_id,location_id,id) on delete restrict
 );
@@ -76,6 +77,7 @@ as $function$
 declare
   v_invoice public.invoices%rowtype;
   v_credited bigint;
+  v_refunded bigint;
   v_year integer;
   v_sequence bigint;
   v_code text;
@@ -109,11 +111,13 @@ begin
   insert into public.invoice_credit_notes(organization_id,location_id,invoice_id,credit_note_number,amount_minor,reason,issued_on,created_by)
   values(p_organization_id,p_location_id,p_invoice_id,v_number,p_amount_minor,trim(p_reason),p_issued_on,(select auth.uid()))
   returning id into v_id;
-  if v_invoice.total_minor-v_credited-p_amount_minor=0 then
-    update public.invoices set status='credited',updated_at=now() where id=p_invoice_id;
-  else
-    update public.invoices set status=case when paid_minor>0 then 'partially_paid' else 'sent' end,updated_at=now() where id=p_invoice_id;
-  end if;
+  select coalesce(sum(r.amount_minor),0) into v_refunded from public.invoice_refunds r
+  where r.organization_id=p_organization_id and r.location_id=p_location_id and r.invoice_id=p_invoice_id;
+  update public.invoices set status=case
+    when v_invoice.total_minor-v_credited-p_amount_minor=0 then 'credited'
+    when v_invoice.paid_minor-v_refunded>=v_invoice.total_minor-v_credited-p_amount_minor then 'paid'
+    when v_invoice.paid_minor-v_refunded>0 then 'partially_paid' else 'sent' end,
+    updated_at=now() where id=p_invoice_id;
   return query select v_id,v_number,p_amount_minor;
 end;
 $function$;
