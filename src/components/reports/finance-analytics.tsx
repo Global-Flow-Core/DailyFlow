@@ -80,6 +80,17 @@ export function FinanceAnalytics({ points, distribution, currency, hasData }: Fi
                   ))}
                 </svg>
               </div>
+              <div className="mt-3 rounded-xl border bg-muted/20 p-3" aria-label="Valeurs exactes du graphique">
+                <p className="mb-2 text-xs font-semibold text-muted-foreground">Détail par période · {metric === "receipts" ? "Entrées" : "Dépenses"}</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {chartPoints.map((point) => (
+                    <div key={point.label} className="min-w-0 rounded-lg bg-background/80 px-2.5 py-2">
+                      <p className="text-[11px] text-muted-foreground">{point.label}</p>
+                      <p className="truncate text-xs font-semibold tabular-nums">{money(point.value, currency)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
               <div className="mt-4 space-y-3 border-t pt-4">
                 {[
                   { label: "Encaissements", value: points.reduce((sum, point) => sum + point.receipts, 0), color: "var(--chart-1)" },
