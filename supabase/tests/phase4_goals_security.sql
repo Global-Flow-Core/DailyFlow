@@ -177,6 +177,24 @@ begin
   ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 3 then
     raise exception 'goal_team_admin_rpc_security_configuration_invalid';
   end if;
+  if not (select relrowsecurity from pg_class where oid='public.goal_campaigns'::regclass)
+     or not (select relrowsecurity from pg_class where oid='public.goal_campaign_locations'::regclass) then
+    raise exception 'goal_campaign_rls_not_enabled';
+  end if;
+  if has_table_privilege('authenticated','public.goal_campaigns','INSERT')
+     or has_table_privilege('authenticated','public.goal_campaign_locations','INSERT')
+     or has_table_privilege('authenticated','public.goal_campaign_locations','UPDATE')
+     or has_table_privilege('authenticated','public.goal_campaign_locations','DELETE') then
+    raise exception 'direct_goal_campaign_writes_must_be_revoked';
+  end if;
+  if has_function_privilege('anon','public.create_goal_campaign(uuid,text,text,text,numeric,text,date,date,uuid[],uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.create_goal_campaign(uuid,text,text,text,numeric,text,date,date,uuid[],uuid)','EXECUTE') then
+    raise exception 'goal_campaign_rpc_grants_invalid';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='public.create_goal_campaign(uuid,text,text,text,numeric,text,date,date,uuid[],uuid)'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'goal_campaign_rpc_security_configuration_invalid';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
