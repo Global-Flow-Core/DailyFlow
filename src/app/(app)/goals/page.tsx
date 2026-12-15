@@ -13,7 +13,7 @@ import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permi
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Objectifs" };
-type PageProps = { searchParams?: Promise<{ success?: string; error?: string; period?: string }> };
+type PageProps = { searchParams?: Promise<{ success?: string; error?: string; period?: string; user_id?: string }> };
 
 const errors: Record<string, string> = {
   "no-location": "Sélectionnez d&#39;abord un établissement.",
