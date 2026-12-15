@@ -223,3 +223,58 @@ export async function archiveGoalTeam(formData: FormData) {
   revalidatePath("/goals");
   redirect("/goals?success=team-archived");
 }
+
+
+export async function createGoalCampaign(formData: FormData) {
+  const context = await getGoalContext();
+  const title = textValue(formData, "title");
+  const description = textValue(formData, "description");
+  const type = textValue(formData, "goal_type");
+  const targetRaw = textValue(formData, "target_value");
+  const unit = textValue(formData, "unit_label");
+  const startsOn = textValue(formData, "starts_on");
+  const dueOn = textValue(formData, "due_on");
+  const productId = textValue(formData, "product_id");
+  const locationIds = formData.getAll("location_ids").filter((value): value is string => typeof value === "string");
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  const target = Number(targetRaw);
+  const typeAllowed = type === "manual"
+    || (type === "sales_count" && permissions.has("sales.read"))
+    || (type === "sales_revenue" && permissions.has("finance.read") && permissions.has("sales.read"))
+    || (type === "expense_limit" && permissions.has("finance.read"))
+    || (type === "stock_quantity" && permissions.has("stock.read") && /^[0-9a-f-]{36}$/i.test(productId));
+  if (title.length < 2 || title.length > 120 || description.length > 1000 ||
+      !typeAllowed || !/^(?:\d+)(?:\.\d{1,2})?$/.test(targetRaw) ||
+      !Number.isFinite(target) || target <= 0 || target > 99999999999999 ||
+      unit.length < 1 || unit.length > 24 || !validDate(startsOn) || !validDate(dueOn) ||
+      dueOn < startsOn || locationIds.length < 2 || locationIds.length > 50 ||
+      locationIds.some((id) => !/^[0-9a-f-]{36}$/i.test(id)) ||
+      new Set(locationIds).size !== locationIds.length) {
+    redirect("/goals?error=campaign-invalid");
+  }
+  if (type === "stock_quantity") {
+    const { data: product, error } = await context.supabase.from("products").select("id")
+      .eq("id", productId).eq("organization_id", context.activeOrganization.id)
+      .eq("track_inventory", true).eq("is_active", true).maybeSingle();
+    if (error || !product) redirect("/goals?error=campaign-invalid");
+  }
+  const { error } = await context.supabase.rpc("create_goal_campaign", {
+    p_organization_id: context.activeOrganization.id,
+    p_title: title,
+    p_description: description || null,
+    p_goal_type: type,
+    p_target_value: target,
+    p_unit_label: unit,
+    p_starts_on: startsOn,
+    p_due_on: dueOn,
+    p_location_ids: locationIds,
+    p_product_id: type === "stock_quantity" ? productId : null,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/goals?error=forbidden");
+    redirect(error.message.includes("campaign_location_forbidden_or_inactive") ? "/goals?error=campaign-location" : "/goals?error=campaign-save");
+  }
+  revalidatePath("/goals");
+  revalidatePath("/dashboard");
+  redirect("/goals?success=campaign-created");
+}
