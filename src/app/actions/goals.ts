@@ -89,3 +89,26 @@ export async function updateGoalProgress(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/goals?success=updated");
 }
+
+
+export async function assignGoalToMember(formData: FormData) {
+  const context = await getGoalContext();
+  const goalId = textValue(formData, "goal_id");
+  const userId = textValue(formData, "user_id");
+  if (!/^[0-9a-f-]{36}$/i.test(goalId) || !/^[0-9a-f-]{36}$/i.test(userId)) {
+    redirect("/goals?error=invalid");
+  }
+  const { error } = await context.supabase.rpc("assign_goal_to_member", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation!.id,
+    p_goal_id: goalId,
+    p_user_id: userId,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/goals?error=forbidden");
+    if (error.message.includes("member_not_active")) redirect("/goals?error=member");
+    redirect("/goals?error=assign");
+  }
+  revalidatePath("/goals");
+  redirect("/goals?success=assigned");
+}
