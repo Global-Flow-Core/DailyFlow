@@ -78,6 +78,8 @@ export async function cancelCalendarEvent(formData: FormData) {
     context.user.id,
   );
 
+  if (!permissions.has("calendar.read")) redirect("/calendar?error=forbidden");
+
   const { error } = await context.supabase
     .from("calendar_events")
     .update({ status: "cancelled", updated_at: new Date().toISOString() })
