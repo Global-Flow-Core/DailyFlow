@@ -207,3 +207,18 @@ Les notifications d'événements collectifs doivent respecter les permissions ef
 Migration `20261215182000_secure_calendar_notification_permissions.sql` appliquée uniquement à `DailyFlow-Staging` (`katjcbyrkredpfytafue`). Production non modifiée.
 
 **À terminer lors de la recette manuelle :** vérifier qu'un membre sans `calendar.read` ne voit pas les notifications d'événements collectifs, qu'un membre affecté reçoit son rappel attribué, et que le propriétaire conserve tous les rappels de l'entreprise.
+
+
+### Révocation des accès calendrier après départ d'un membre — 15 décembre 2026
+
+La revue a identifié qu'un ancien membre pouvait conserver l'accès à un événement personnel ou attribué via son ancien identifiant utilisateur, même après la désactivation de son adhésion.
+
+- Ajout de `private.is_active_org_member(uuid, uuid)`, fonction privée vérifiant le propriétaire ou une adhésion active.
+- Les politiques de lecture, modification et suppression des événements vérifient désormais que le membre est toujours actif dans l'entreprise.
+- Les politiques de lecture et de mise à jour des notifications vérifient également l'adhésion active et la visibilité de l'événement source.
+- La livraison individuelle d'un rappel et le traitement planifié vérifient que le destinataire est encore membre actif ; un ancien employé ne reçoit donc plus de rappels attribués ou personnels liés à l'entreprise.
+- Les permissions d'appel direct de la fonction privée sont révoquées pour `anon`, `authenticated` et `service_role`. Elle est utilisée uniquement depuis les politiques RLS et les fonctions privilégiées.
+
+Migration `20261215183000_revoke_calendar_access_after_membership_departure.sql` appliquée uniquement à `DailyFlow-Staging`. Vérification staging : les politiques SELECT/UPDATE/DELETE contiennent le contrôle d'adhésion active ; la fonction privée n'est pas exécutable directement par les rôles API ; la fonction de livraison individuelle vérifie l'adhésion active.
+
+**À confirmer pendant la recette manuelle :** désactiver un compte de test ayant un événement personnel et un événement attribué, puis vérifier qu'il ne peut plus consulter les événements ni les notifications de cette entreprise.
