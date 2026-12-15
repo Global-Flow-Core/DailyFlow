@@ -150,7 +150,7 @@ create policy goal_notifications_read_recipient on public.goal_notifications
   and private.has_permission(organization_id,'goals.read')
   and private.can_access_location(location_id)
   and exists(
-   select 1 from public.goals g where g.id=goal_id and g.organization_id=organization_id
+   select 1 from public.goals g where g.id=goal_notifications.goal_id and g.organization_id=goal_notifications.organization_id
     and (
      g.goal_type='manual'
      or (g.goal_type='sales_count' and private.has_permission(g.organization_id,'sales.read'))
