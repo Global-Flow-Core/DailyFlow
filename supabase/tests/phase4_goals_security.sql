@@ -389,6 +389,33 @@ begin
      or position('member_has_permission' in pg_get_functiondef('private.get_goal_location_comparison_period_internal(uuid,date,date)'::regprocedure))=0 then
     raise exception 'location_comparison_access_or_domain_permission_filters_missing';
   end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.goal_notifications'::regclass
+      and conname='goal_notifications_notification_type_check'
+      and pg_get_constraintdef(oid) like '%goal_team_risk%'
+  ) then
+    raise exception 'goal_team_risk_notification_type_missing';
+  end if;
+  if (select count(*) from pg_proc p
+      where p.oid='private.process_goal_team_risk_notifications()'::regprocedure
+        and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'team_goal_risk_processor_security_invalid';
+  end if;
+  if has_function_privilege('anon','private.process_goal_team_risk_notifications()','EXECUTE')
+     or has_function_privilege('authenticated','private.process_goal_team_risk_notifications()','EXECUTE')
+     or not has_function_privilege('service_role','private.process_goal_team_risk_notifications()','EXECUTE') then
+    raise exception 'team_goal_risk_processor_grants_invalid';
+  end if;
+  if not exists(select 1 from cron.job where jobname='dailyflow-team-goal-risk-notifications'
+    and schedule='15 * * * *'
+    and command like '%private.process_goal_team_risk_notifications%') then
+    raise exception 'team_goal_risk_notification_cron_missing_or_invalid';
+  end if;
+  if not exists(select 1 from pg_indexes where schemaname='public'
+    and indexname='goal_notifications_once_per_type') then
+    raise exception 'goal_notification_deduplication_index_missing';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
