@@ -64,6 +64,12 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - Les ventes, les paiements de factures et les autres revenus ne doivent jamais être additionnés deux fois.
 - Les droits du propriétaire de l'entreprise restent complets ; les employés ne doivent pas voir les données financières sans permission explicite.
 
+### Prise en compte des remboursements de ventes dans les rapports — 16 décembre 2026
+- L'audit a détecté que les paiements des ventes remboursées étaient retirés des encaissements, mais que les remboursements correspondants n'étaient pas ajoutés aux sorties : le mouvement net pouvait donc être surestimé.
+- La RPC de rapport inclut maintenant les remboursements positifs de `sale_returns`, datés selon le fuseau horaire de l'organisation, avec leurs nombres d'opérations. Les remboursements de factures restent séparés.
+- La page Rapports additionne les deux types de remboursements aux sorties et dans la courbe de trésorerie, tout en les détaillant séparément.
+- Migration `20261216130000_include_sale_refunds_in_finance_reports.sql` appliquée à Staging uniquement.
+
 ### Durcissement des RPC de devis — 16 décembre 2026
 - `create_quote`, `update_quote_status` et `convert_quote_to_invoice` sont maintenant des wrappers publics `SECURITY INVOKER`.
 - Les traitements avec privilèges sont déplacés dans `private.create_quote_internal`, `private.update_quote_status_internal` et `private.convert_quote_to_invoice_internal`, avec les contrôles d'identité, `finance.manage`, d'accès établissement et de validité du devis conservés.
