@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, CheckCircle2, Flag, Target, TrendingUp } from "lucide-react";
+import { ArrowUpRight, Award, CheckCircle2, Flag, Target, TrendingUp } from "lucide-react";
 
 import { addGoalTeamMember, archiveGoalTeam, assignGoalToMember, assignGoalToTeam, createGoal, createGoalCampaign, createGoalTeam, removeGoalTeamMember, revokeGoalAssignment, revokeGoalTeamAssignment, updateGoalProgress } from "@/app/actions/goals";
 import { PageHeader } from "@/components/page-header";
@@ -184,6 +184,17 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     snapshot_date: string; assigned_goals: number; completed_goals: number;
     completion_rate: number; average_progress: number | null;
   }>;
+  const rewardsResult = await context.supabase.from("goal_reward_events")
+    .select("id,goal_title,points,badge_code,awarded_at")
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("recipient_id", context.user.id)
+    .order("awarded_at", { ascending: false })
+    .limit(50);
+  if (rewardsResult.error) throw new Error("Impossible de charger vos récompenses.");
+  const rewardEvents = rewardsResult.data ?? [];
+  const totalRewardPoints = rewardEvents.reduce((total, reward) => total + reward.points, 0);
+  const nextRewardMilestone = [50, 100, 250, 500, 1000].find((milestone) => milestone > totalRewardPoints) ?? null;
+  const earnedRewardBadge = totalRewardPoints >= 1000 ? "Champion" : totalRewardPoints >= 500 ? "Expert" : totalRewardPoints >= 250 ? "Performant" : totalRewardPoints >= 100 ? "Engagé" : totalRewardPoints >= 50 ? "Motivé" : "Débutant";
   const historyChartPoints = performanceHistory.map((point, index) => {
     const x = performanceHistory.length === 1 ? 320 : 24 + index * (592 / (performanceHistory.length - 1));
     const y = 154 - Math.max(0, Math.min(100, Number(point.completion_rate))) * 1.25;
@@ -294,6 +305,14 @@ export default async function GoalsPage({ searchParams }: PageProps) {
       {params.success === "campaign-created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Objectif créé pour les établissements sélectionnés.</p> : null}
       {params.success === "assignment-revoked" || params.success === "team-assignment-revoked" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">{params.success === "assignment-revoked" ? "Affectation individuelle retirée." : "Affectation de l’équipe retirée."}</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
+
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Award className="size-5 text-primary"/>Mes récompenses</CardTitle><CardDescription>Gagnez des points de reconnaissance lorsque les objectifs qui vous sont attribués sont atteints. Ces points ne sont pas de l’argent et ne sont pas convertibles en paiement.</CardDescription></CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+          <div className="rounded-xl border bg-muted/20 p-4"><p className="text-sm text-muted-foreground">Total de points</p><p className="mt-1 text-3xl font-bold tabular-nums">{totalRewardPoints}</p><Badge variant="secondary" className="mt-2">{earnedRewardBadge}</Badge>{nextRewardMilestone ? <p className="mt-3 text-xs text-muted-foreground">{nextRewardMilestone-totalRewardPoints} points avant le prochain niveau ({nextRewardMilestone}).</p> : <p className="mt-3 text-xs text-muted-foreground">Tous les niveaux sont débloqués.</p>}</div>
+          <div className="space-y-2">{rewardEvents.length ? rewardEvents.slice(0,5).map((reward) => <div key={reward.id} className="flex items-center justify-between gap-3 rounded-lg border p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{reward.goal_title}</p><p className="text-xs text-muted-foreground">{dateLabel(reward.awarded_at.slice(0,10))}</p></div><Badge variant="success">+{reward.points} pts</Badge></div>) : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Vos premières récompenses apparaîtront ici après l’atteinte d’un objectif qui vous est attribué.</p>}</div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-sm text-muted-foreground">Objectifs en cours</p><p className="mt-1 text-2xl font-semibold tabular-nums">{activeGoals}</p></div><span className="rounded-lg bg-secondary p-3 text-primary"><Target className="size-5"/></span></CardContent></Card>
