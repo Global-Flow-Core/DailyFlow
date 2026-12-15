@@ -64,7 +64,7 @@ Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Au
 - [x] Éditeur multi-lignes pour les factures et devis (jusqu'à 100 lignes par document).
 - [x] Remises et taxes par ligne, recalculées et validées côté serveur avec arrondis en unités monétaires mineures.
 - [x] Vue imprimable A4 des factures et devis, avec action « Imprimer / Enregistrer en PDF » du navigateur. Le PDF est produit par la fonction d'impression du navigateur, pas par un moteur PDF serveur.
-- [ ] Modification et annulation contrôlées des factures, avec historique/audit.
+- [x] Annulation sécurisée des factures non réglées uniquement, avec confirmation utilisateur et journal d'audit (acteur, date, valeurs avant/après).\n- [ ] Modification contrôlée des factures et gestion des avoirs/remboursements pour les factures déjà partiellement ou totalement réglées.
 - [ ] Modification, archivage et suivi des budgets.
 - [x] Validation stricte des dates calendaires pour les dépenses et autres revenus (refus des dates impossibles, pas seulement du format ISO).\n- [ ] Filtres de recherche, statuts et périodes dans les historiques.
 - [ ] Vérifier les cas de factures échues, paiements partiels, paiements excédentaires et devis expirés.
@@ -79,7 +79,7 @@ Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Au
 - [ ] Vérifier que les rapports ne comptent pas deux fois les ventes ou paiements de factures.
 - [ ] Créer un budget, enregistrer des dépenses et vérifier le réalisé et les dépassements.
 - [ ] Créer une facture avec plusieurs lignes, remises et taxes ; vérifier les arrondis.
-- [ ] Enregistrer plusieurs paiements partiels et vérifier le solde.
+- [ ] Enregistrer plusieurs paiements partiels et vérifier le solde.\n- [ ] Vérifier qu'une facture non réglée peut être annulée avec confirmation et qu'une trace d'audit est visible.\n- [ ] Vérifier qu'une facture partiellement payée ou payée ne peut pas être annulée.
 - [ ] Imprimer une facture et un devis en PDF depuis iPhone et ordinateur, puis vérifier la mise en page A4.
 - [ ] Créer un devis, changer son statut, le convertir et vérifier qu'une seule facture est créée.
 - [ ] Vérifier les accès du propriétaire, d'un gestionnaire autorisé et d'un employé sans permission financière.
