@@ -28,6 +28,9 @@ Branche de développement : `integration/phase-3-finance-admin`
 - La liste des membres est fournie par une RPC sécurisée et n'est visible qu'aux utilisateurs disposant de `goals.manage`.
 - Les affectations sont consultables selon les permissions d'objectifs et l'accès à l'établissement.
 - Une notification personnelle est créée à chaque attribution et apparaît dans le centre de notifications existant.
+- Un traitement planifié toutes les heures envoie les rappels trois jours avant l'échéance, les alertes de retard et les alertes d'objectif atteint.
+- Les objectifs automatiques de ventes sont recalculés par le traitement planifié et passent à « atteint » lorsque la cible est atteinte.
+- Les alertes sont dédupliquées par objectif, destinataire et type.
 - L'employé peut marquer sa notification d'objectif comme lue via une RPC sécurisée ; aucune écriture directe n'est autorisée.
 
 ## À développer ensuite
@@ -37,13 +40,14 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Décliner un objectif d'entreprise en objectifs par établissement et par membre.
 - Ajouter des objectifs automatiques de stock et de finance avec vérification des permissions correspondantes.
 - Historique des changements de cible et de progression.
-- Alertes automatiques avant échéance, en retard et lorsqu'un objectif est atteint, avec planification fiable (cron/worker) et intégration aux notifications DailyFlow.
+- Développer les rappels d'échéance pour les objectifs déjà en cours de réalisation et les scénarios de réactivation/annulation.
 - Vue consolidée multi-établissements selon les droits et le forfait.
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql`, `20261215260000_goal_member_assignments.sql` et `20261215270000_goal_notifications.sql` appliquées à DailyFlow-Staging uniquement.
+- Migrations `20261215250000_company_goals_foundation.sql`, `20261215260000_goal_member_assignments.sql`, `20261215270000_goal_notifications.sql` et `20261215280000_goal_automated_notifications.sql` appliquées à DailyFlow-Staging uniquement.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
+- Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
 - Vérifications SQL effectuées : RLS activé, lecture authentifiée autorisée, écritures directes refusées, RPC réservées aux utilisateurs authentifiés, fonctions SECURITY DEFINER avec `search_path` vide.
 - Aucune modification de Supabase production, aucun merge et aucun déploiement production.
