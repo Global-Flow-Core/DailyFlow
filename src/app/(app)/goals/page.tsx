@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { formatMoney, currencyExponent, type CurrencyCode } from "@/lib/money";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -62,44 +63,41 @@ export default async function GoalsPage({ searchParams }: PageProps) {
 
   const { data: goals, error } = await context.supabase
     .from("goals")
-    .select("id,title,description,goal_type,target_value,current_value,unit_label,starts_on,due_on,status,created_at")
+    .select("id,title,description,goal_type,product_id,target_value,current_value,unit_label,starts_on,due_on,status,created_at")
     .eq("organization_id", context.activeOrganization.id)
     .eq("location_id", context.activeLocation.id)
     .order("due_on", { ascending: true })
     .limit(200);
   if (error) throw new Error("Impossible de charger les objectifs.");
 
-  const salesGoals = (goals ?? []).filter((goal) => goal.goal_type === "sales_count" && goal.status !== "cancelled");
-  const salesCounts = new Map<string, number>();
-  if (salesGoals.length && permissions.has("sales.read")) {
-    const results = await Promise.all(salesGoals.map(async (goal) => {
-      const endExclusive = new Date(Date.parse(goal.due_on + "T00:00:00.000Z") + 86_400_000).toISOString();
-      const { count, error: salesError } = await context.supabase
-        .from("sales")
-        .select("id", { count: "exact", head: true })
-        .eq("organization_id", context.activeOrganization.id)
-        .eq("location_id", context.activeLocation!.id)
-        .eq("status", "completed")
-        .gte("sold_at", goal.starts_on + "T00:00:00.000Z")
-        .lt("sold_at", endExclusive);
-      if (salesError) throw new Error("Impossible de calculer la progression commerciale.");
-      return [goal.id, count ?? 0] as const;
-    }));
-    for (const [id, count] of results) salesCounts.set(id, count);
-  }
+  const automaticGoals = (goals ?? []).filter((goal) => goal.goal_type !== "manual" && goal.status !== "cancelled");
+  const metricResults = await Promise.all(automaticGoals.map(async (goal) => {
+    const { data, error: metricError } = await context.supabase.rpc("get_goal_metric_progress", {
+      p_organization_id: context.activeOrganization.id,
+      p_location_id: context.activeLocation!.id,
+      p_goal_id: goal.id,
+    });
+    if (metricError) throw new Error("Impossible de calculer la progression automatique des objectifs.");
+    return [goal.id, Number(data ?? 0)] as const;
+  }));
+  const metricValues = new Map(metricResults);
 
-  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult] = await Promise.all([
+  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult] = await Promise.all([
     context.supabase.from("goal_assignments").select("goal_id,user_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
     canManage ? context.supabase.rpc("list_goal_members", { p_organization_id: context.activeOrganization.id }) : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_teams").select("id,name,description").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name"),
     context.supabase.from("goal_team_members").select("team_id,user_id").eq("organization_id", context.activeOrganization.id),
     context.supabase.from("goal_team_assignments").select("goal_id,team_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
     context.supabase.from("goal_audit_events").select("id,goal_id,event_type,old_values,new_values,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).order("created_at", { ascending: false }).limit(100),
+    permissions.has("stock.read") ? context.supabase.from("products").select("id,name,unit_code").eq("organization_id", context.activeOrganization.id).eq("track_inventory", true).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
   ]);
   if (assignmentsResult.error) throw new Error("Impossible de charger les affectations des objectifs.");
   if (membersResult.error) throw new Error("Impossible de charger les membres disponibles.");
   if (teamsResult.error || teamMembersResult.error || teamAssignmentsResult.error) throw new Error("Impossible de charger les équipes.");
   if (auditResult.error) throw new Error("Impossible de charger l’historique des objectifs.");
+  if (productsResult.error) throw new Error("Impossible de charger les produits suivis en stock.");
+  const stockProducts = productsResult.data ?? [];
+  const stockProductLabels = new Map(stockProducts.map((product) => [product.id, product.name]));
   type GoalMember = { user_id: string; email: string; role_name: string };
   const goalMembers = (membersResult.data ?? []) as GoalMember[];
   const memberLabels = new Map(goalMembers.map((member) => [member.user_id, member.email + " · " + member.role_name]));
@@ -160,11 +158,12 @@ export default async function GoalsPage({ searchParams }: PageProps) {
               <label className="grid gap-1.5 text-sm font-medium">Nom de l&apos;objectif *<Input name="title" required minLength={2} maxLength={120} placeholder="Ex. Atteindre 300 ventes"/></label>
               <label className="grid gap-1.5 text-sm font-medium">Type *
                 <select name="goal_type" defaultValue="manual" className="h-10 rounded-md border border-input bg-card px-3 text-sm">
-                  <option value="manual">Progression manuelle</option><option value="sales_count">Nombre de ventes validées</option>
+                  <option value="manual">Progression manuelle</option>{permissions.has("sales.read") ? <option value="sales_count">Nombre de ventes validées</option> : null}{permissions.has("finance.read") && permissions.has("sales.read") ? <option value="sales_revenue">Chiffre d’affaires réalisé</option> : null}{permissions.has("finance.read") ? <option value="expense_limit">Plafond de dépenses</option> : null}{permissions.has("stock.read") && stockProducts.length ? <option value="stock_quantity">Stock disponible d’un produit</option> : null}
                 </select>
               </label>
               <label className="grid gap-1.5 text-sm font-medium">Valeur cible *<Input name="target_value" type="number" min="0.01" step="0.01" required placeholder="100"/></label>
-              <label className="grid gap-1.5 text-sm font-medium">Unité *<Input name="unit_label" required maxLength={24} defaultValue="unités" placeholder="ventes, clients, tâches…"/></label>
+              <label className="grid gap-1.5 text-sm font-medium">Unité *<Input name="unit_label" required maxLength={24} defaultValue="unités" placeholder="ventes, clients, tâches…"/><span className="text-xs font-normal text-muted-foreground">Pour les objectifs financiers, DailyFlow utilise automatiquement {context.activeOrganization.base_currency}.</span></label>
+              {permissions.has("stock.read") ? <label className="grid gap-1.5 text-sm font-medium">Produit concerné (objectif de stock)<select name="product_id" defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="">Choisir un produit si nécessaire…</option>{stockProducts.map((product) => <option key={product.id} value={product.id}>{product.name} · {product.unit_code}</option>)}</select></label> : null}
               <label className="grid gap-1.5 text-sm font-medium">Date de début *<Input name="starts_on" type="date" required/></label>
               <label className="grid gap-1.5 text-sm font-medium">Échéance *<Input name="due_on" type="date" required/></label>
               <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">Description<Input name="description" maxLength={1000} placeholder="Précisez le résultat attendu (facultatif)"/></label>
@@ -226,15 +225,15 @@ export default async function GoalsPage({ searchParams }: PageProps) {
           {!goals?.length ? <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center"><Flag className="mb-2 size-6 text-muted-foreground"/><p className="text-sm font-medium">Aucun objectif défini</p><p className="mt-1 text-xs text-muted-foreground">Créez un premier objectif pour donner un cap à votre équipe.</p></div> : (
             <div className="space-y-4">
               {goals.map((goal) => {
-                const current = goal.goal_type === "sales_count" ? salesCounts.get(goal.id) ?? 0 : Number(goal.current_value);
+                const current = goal.goal_type === "manual" ? Number(goal.current_value) : metricValues.get(goal.id) ?? 0;
                 const target = Number(goal.target_value);
                 const percent = Math.min(100, Math.round(current / target * 100));
                 const reached = current >= target;
                 const overdue = goal.status === "active" && goal.due_on < today;
                 return <div key={goal.id} className="rounded-xl border p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{goal.title}</p><Badge variant={goal.status === "completed" || reached ? "default" : overdue ? "destructive" : "outline"}>{goal.status === "completed" || reached ? "Atteint" : overdue ? "En retard" : goal.status === "cancelled" ? "Annulé" : "En cours"}</Badge><Badge variant="secondary">{goal.goal_type === "sales_count" ? "Automatique" : "Manuel"}</Badge></div>{goal.description ? <p className="mt-1 text-sm text-muted-foreground">{goal.description}</p> : null}<p className="mt-1 text-xs text-muted-foreground">{dateLabel(goal.starts_on)} – {dateLabel(goal.due_on)}</p><p className="mt-2 text-xs text-muted-foreground">{(assignmentsByGoal.get(goal.id) ?? []).length > 0 ? "Membres : " + (assignmentsByGoal.get(goal.id) ?? []).map((id) => memberLabels.get(id) ?? "Membre").join(", ") : "Aucun membre attribué"}{(teamAssignmentsByGoal.get(goal.id) ?? []).length > 0 ? " · Équipes : " + (teamAssignmentsByGoal.get(goal.id) ?? []).map((id) => teamLabels.get(id) ?? "Équipe").join(", ") : ""}</p></div>
-                    <div className="shrink-0 sm:text-right"><p className="text-lg font-semibold tabular-nums">{current.toLocaleString("fr-FR")} / {target.toLocaleString("fr-FR")} {goal.unit_label}</p><p className="text-xs text-muted-foreground">{percent}% réalisé</p></div>
+                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{goal.title}</p><Badge variant={goal.status === "completed" || reached ? "default" : overdue ? "destructive" : "outline"}>{goal.status === "completed" || reached ? "Atteint" : overdue ? "En retard" : goal.status === "cancelled" ? "Annulé" : "En cours"}</Badge><Badge variant="secondary">{goal.goal_type === "manual" ? "Manuel" : goal.goal_type === "sales_count" ? "Nombre de ventes" : goal.goal_type === "sales_revenue" ? "Chiffre d’affaires" : goal.goal_type === "expense_limit" ? "Plafond de dépenses" : "Stock disponible"}</Badge></div>{goal.description ? <p className="mt-1 text-sm text-muted-foreground">{goal.description}</p> : null}{goal.goal_type === "stock_quantity" && goal.product_id ? <p className="mt-1 text-xs text-muted-foreground">Produit : {stockProductLabels.get(goal.product_id) ?? "Produit suivi"}</p> : null}<p className="mt-1 text-xs text-muted-foreground">{dateLabel(goal.starts_on)} – {dateLabel(goal.due_on)}</p><p className="mt-2 text-xs text-muted-foreground">{(assignmentsByGoal.get(goal.id) ?? []).length > 0 ? "Membres : " + (assignmentsByGoal.get(goal.id) ?? []).map((id) => memberLabels.get(id) ?? "Membre").join(", ") : "Aucun membre attribué"}{(teamAssignmentsByGoal.get(goal.id) ?? []).length > 0 ? " · Équipes : " + (teamAssignmentsByGoal.get(goal.id) ?? []).map((id) => teamLabels.get(id) ?? "Équipe").join(", ") : ""}</p></div>
+                    <div className="shrink-0 sm:text-right"><p className="text-lg font-semibold tabular-nums">{goal.goal_type === "sales_revenue" || goal.goal_type === "expense_limit" ? formatMoney(Math.round(current * 10 ** currencyExponent(context.activeOrganization.base_currency as CurrencyCode)), context.activeOrganization.base_currency as CurrencyCode) : current.toLocaleString("fr-FR")} / {goal.goal_type === "sales_revenue" || goal.goal_type === "expense_limit" ? formatMoney(Math.round(target * 10 ** currencyExponent(context.activeOrganization.base_currency as CurrencyCode)), context.activeOrganization.base_currency as CurrencyCode) : target.toLocaleString("fr-FR")} {goal.goal_type === "sales_revenue" || goal.goal_type === "expense_limit" ? "" : goal.unit_label}</p><p className="text-xs text-muted-foreground">{percent}% réalisé</p></div>
                   </div>
                   <div role="progressbar" aria-label={"Progression de l’objectif " + goal.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"><div className={reached ? "h-full rounded-full bg-emerald-500" : overdue ? "h-full rounded-full bg-destructive" : "h-full rounded-full bg-primary"} style={{ width: percent + "%" }}/></div>
                   {canManage && goal.status === "active" && goalTeams.length ? <form action={assignGoalToTeam} className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"><input type="hidden" name="goal_id" value={goal.id}/><label className="grid flex-1 gap-1 text-xs font-medium">Attribuer à une équipe<select name="team_id" required defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="" disabled>Choisir une équipe…</option>{goalTeams.filter((team) => (teamMembersByTeam.get(team.id) ?? []).length > 0).map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label><Button type="submit" size="sm" variant="outline" disabled={goalTeams.every((team) => (teamMembersByTeam.get(team.id) ?? []).length === 0)}>Attribuer à l’équipe</Button></form> : null}
@@ -246,7 +245,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
           )}
         </CardContent>
       </Card>
-      <p className="text-xs text-muted-foreground">Les objectifs de ventes comptent uniquement les ventes validées sur la période. Les objectifs manuels sont mis à jour par un membre autorisé.</p>
+      <p className="text-xs text-muted-foreground">Les objectifs automatiques utilisent les données réelles : ventes validées, chiffre d’affaires, dépenses et stock disponible. Les données financières et de stock ne sont visibles qu’aux membres disposant des permissions correspondantes.</p>
     </div>
   );
 }
