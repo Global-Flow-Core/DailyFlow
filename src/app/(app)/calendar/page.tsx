@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, Plus, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Plus, Users } from "lucide-react";
 
 import { cancelCalendarEvent, createCalendarEvent } from "@/app/actions/calendar";
 import { PageHeader } from "@/components/page-header";
@@ -13,7 +13,7 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 export const metadata: Metadata = { title: "Calendrier" };
 
 type PageProps = {
-  searchParams: Promise<{ month?: string; view?: string; success?: string; error?: string }>;
+  searchParams: Promise<{ month?: string; view?: string; member?: string; success?: string; error?: string }>;
 };
 
 const eventTypes: Record<string, string> = {
@@ -69,6 +69,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   const today = new Intl.DateTimeFormat("fr-CA", { timeZone: timezone }).format(new Date());
   const month = validMonth(params.month, today.slice(0, 7));
   const view = ["company", "personal", "team"].includes(params.view ?? "") ? params.view! : "company";
+  const selectedMember = params.member && /^[0-9a-f-]{36}$/i.test(params.member) ? params.member : "";
   const [year, monthNumber] = month.split("-").map(Number);
   const start = new Date(Date.UTC(year, monthNumber - 1, 1));
   const end = new Date(Date.UTC(year, monthNumber, 1));
@@ -88,6 +89,9 @@ export default async function CalendarPage({ searchParams }: PageProps) {
     eventsQuery = eventsQuery.or("created_by.eq." + context.user.id + ",assigned_user_id.eq." + context.user.id);
   }
   if (view === "team" && !canManage) eventsQuery = eventsQuery.eq("visibility", "company");
+  if (view === "team" && canManage && selectedMember) {
+    eventsQuery = eventsQuery.or("visibility.eq.company,assigned_user_id.eq." + selectedMember);
+  }
 
   const [eventsResult, membersResult] = await Promise.all([
     eventsQuery,
@@ -104,6 +108,16 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   const members = membersResult.data ?? [];
   const monthLabel = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" })
     .format(start);
+  const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const firstWeekdayOffset = (start.getUTCDay() + 6) % 7;
+  const weekdayLabels = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+  const eventsByDay = new Map<string, typeof events>();
+  for (const event of events) {
+    const key = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(event.starts_at));
+    const dayEvents = eventsByDay.get(key) ?? [];
+    dayEvents.push(event);
+    eventsByDay.set(key, dayEvents);
+  }
   const successMessage = params.success === "created"
     ? "L’événement a été ajouté au calendrier."
     : params.success === "cancelled" ? "L’événement a été annulé." : null;
@@ -137,6 +151,21 @@ export default async function CalendarPage({ searchParams }: PageProps) {
         ) : null}
       </div>
 
+      {view === "team" && canManage ? (
+        <form method="get" className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3">
+          <input type="hidden" name="month" value={month} />
+          <input type="hidden" name="view" value="team" />
+          <label className="grid min-w-0 flex-1 gap-1 text-xs font-medium">
+            Afficher l’agenda de
+            <select name="member" defaultValue={selectedMember} className={inputClass}>
+              <option value="">Tous les membres</option>
+              {members.map((member) => <option key={member.user_id} value={member.user_id}>Membre · {member.user_id.slice(0, 8)}</option>)}
+            </select>
+          </label>
+          <Button type="submit" size="sm" variant="outline">Afficher</Button>
+        </form>
+      ) : null}
+
       <Card>
         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
@@ -156,7 +185,35 @@ export default async function CalendarPage({ searchParams }: PageProps) {
             </Button>
           </div>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-muted-foreground sm:text-xs">
+            {weekdayLabels.map((day) => <div key={day} className="py-1">{day}</div>)}
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {Array.from({ length: firstWeekdayOffset }, (_, index) => (
+              <div key={"empty-" + index} className="min-h-16 rounded-lg border border-transparent sm:min-h-24" />
+            ))}
+            {Array.from({ length: daysInMonth }, (_, index) => {
+              const day = index + 1;
+              const dayKey = month + "-" + String(day).padStart(2, "0");
+              const dayEvents = eventsByDay.get(dayKey) ?? [];
+              return (
+                <div key={dayKey} className={`min-h-16 min-w-0 rounded-lg border p-1 sm:min-h-24 sm:p-2 ${dayKey === today ? "border-primary bg-primary/5" : "bg-card"}`}>
+                  <span className={`text-[11px] font-semibold sm:text-xs ${dayKey === today ? "text-primary" : "text-muted-foreground"}`}>{day}</span>
+                  <div className="mt-1 space-y-1">
+                    {dayEvents.slice(0, 2).map((event) => (
+                      <div key={event.id} title={event.title} className="truncate rounded bg-primary/10 px-1 py-0.5 text-[9px] font-medium text-primary sm:text-[10px]">
+                        {localTime(event.starts_at, timezone)} {event.title}
+                      </div>
+                    ))}
+                    {dayEvents.length > 2 ? <p className="text-[9px] text-muted-foreground">+{dayEvents.length - 2} autres</p> : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="border-t pt-4">
+            <p className="mb-3 text-sm font-semibold">Liste des événements</p>
           {events.length === 0 ? (
             <div className="rounded-xl border border-dashed px-4 py-10 text-center">
               <CalendarDays className="mx-auto mb-3 size-8 text-muted-foreground" />
@@ -186,6 +243,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
               ) : null}
             </div>
           ))}
+          </div>
         </CardContent>
       </Card>
 
