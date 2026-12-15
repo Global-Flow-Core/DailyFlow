@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getUserPermissionCodes } from "@/lib/permissions";
-import { currencyExponent, type CurrencyCode } from "@/lib/money";
+import { parseMajorToMinor, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 const PAYMENT_METHODS = ["cash", "mobile_money", "bank_transfer", "card", "other"] as const;
@@ -15,14 +15,8 @@ function readText(formData: FormData, key: string): string {
 }
 
 function parseAmount(raw: string, currency: CurrencyCode): number | null {
-  if (!/^(?:\d+)(?:\.\d+)?$/.test(raw)) return null;
-  const amount = Number(raw);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  const exponent = currencyExponent(currency);
-  const fraction = raw.split(".")[1] ?? "";
-  if (fraction.length > exponent) return null;
-  const minor = Math.round(amount * 10 ** exponent);
-  return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
+  const minor = parseMajorToMinor(raw, currency);
+  return minor !== null && minor > 0 ? minor : null;
 }
 
 async function getFinanceWriteContext(path: string) {
@@ -238,11 +232,7 @@ type DocumentItemInput = {
 };
 
 function parseNonNegativeAmount(raw: string, currency: CurrencyCode): number | null {
-  if (!/^(?:\d+)(?:\.\d+)?$/.test(raw)) return null;
-  const exponent = currencyExponent(currency);
-  if ((raw.split(".")[1] ?? "").length > exponent) return null;
-  if (Number(raw) === 0) return 0;
-  return parseAmount(raw, currency);
+  return parseMajorToMinor(raw, currency);
 }
 
 function parseDocumentItems(raw: string, currency: CurrencyCode): DocumentItemInput[] | null {
