@@ -19,7 +19,7 @@ on conflict do nothing;
 create table public.calendar_events (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
-  location_id uuid references public.locations(id) on delete set null,
+  location_id uuid,
   created_by uuid not null references auth.users(id) on delete restrict,
   assigned_user_id uuid references auth.users(id) on delete set null,
   title text not null check (length(btrim(title)) between 2 and 160),
@@ -43,7 +43,7 @@ create table public.calendar_events (
   ),
   constraint calendar_event_location_org_fk
     foreign key (location_id, organization_id)
-    references public.locations(id, organization_id) on delete set null
+    references public.locations(id, organization_id) on delete set null (location_id)
 );
 
 create index calendar_events_org_start_idx
@@ -131,7 +131,7 @@ create index calendar_notifications_recipient_idx
 
 alter table public.calendar_notifications enable row level security;
 revoke all on public.calendar_notifications from public, anon;
-grant select, update on public.calendar_notifications to authenticated;
+grant select, update(read_at) on public.calendar_notifications to authenticated;
 
 create policy calendar_notifications_recipient_read
 on public.calendar_notifications for select to authenticated
