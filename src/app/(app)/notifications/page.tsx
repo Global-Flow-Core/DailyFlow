@@ -150,7 +150,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
           </CardHeader>
           <CardContent className="space-y-3">
             {(calendarNotifications ?? []).length ? (calendarNotifications ?? []).map((notification) => (
-              <div key={notification.id} className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${notification.read_at ? "bg-muted/20" : "border-primary/30 bg-primary/[0.03]"}`}>
+              <div key={notification.id} className={`flex flex-col gap-3 rounded-xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:justify-between ${notification.read_at ? "bg-gradient-to-br from-card to-muted/20" : "border-primary/30 bg-gradient-to-br from-primary/[0.06] to-card"}`}>
                 <Link href="/calendar?view=personal" className="min-w-0 flex-1 hover:underline">
                   <span className="flex flex-wrap items-center gap-2 font-medium">{notification.title}{!notification.read_at ? <Badge variant="info">Nouveau</Badge> : null}</span>
                   <span className="mt-1 block text-sm text-muted-foreground">Début : {dateLabel(notification.starts_at)}</span>
