@@ -48,18 +48,23 @@ Branche de développement : `integration/phase-3-finance-admin`
 - L’historique des objectifs est protégé par RLS et consultable par les utilisateurs disposant de `goals.read` sur l’établissement autorisé. Les écritures directes sont interdites ; les événements sont générés par des triggers privés.
 - L'employé peut marquer sa notification d'objectif comme lue via une RPC sécurisée ; aucune écriture directe n'est autorisée.
 
+## Fonctionnalités complémentaires ajoutées
+
+- Révocation d'une affectation individuelle ou collective sans supprimer l'objectif ni son historique.
+- Réattribution possible après révocation ; l'affectation active est recréée et la progression de l'objectif est conservée.
+- Journal dédié des attributions et révocations, consultable par les responsables autorisés et protégé par RLS.
+- Classement consolidé par campagne multi-établissements, limité aux établissements accessibles et aux permissions de chaque domaine.
+- Déduplication du classement : un même objectif attribué à un membre individuellement et via une équipe ne compte qu'une seule fois.
+
 ## À développer ensuite
 
-- Ajouter la gestion de plusieurs affectations, la révocation et la réattribution des objectifs.
-- Décliner un objectif commun en objectifs distincts par établissement, avec cible par établissement et suivi consolidé limité aux établissements autorisés.
-- Ajouter des objectifs de marge, de bénéfice net, de rotation de stock et de seuil de réapprovisionnement après définition des règles métier correspondantes.
-- Historique automatique et immuable des créations, modifications de progression, changements de statut, mises à jour et suppressions, avec anciennes/nouvelles valeurs et horodatage.
-- Développer les rappels d'échéance pour les objectifs déjà en cours de réalisation et les scénarios de réactivation/annulation.
-- Étendre le classement aux périodes personnalisées et aux vues consolidées multi-établissements selon les droits et le forfait.
+- Ajouter des objectifs de marge et de bénéfice net après définition des règles comptables et de calcul.
+- Ajouter des objectifs de rotation de stock et de seuil de réapprovisionnement après validation des règles de stock.
+- Étendre le classement aux périodes personnalisées et aux filtres temporels avancés.
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql` à `20261215400000_multi_location_goal_campaigns.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
+- Migrations `20261215250000_company_goals_foundation.sql` à `20261215410000_goal_assignment_revocation_and_campaign_leaderboard.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
 - Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
@@ -69,6 +74,8 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Test réel en staging : un administrateur ayant accès aux stocks voit les objectifs de stock, mais ne voit pas les objectifs financiers sans permission finance ; l’affectation d’un objectif stock à son équipe est acceptée et l’affectation d’un objectif financier est refusée.
 - Test réel en staging : création d’un objectif manuel, attribution individuelle et collective, classement sans double comptage, retrait d’un membre et archivage d’équipe vérifiés dans une transaction annulée.
 - Test réel en staging : campagne multi-établissements créée pour deux sites, liens enfant créés et lectures RLS du parent et des deux établissements vérifiées dans une transaction annulée.
+- Test réel en staging : attribution individuelle et collective, classement consolidé sans double comptage, révocation des deux affectations et journalisation des quatre événements vérifiés dans une transaction annulée.
+- Test SQL de sécurité étendu : table d’historique des affectations sous RLS, écritures directes refusées, fonctions RPC réservées aux utilisateurs authentifiés et fonctions privées de trigger non exécutables par les clients.
 - Vérifications SQL effectuées : RLS activé, lecture authentifiée autorisée, écritures directes refusées, RPC réservées aux utilisateurs authentifiés, fonctions SECURITY DEFINER avec `search_path` vide.
 - Aucune modification de Supabase production, aucun merge et aucun déploiement production.
 - Les tests CI et la recette manuelle sur Preview restent requis avant validation utilisateur.
