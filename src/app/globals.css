@@ -389,3 +389,48 @@ html[data-df-density="compact"] [data-slot="card"] { --radius: 0.45rem; }
     transition: none !important;
   }
 }
+
+
+/* Tableaux de données : défilement tactile indépendant, notamment sur iPhone. */
+.df-table-scroll {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--primary) 32%, transparent) transparent;
+  outline-offset: 3px;
+}
+
+.df-table-scroll:focus-visible {
+  outline: 2px solid color-mix(in oklch, var(--primary) 55%, transparent);
+}
+
+.df-table-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.df-table-scroll thead th {
+  background: color-mix(in oklch, var(--muted) 92%, transparent);
+}
+
+@media (max-width: 640px) {
+  .df-table-scroll {
+    border-radius: 0.75rem;
+    scrollbar-width: none;
+  }
+
+  .df-table-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .df-table-scroll:focus-visible {
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-table-scroll {
+    scroll-behavior: auto;
+  }
+}
