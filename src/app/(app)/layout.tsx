@@ -27,16 +27,6 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
   const permissionCodes = await getUserPermissionCodes(supabase, activeOrganization.id, user.id);
   const { data: savedAppearance } = await supabase.from("user_interface_preferences").select("color_mode, accent_color, interface_style, density, sidebar_style, message_sound_enabled, message_sound, message_sound_volume").eq("user_id", user.id).maybeSingle();
   const appearance = { ...DEFAULT_INTERFACE_PREFERENCES, ...(savedAppearance ?? {}) } as InterfacePreferences;
-  const { data: reminderEvents } = permissionCodes.has("calendar.read")
-    ? await supabase.from("calendar_events")
-        .select("id,title,starts_at,reminder_minutes")
-        .eq("organization_id", activeOrganization.id)
-        .eq("status", "scheduled")
-        .gte("starts_at", new Date().toISOString())
-        .lt("starts_at", new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString())
-        .order("starts_at", { ascending: true })
-        .limit(100)
-    : { data: [] };
   const allowedModuleSlugs = MODULES.filter((module) => permissionCodes.has(moduleReadPermission(module.slug))).map((module) => module.slug);
   const navigationModuleSlugs = allowedModuleSlugs.filter((slug) => !["permissions", "notifications", "expenses", "revenues"].includes(slug));
   const canOpenNotifications = allowedModuleSlugs.includes("notifications");
@@ -58,7 +48,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
 
   return (
     <UserAppearanceProvider preferences={appearance}>
-    {permissionCodes.has("calendar.read") ? <CalendarReminderScheduler events={reminderEvents ?? []} /> : null}
+    {permissionCodes.has("calendar.read") ? <CalendarReminderScheduler organizationId={activeOrganization.id} /> : null}
     {canOpenNotifications && (permissionCodes.has("connect.read") || permissionCodes.has("calendar.read")) ? (
       <NotificationRealtimeSync
         organizationId={activeOrganization.id}
@@ -79,6 +69,8 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
           activeLocationId={activeLocation?.id}
           unreadNotificationCount={unreadNotificationCount}
           canOpenNotifications={canOpenNotifications}
+          organizationId={activeOrganization.id}
+          userId={user.id}
         />
         <main className="flex-1 px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-10">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
