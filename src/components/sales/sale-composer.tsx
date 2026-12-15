@@ -25,17 +25,20 @@ type CustomerOption = {
 type SaleLine = {
   productId: string;
   quantity: string;
+  discountPercent: string;
+  taxPercent: string;
 };
 
 type SaleComposerProps = {
   products: ProductOption[];
   customers: CustomerOption[];
   currency: CurrencyCode;
+  canAdjustPricing: boolean;
 };
 
-export function SaleComposer({ products, customers, currency }: SaleComposerProps) {
+export function SaleComposer({ products, customers, currency, canAdjustPricing }: SaleComposerProps) {
   const [items, setItems] = useState<SaleLine[]>([
-    { productId: products[0]?.id ?? "", quantity: "1" },
+    { productId: products[0]?.id ?? "", quantity: "1", discountPercent: "0", taxPercent: "0" },
   ]);
 
   const productById = useMemo(
@@ -47,7 +50,14 @@ export function SaleComposer({ products, customers, currency }: SaleComposerProp
     const product = productById.get(item.productId);
     const quantity = Number(item.quantity);
     if (!product || !Number.isFinite(quantity) || quantity <= 0) return total;
-    return total + Math.round(quantity * product.price_minor);
+    const discountPercent = Number(item.discountPercent);
+    const taxPercent = Number(item.taxPercent);
+    if (!Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 100 || !Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) return total;
+    const gross = Math.round(quantity * product.price_minor);
+    const discount = Math.round(gross * discountPercent / 100);
+    const taxable = gross - discount;
+    const tax = Math.round(taxable * taxPercent / 100);
+    return total + taxable + tax;
   }, 0);
 
   function updateItem(index: number, patch: Partial<SaleLine>) {
@@ -58,7 +68,7 @@ export function SaleComposer({ products, customers, currency }: SaleComposerProp
 
   function addItem() {
     if (products.length === 0) return;
-    setItems((current) => [...current, { productId: products[0].id, quantity: "1" }]);
+    setItems((current) => [...current, { productId: products[0].id, quantity: "1", discountPercent: "0", taxPercent: "0" }]);
   }
 
   function removeItem(index: number) {
@@ -107,7 +117,7 @@ export function SaleComposer({ products, customers, currency }: SaleComposerProp
             {items.map((item, index) => {
               const product = productById.get(item.productId);
               return (
-                <div key={index} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_140px_160px_40px] sm:items-end">
+                <div key={index} className={`grid gap-3 rounded-lg border p-3 sm:items-end ${canAdjustPricing ? "sm:grid-cols-[minmax(0,1fr)_100px_100px_100px_160px_40px]" : "sm:grid-cols-[minmax(0,1fr)_140px_160px_40px]"}`}>
                   <label className="grid min-w-0 gap-1.5 text-sm font-medium">
                     Produit
                     <select
@@ -140,6 +150,18 @@ export function SaleComposer({ products, customers, currency }: SaleComposerProp
                     />
                   </label>
 
+                  {canAdjustPricing ? (
+                    <>
+                      <label className="grid gap-1.5 text-sm font-medium">
+                        Remise %
+                        <input type="number" min="0" max="100" step="0.01" value={item.discountPercent} onChange={(event) => updateItem(index, { discountPercent: event.target.value })} className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm" />
+                      </label>
+                      <label className="grid gap-1.5 text-sm font-medium">
+                        Taxe %
+                        <input type="number" min="0" max="100" step="0.01" value={item.taxPercent} onChange={(event) => updateItem(index, { taxPercent: event.target.value })} className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm" />
+                      </label>
+                    </>
+                  ) : null}
                   <div className="grid gap-1.5 text-sm">
                     <span className="font-medium">Sous-total estimé</span>
                     <span className="flex h-10 items-center font-semibold tabular-nums">
@@ -162,6 +184,8 @@ export function SaleComposer({ products, customers, currency }: SaleComposerProp
               );
             })}
           </div>
+
+          {canAdjustPricing ? <p className="text-xs text-muted-foreground">Les remises et taxes sont calculées ligne par ligne. Leur modification est réservée aux profils ayant accès aux données financières.</p> : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Button type="button" variant="outline" size="sm" onClick={addItem}>
