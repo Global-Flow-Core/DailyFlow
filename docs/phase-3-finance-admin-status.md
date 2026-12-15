@@ -107,3 +107,11 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 ## Critère de clôture
 
 La Phase 3 ne sera clôturée qu'après implémentation des éléments restants, réussite des contrôles automatisés et recette manuelle réussie par l'utilisateur sur la Preview. La présence des pages dans la navigation ne suffit pas à déclarer la phase terminée.
+
+
+## Correctifs d'accès Produits / Stock / Calendrier — 15 décembre 2026
+
+- Restauration du droit de lecture sur la colonne opérationnelle `products.low_stock_threshold`, utilisée par les pages Produits et Stock. Les colonnes financières sensibles restent protégées.
+- Restauration du droit d'exécution de `private.is_active_org_member(uuid, uuid)` pour le rôle `authenticated`, nécessaire à l'évaluation des politiques RLS du calendrier. Le schéma `private` n'est pas exposé par l'API Data.
+- Migration appliquée et vérifiée sur DailyFlow-Staging uniquement. Vérifications SQL : lecture du seuil de stock = autorisée ; exécution du helper RLS calendrier = autorisée ; lecture de `calendar_events` = autorisée.
+- Production inchangée. Validation visuelle des pages encore à effectuer sur la Preview par l'utilisateur.
