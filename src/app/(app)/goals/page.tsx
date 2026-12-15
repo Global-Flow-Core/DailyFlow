@@ -250,7 +250,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
                 <div className="mt-3 space-y-3">{visibleGoals.map(({ link, goal }) => {
                   if (!goal) return null;
                   const current = goal.goal_type === "manual" ? Number(goal.current_value) : campaignMetricValues.get(goal.id) ?? 0;
-                  const percent = Math.max(0, Math.min(100, Math.round(current / Number(goal.target_value) * 100));
+                  const percent = Math.max(0, Math.min(100, Math.round(current / Number(goal.target_value) * 100)));
                   return <div key={goal.id}><div className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate">{campaignNames.get(link.location_id) ?? "Établissement"}</span><span className="shrink-0 tabular-nums">{current.toLocaleString("fr-FR")} / {Number(goal.target_value).toLocaleString("fr-FR")} · {percent}%</span></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: percent + "%" }}/></div></div>;
                 })}</div>
               </div>;
