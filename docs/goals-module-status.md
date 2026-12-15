@@ -157,3 +157,15 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Table `goal_reward_events` protégée par RLS : chaque collaborateur ne lit que ses propres récompenses dans les établissements auxquels il a accès. Les écritures directes sont interdites.
 - Fonction de trigger privée `private.award_goal_completion_rewards()`, `SECURITY DEFINER`, `search_path` vide ; elle revérifie le statut de membre, l'accès à l'établissement et les permissions du domaine. Une contrainte unique empêche de réattribuer les points pour le même objectif.
 - Migration `20261215560000_goal_completion_rewards.sql` appliquée à DailyFlow-Staging uniquement. Production inchangée.
+
+
+## Palmarès des récompenses individuelles et collectives
+
+- La carte « Palmarès des récompenses » présente deux classements sur la période sélectionnée : les collaborateurs ayant obtenu le plus de points et les équipes ayant obtenu le plus de récompenses collectives.
+- Une récompense individuelle vaut 10 points pour le membre éligible lors de l'atteinte d'un objectif qui lui a été attribué.
+- Une récompense collective vaut 10 points pour l'équipe lorsqu'un objectif attribué à cette équipe est atteint. Elle est comptée une fois par affectation d'équipe, indépendamment du nombre de membres.
+- Les classements sont consolidés sur les établissements auxquels le gestionnaire connecté a accès. Les RPC vérifient `goals.manage`, la portée de l'organisation, les accès aux établissements et une période valide. Ils ne donnent pas accès aux données opérationnelles ni aux montants financiers.
+- Le classement nominatif est réservé aux gestionnaires autorisés ; les collaborateurs continuent à voir leur propre total et leur historique de récompenses dans leur espace personnel.
+- Table `goal_team_reward_events` : RLS activée, aucun accès direct client, unicité par affectation collective. Les récompenses sont créées par le trigger privé lors de la transition d'un objectif vers « completed ».
+- RPC `get_goal_reward_leaderboard` et `get_goal_team_reward_leaderboard` : `SECURITY DEFINER`, `search_path` vide, exécution réservée aux utilisateurs authentifiés ayant `goals.manage`.
+- Migration `20261215570000_goal_reward_leaderboards.sql` appliquée à DailyFlow-Staging uniquement. Production inchangée.
