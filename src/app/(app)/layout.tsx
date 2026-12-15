@@ -37,6 +37,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
   const allowedModuleSlugs = MODULES.filter((module) => permissionCodes.has(moduleReadPermission(module.slug))).map((module) => module.slug);
   const navigationModuleSlugs = allowedModuleSlugs.filter((slug) => !["permissions", "notifications", "expenses", "revenues"].includes(slug));
   const canOpenNotifications = allowedModuleSlugs.includes("notifications");
+  const canOpenLocations = allowedModuleSlugs.includes("locations");
   let unreadNotificationCount = 0;
   if (canOpenNotifications) {
     const [connectCount, calendarCount] = await Promise.all([
@@ -76,6 +77,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
           activeLocationId={activeLocation?.id}
           unreadNotificationCount={unreadNotificationCount}
           canOpenNotifications={canOpenNotifications}
+          canOpenLocations={canOpenLocations}
           organizationId={activeOrganization.id}
           userId={user.id}
         />
