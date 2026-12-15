@@ -212,10 +212,13 @@ export default async function ReportsPage({ searchParams }: PageProps) {
     }),
   ),
   ]);
-  if (previousResult.error) {
-    throw new Error("Impossible de comparer avec la période précédente.");
+  if (previousResult.error || !previousResult.data?.[0]) {
+    throw new Error("Impossible de charger la comparaison avec la période précédente.");
   }
-  const previousSummary = ((previousResult.data ?? [])[0] ?? emptySummary()) as ReportSummary;
+  if (trendResults.some((point) => point === null)) {
+    throw new Error("Impossible de charger l’évolution financière complète.");
+  }
+  const previousSummary = previousResult.data[0] as ReportSummary;
   const trendPoints = trendResults.filter((point): point is NonNullable<typeof point> => point !== null);
   const salesReceived = BigInt(summary.sales_received_minor ?? 0);
   const invoiceReceived = BigInt(summary.invoice_received_minor ?? 0);
