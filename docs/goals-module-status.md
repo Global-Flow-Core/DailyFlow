@@ -123,3 +123,12 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Les fonctions publiques sont des wrappers `SECURITY INVOKER`. Les agrégations privilégiées résident dans le schéma privé, avec authentification, permission `goals.manage`, contrôle d’accès à l’établissement et vérification des permissions de domaine de chaque membre.
 - Aucun montant, chiffre d’affaires, détail de dépense ou quantité de stock n’est renvoyé : les rapports exposent uniquement des volumes d’objectifs et des taux d’atteinte. Les objectifs financiers, ventes et stock sont exclus lorsque les permissions correspondantes ne sont pas présentes.
 - Vérification staging : les deux RPC ont été appelées avec une identité de responsable dans une transaction annulée ; les établissements accessibles sont retournés et aucun établissement inaccessible n’est inclus. La suite SQL de sécurité confirme les droits d’exécution, le mode invoker des wrappers et la sécurité des fonctions privées.
+
+## Alertes de vigilance et rythme des objectifs collectifs
+
+- La page Objectifs calcule à chaque consultation les alertes associées aux objectifs attribués aux équipes de l'établissement actif.
+- Un objectif actif dont l'échéance est passée est signalé « En retard ».
+- Pour un objectif actif avant échéance, le rythme attendu est calculé selon le temps écoulé entre les dates de début et de fin. Une alerte « À surveiller » apparaît lorsque la progression est inférieure d'au moins 15 points au rythme attendu.
+- Les alertes indiquent l'équipe, l'objectif, la progression, le rythme attendu et l'échéance. Elles sont limitées aux équipes et objectifs visibles dans l'établissement courant.
+- Les alertes sont recalculées côté serveur à chaque consultation et ne créent pas de notification persistante ni de tâche planifiée. Elles ne remplacent donc pas les notifications d'échéance automatisées déjà présentes.
+- Les objectifs futurs, terminés ou annulés ne génèrent pas d'alerte de risque.
