@@ -234,3 +234,53 @@ describe("calendrier partagé et agenda personnel", () => {
     expect(calendarMigration).toContain("with check (recipient_id = (select auth.uid()))");
   });
 });
+
+
+describe("navigation filtrée et protection des accès directs", () => {
+  const appLayout = readFileSync(
+    path.join(process.cwd(), "src", "app", "(app)", "layout.tsx"),
+    "utf8",
+  );
+  const navList = readFileSync(
+    path.join(process.cwd(), "src", "components", "layout", "nav-list.tsx"),
+    "utf8",
+  );
+  const permissionHelper = readFileSync(
+    path.join(process.cwd(), "src", "lib", "permissions.ts"),
+    "utf8",
+  );
+
+  it("ne transmet à la navigation que les modules autorisés par le rôle actif", () => {
+    expect(appLayout).toMatch(
+      /MODULES\.filter\(\(module\) => permissionCodes\.has\(moduleReadPermission\(module\.slug\)\)\)/,
+    );
+    expect(appLayout).toContain("<AppSidebar allowedModuleSlugs={navigationModuleSlugs} />");
+    expect(appLayout).toContain("<MobileNav allowedModuleSlugs={navigationModuleSlugs} />");
+    expect(navList).toContain(".filter((mod) => allowedModuleSlugs.includes(mod.slug))");
+  });
+
+  it("bloque une URL saisie directement lorsque le membre ne possède pas le droit de lecture", () => {
+    expect(permissionHelper).toContain("if (!permissionCodes.has(moduleReadPermission(moduleSlug))) notFound()");
+    for (const [route, moduleSlug] of [
+      ["settings", "settings"],
+      ["finances", "finances"],
+      ["permissions", "permissions"],
+    ] as const) {
+      const page = readFileSync(
+        path.join(process.cwd(), "src", "app", "(app)", route, "page.tsx"),
+        "utf8",
+      );
+      expect(page).toContain(`await requireModuleReadPermission("${moduleSlug}")`);
+    }
+  });
+
+  it("ne donne pas à l'employé les modules sensibles même si une URL est connue", () => {
+    const employee = permissionsFor("employee");
+    for (const moduleSlug of ["dashboard", "reports", "finances", "invoices", "expenses", "revenues", "budgets", "permissions", "subscription", "employees", "members", "settings"]) {
+      expect(employee.has(`${moduleSlug}.read`), `L'employé ne doit pas ouvrir /${moduleSlug}`).toBe(false);
+    }
+    expect(employee.has("sales.read")).toBe(true);
+    expect(employee.has("stock.read")).toBe(true);
+    expect(employee.has("calendar.read")).toBe(true);
+  });
+});
