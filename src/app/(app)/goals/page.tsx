@@ -226,6 +226,47 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     assignmentsByGoal.set(assignment.goal_id, current);
   }
 
+  // Détecte les objectifs collectifs dont le rythme actuel compromet l'échéance.
+  const teamRiskSignals: Array<{
+    goal_id: string; goal_title: string; team_id: string; team_name: string;
+    current_percent: number; expected_percent: number; due_on: string;
+    severity: "overdue" | "at_risk";
+  }> = [];
+  for (const goal of goals ?? []) {
+    if (goal.status !== "active" || goal.due_on < today) {
+      if (goal.status === "active" && goal.due_on < today) {
+        for (const teamId of teamAssignmentsByGoal.get(goal.id) ?? []) {
+          teamRiskSignals.push({
+            goal_id: goal.id, goal_title: goal.title, team_id: teamId,
+            team_name: teamLabels.get(teamId) ?? "Équipe",
+            current_percent: Math.min(100, Math.max(0, Math.round((goal.goal_type === "manual" ? Number(goal.current_value) : metricValues.get(goal.id) ?? 0) / Number(goal.target_value) * 100))),
+            expected_percent: 100, due_on: goal.due_on, severity: "overdue",
+          });
+        }
+      }
+      continue;
+    }
+    if (goal.starts_on > today) continue;
+    const startMs = new Date(goal.starts_on + "T00:00:00Z").getTime();
+    const dueMs = new Date(goal.due_on + "T00:00:00Z").getTime();
+    const todayMs = new Date(today + "T00:00:00Z").getTime();
+    const totalDays = Math.max(1, Math.ceil((dueMs - startMs) / 86_400_000));
+    const elapsedDays = Math.max(0, Math.min(totalDays, Math.ceil((todayMs - startMs) / 86_400_000)));
+    const expectedPercent = Math.round(elapsedDays / totalDays * 100);
+    const currentValue = goal.goal_type === "manual" ? Number(goal.current_value) : metricValues.get(goal.id) ?? 0;
+    const currentPercent = Math.min(100, Math.max(0, Math.round(currentValue / Number(goal.target_value) * 100)));
+    if (expectedPercent - currentPercent < 15) continue;
+    for (const teamId of teamAssignmentsByGoal.get(goal.id) ?? []) {
+      teamRiskSignals.push({
+        goal_id: goal.id, goal_title: goal.title, team_id: teamId,
+        team_name: teamLabels.get(teamId) ?? "Équipe",
+        current_percent: currentPercent, expected_percent: expectedPercent,
+        due_on: goal.due_on, severity: "at_risk",
+      });
+    }
+  }
+  teamRiskSignals.sort((a, b) => (a.severity === b.severity ? a.due_on.localeCompare(b.due_on) : a.severity === "overdue" ? -1 : 1));
+
   const auditEvents = auditResult.data ?? [];
   const goalTitles = new Map((goals ?? []).map((goal) => [goal.id, goal.title]));
   const eventLabels: Record<string, string> = { created: "Objectif créé", progress_updated: "Progression modifiée", status_changed: "Statut modifié", goal_updated: "Paramètres modifiés", deleted: "Objectif supprimé" };
@@ -360,6 +401,24 @@ export default async function GoalsPage({ searchParams }: PageProps) {
           })}</div> : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Le classement général apparaîtra après les premières affectations.</p>}
         </CardContent>
       </Card> : null}
+      {canManage ? (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Alertes de vigilance des équipes</CardTitle><CardDescription>DailyFlow repère les objectifs collectifs en retard ou dont la progression est nettement inférieure au rythme nécessaire pour atteindre l’échéance. Les alertes sont recalculées à chaque consultation.</CardDescription></CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Objectifs à risque</p><p className="mt-1 text-2xl font-semibold tabular-nums">{teamRiskSignals.filter((signal) => signal.severity === "at_risk").length}</p></div>
+              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Objectifs en retard</p><p className="mt-1 text-2xl font-semibold tabular-nums">{teamRiskSignals.filter((signal) => signal.severity === "overdue").length}</p></div>
+            </div>
+            {teamRiskSignals.length ? teamRiskSignals.slice(0, 12).map((signal) => (
+              <div key={signal.team_id + ":" + signal.goal_id} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><Badge variant={signal.severity === "overdue" ? "destructive" : "warning"}>{signal.severity === "overdue" ? "En retard" : "À surveiller"}</Badge><span className="text-sm font-semibold">{signal.team_name}</span></div><p className="mt-1 truncate text-sm">{signal.goal_title}</p><p className="text-xs text-muted-foreground">Échéance : {dateLabel(signal.due_on)}</p></div>
+                <div className="shrink-0 text-left sm:text-right"><p className="text-sm font-semibold tabular-nums">{signal.current_percent}% réalisé</p>{signal.severity === "at_risk" ? <p className="text-xs text-muted-foreground">Rythme attendu : {signal.expected_percent}%</p> : <p className="text-xs text-destructive">Échéance dépassée</p>}</div>
+              </div>
+            )) : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucune alerte : les objectifs collectifs suivent leur rythme ou sont déjà terminés.</p>}
+            {teamRiskSignals.length > 12 ? <p className="text-xs text-muted-foreground">12 alertes affichées sur {teamRiskSignals.length}.</p> : null}
+          </CardContent>
+        </Card>
+      ) : null}
       {canManage ? (
         <Card>
           <CardHeader><CardTitle className="text-base">Performances des équipes</CardTitle><CardDescription>Comparaison des équipes de cet établissement. La période porte sur les affectations créées pendant la fenêtre choisie ; le taux utilise le statut actuel des objectifs. Chaque objectif collectif est compté une fois par équipe.</CardDescription></CardHeader>
