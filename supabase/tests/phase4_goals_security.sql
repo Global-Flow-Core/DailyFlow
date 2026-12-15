@@ -242,6 +242,20 @@ begin
       and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
     raise exception 'organization_goal_leaderboard_rpc_security_configuration_invalid';
   end if;
+  if has_function_privilege('anon','private.member_can_access_location(uuid,uuid,uuid)','EXECUTE')
+     or has_function_privilege('authenticated','private.member_can_access_location(uuid,uuid,uuid)','EXECUTE') then
+    raise exception 'private_member_location_helper_must_not_be_callable';
+  end if;
+  if (select count(*) from pg_proc p where p.oid in (
+    'public.assign_goal_to_member(uuid,uuid,uuid,uuid)'::regprocedure,
+    'public.assign_goal_to_team(uuid,uuid,uuid,uuid)'::regprocedure,
+    'public.add_goal_team_member(uuid,uuid,uuid)'::regprocedure,
+    'public.get_goal_campaign_leaderboard(uuid,uuid,integer)'::regprocedure,
+    'public.get_organization_goal_leaderboard(uuid,integer)'::regprocedure,
+    'public.get_goal_leaderboard(uuid,uuid,integer)'::regprocedure
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 6 then
+    raise exception 'goal_location_aware_rpc_security_configuration_invalid';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
