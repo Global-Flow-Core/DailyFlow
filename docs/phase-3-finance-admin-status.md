@@ -64,6 +64,12 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - Les ventes, les paiements de factures et les autres revenus ne doivent jamais être additionnés deux fois.
 - Les droits du propriétaire de l'entreprise restent complets ; les employés ne doivent pas voir les données financières sans permission explicite.
 
+### Durcissement de la RPC de rapports financiers — 16 décembre 2026
+- La fonction publique `get_finance_report_summary` est maintenant un wrapper `SECURITY INVOKER` avec `search_path` vide.
+- L'agrégation privilégiée a été déplacée dans `private.get_finance_report_summary_internal`, qui conserve les contrôles d'identité, `finance.read`, `sales.read`, les dates et les établissements accessibles.
+- L'accès anonyme est révoqué ; l'exécution authentifiée est conservée pour l'application. Le schéma `private` n'est pas exposé par l'API Data.
+- Migration `20261216100000_private_finance_report_helper.sql` appliquée à Staging uniquement. Le test de sécurité vérifie séparément le wrapper public et le helper privé.
+
 ## Travaux restant à terminer avant la recette finale
 
 - [x] Éditeur multi-lignes pour les factures et devis (jusqu'à 100 lignes par document).
