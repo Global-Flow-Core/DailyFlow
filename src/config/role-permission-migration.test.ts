@@ -291,3 +291,25 @@ describe("navigation filtrée et protection des accès directs", () => {
     expect(calendarMigration).toMatch(/r\.code in \('manager','employee','viewer'\)[\s\S]*'calendar.read'/);
   });
 });
+
+
+describe("sécurité des catégories du catalogue", () => {
+  const categoryRlsMigration = readFileSync(
+    path.join(migrationDirectory, "20261215200000_align_category_rls_permissions.sql"),
+    "utf8",
+  );
+
+  it("utilise les permissions categories.read et categories.manage dans les règles RLS", () => {
+    expect(categoryRlsMigration).toContain("'categories.read'");
+    expect(categoryRlsMigration).toContain("'categories.manage'");
+    expect(categoryRlsMigration).not.toContain("'catalog.read'");
+    expect(categoryRlsMigration).not.toContain("'catalog.manage'");
+  });
+
+  it("ne permet pas à un employé de modifier les catégories sans categories.manage", () => {
+    const employee = permissionsFor("employee");
+    expect(employee.has("categories.read")).toBe(true);
+    expect(employee.has("categories.manage")).toBe(false);
+    expect(categoryRlsMigration).toMatch(/for update[\s\S]*private\.has_permission\(organization_id, 'categories\.manage'\)/);
+  });
+});
