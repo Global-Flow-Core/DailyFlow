@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, Flag, Target, TrendingUp } from "lucide-react";
 
-import { addGoalTeamMember, archiveGoalTeam, assignGoalToMember, assignGoalToTeam, createGoal, createGoalTeam, removeGoalTeamMember, updateGoalProgress } from "@/app/actions/goals";
+import { addGoalTeamMember, archiveGoalTeam, assignGoalToMember, assignGoalToTeam, createGoal, createGoalCampaign, createGoalTeam, removeGoalTeamMember, updateGoalProgress } from "@/app/actions/goals";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,9 @@ const errors: Record<string, string> = {
   "team-assign": "Affectation collective impossible.",
   "team-member-remove": "Impossible de retirer ce membre de l’équipe.",
   "team-archive": "Impossible d’archiver cette équipe.",
+  "campaign-invalid": "Vérifiez les informations et sélectionnez au moins deux établissements.",
+  "campaign-location": "Un des établissements sélectionnés est inactif ou inaccessible.",
+  "campaign-save": "La création de l’objectif multi-établissements a échoué.",
 };
 
 function dateLabel(value: string) {
@@ -87,7 +90,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   }));
   const metricValues = new Map(metricResults);
 
-  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult, leaderboardResult] = await Promise.all([
+  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult, leaderboardResult, locationsResult, campaignLinksResult] = await Promise.all([
     context.supabase.from("goal_assignments").select("goal_id,user_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
     canManage ? context.supabase.rpc("list_goal_members", { p_organization_id: context.activeOrganization.id }) : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_teams").select("id,name,description").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name"),
@@ -96,6 +99,8 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     context.supabase.from("goal_audit_events").select("id,goal_id,event_type,old_values,new_values,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).order("created_at", { ascending: false }).limit(100),
     permissions.has("stock.read") ? context.supabase.from("products").select("id,name,unit_code").eq("organization_id", context.activeOrganization.id).eq("track_inventory", true).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
     canManage ? context.supabase.rpc("get_goal_leaderboard", { p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
+    canManage ? context.supabase.from("locations").select("id,name").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
+    context.supabase.from("goal_campaign_locations").select("campaign_id,location_id,goal_id").eq("organization_id", context.activeOrganization.id),
   ]);
   if (assignmentsResult.error) throw new Error("Impossible de charger les affectations des objectifs.");
   if (membersResult.error) throw new Error("Impossible de charger les membres disponibles.");
@@ -103,6 +108,32 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   if (auditResult.error) throw new Error("Impossible de charger l’historique des objectifs.");
   if (productsResult.error) throw new Error("Impossible de charger les produits suivis en stock.");
   if (leaderboardResult.error) throw new Error("Impossible de charger le classement des objectifs.");
+  if (locationsResult.error || campaignLinksResult.error) throw new Error("Impossible de charger les objectifs multi-établissements.");
+  const campaignLinks = campaignLinksResult.data ?? [];
+  const campaignIds = [...new Set(campaignLinks.map((item) => item.campaign_id))];
+  const campaignGoalIds = [...new Set(campaignLinks.map((item) => item.goal_id))];
+  const [campaignsResult, campaignGoalsResult] = campaignIds.length ? await Promise.all([
+    context.supabase.from("goal_campaigns").select("id,title,description,goal_type,target_value,unit_label,starts_on,due_on").eq("organization_id", context.activeOrganization.id).in("id", campaignIds),
+    context.supabase.from("goals").select("id,title,goal_type,product_id,target_value,current_value,unit_label,starts_on,due_on,status,location_id").eq("organization_id", context.activeOrganization.id).in("id", campaignGoalIds),
+  ]) : [{ data: [], error: null }, { data: [], error: null }];
+  if (campaignsResult.error || campaignGoalsResult.error) throw new Error("Impossible de charger les objectifs multi-établissements.");
+  const campaignNames = new Map((locationsResult.data ?? []).map((location) => [location.id, location.name]));
+  const campaignGoals = campaignGoalsResult.data ?? [];
+  const campaignMetrics = await Promise.all(campaignGoals.filter((goal) => goal.goal_type !== "manual" && goal.status !== "cancelled").map(async (goal) => {
+    const { data, error: metricError } = await context.supabase.rpc("get_goal_metric_progress", {
+      p_organization_id: context.activeOrganization.id, p_location_id: goal.location_id, p_goal_id: goal.id,
+    });
+    if (metricError) throw new Error("Impossible de calculer la progression multi-établissements.");
+    return [goal.id, Number(data ?? 0)] as const;
+  }));
+  const campaignMetricValues = new Map(campaignMetrics);
+  const campaignGoalsById = new Map(campaignGoals.map((goal) => [goal.id, goal]));
+  const campaignLocationsByCampaign = new Map<string, typeof campaignLinks>();
+  for (const link of campaignLinks) {
+    const current = campaignLocationsByCampaign.get(link.campaign_id) ?? [];
+    current.push(link);
+    campaignLocationsByCampaign.set(link.campaign_id, current);
+  }
   const stockProducts = productsResult.data ?? [];
   const stockProductLabels = new Map(stockProducts.map((product) => [product.id, product.name]));
   type GoalMember = { user_id: string; email: string; role_name: string };
@@ -149,6 +180,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
       {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La progression a été mise à jour.</p> : null}
       {params.success === "assigned" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">L’objectif a été attribué au membre sélectionné.</p> : null}
       {params.success === "team-created" || params.success === "team-member" || params.success === "team-assigned" || params.success === "team-member-removed" || params.success === "team-archived" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">{params.success === "team-created" ? "Équipe créée." : params.success === "team-member" ? "Membre ajouté à l’équipe." : params.success === "team-assigned" ? "Objectif attribué à l’équipe." : params.success === "team-member-removed" ? "Membre retiré de l’équipe." : "Équipe archivée."}</p> : null}
+      {params.success === "campaign-created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Objectif créé pour les établissements sélectionnés.</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -180,6 +212,52 @@ export default async function GoalsPage({ searchParams }: PageProps) {
         </Card>
       ) : <Card><CardContent className="flex items-center gap-3 p-4"><Badge variant="outline">Lecture seule</Badge><p className="text-sm text-muted-foreground">Vous pouvez suivre les objectifs, mais pas les créer ni modifier leur progression.</p></CardContent></Card>}
 
+
+      {canManage && (locationsResult.data?.length ?? 0) >= 2 ? (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Objectif commun à plusieurs établissements</CardTitle><CardDescription>La cible définie s’applique à chaque établissement sélectionné. Chaque établissement conserve sa propre progression et son propre suivi.</CardDescription></CardHeader>
+          <CardContent>
+            <form action={createGoalCampaign} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">Nom de l’objectif *<Input name="title" required minLength={2} maxLength={120} placeholder="Ex. Développer les ventes du réseau"/></label>
+              <label className="grid gap-1.5 text-sm font-medium">Type *
+                <select name="goal_type" defaultValue="manual" className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                  <option value="manual">Progression manuelle</option>{permissions.has("sales.read") ? <option value="sales_count">Nombre de ventes validées</option> : null}{permissions.has("finance.read") && permissions.has("sales.read") ? <option value="sales_revenue">Chiffre d’affaires réalisé</option> : null}{permissions.has("finance.read") ? <option value="expense_limit">Plafond de dépenses</option> : null}{permissions.has("stock.read") && stockProducts.length ? <option value="stock_quantity">Stock disponible d’un produit</option> : null}
+                </select>
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">Cible par établissement *<Input name="target_value" type="number" min="0.01" step="0.01" required placeholder="100"/></label>
+              <label className="grid gap-1.5 text-sm font-medium">Unité *<Input name="unit_label" required maxLength={24} defaultValue="unités"/><span className="text-xs font-normal text-muted-foreground">Les montants utilisent {context.activeOrganization.base_currency} ; le stock utilise l’unité du produit.</span></label>
+              {permissions.has("stock.read") ? <label className="grid gap-1.5 text-sm font-medium">Produit (objectif de stock)<select name="product_id" defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="">Choisir un produit si nécessaire…</option>{stockProducts.map((product) => <option key={product.id} value={product.id}>{product.name} · {product.unit_code}</option>)}</select></label> : null}
+              <label className="grid gap-1.5 text-sm font-medium">Date de début *<Input name="starts_on" type="date" required/></label>
+              <label className="grid gap-1.5 text-sm font-medium">Échéance *<Input name="due_on" type="date" required/></label>
+              <fieldset className="grid gap-2 rounded-lg border p-3 sm:col-span-2 xl:col-span-3"><legend className="px-1 text-sm font-medium">Établissements concernés * (minimum 2)</legend><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{locationsResult.data?.map((location) => <label key={location.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="location_ids" value={location.id} className="size-4 rounded border-input"/>{location.name}</label>)}</div></fieldset>
+              <div className="sm:col-span-2 xl:col-span-3"><Button type="submit">Créer l’objectif multi-établissements</Button></div>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {campaignsResult.data?.length ? (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Suivi consolidé multi-établissements</CardTitle><CardDescription>Progression par établissement autorisé. Les données des établissements non accessibles ne sont jamais incluses dans votre vue.</CardDescription></CardHeader>
+          <CardContent className="space-y-4">
+            {campaignsResult.data.map((campaign) => {
+              const links = campaignLocationsByCampaign.get(campaign.id) ?? [];
+              const visibleGoals = links.map((link) => ({ link, goal: campaignGoalsById.get(link.goal_id) })).filter((item) => item.goal);
+              const done = visibleGoals.filter(({ goal }) => goal?.status === "completed").length;
+              return <div key={campaign.id} className="rounded-xl border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold">{campaign.title}</p>{campaign.description ? <p className="text-sm text-muted-foreground">{campaign.description}</p> : null}</div><Badge variant="secondary">{visibleGoals.length} établissement(s) visible(s)</Badge></div>
+                <p className="mt-1 text-xs text-muted-foreground">Cible par établissement : {Number(campaign.target_value).toLocaleString("fr-FR")} {campaign.unit_label} · {done}/{visibleGoals.length} objectif(s) atteint(s)</p>
+                <div className="mt-3 space-y-3">{visibleGoals.map(({ link, goal }) => {
+                  if (!goal) return null;
+                  const current = goal.goal_type === "manual" ? Number(goal.current_value) : campaignMetricValues.get(goal.id) ?? 0;
+                  const percent = Math.max(0, Math.min(100, Math.round(current / Number(goal.target_value) * 100));
+                  return <div key={goal.id}><div className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate">{campaignNames.get(link.location_id) ?? "Établissement"}</span><span className="shrink-0 tabular-nums">{current.toLocaleString("fr-FR")} / {Number(goal.target_value).toLocaleString("fr-FR")} · {percent}%</span></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: percent + "%" }}/></div></div>;
+                })}</div>
+              </div>;
+            })}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {canManage ? (
         <Card>
