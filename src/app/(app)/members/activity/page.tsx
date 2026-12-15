@@ -97,7 +97,7 @@ export default async function MembersActivityPage({ searchParams }: PageProps) {
               timeStyle: "short",
             }).format(eventDate);
             return (
-              <article key={event.id} className="rounded-lg border p-3">
+              <article key={event.id} className="rounded-xl border bg-gradient-to-br from-card to-muted/20 p-4 shadow-sm transition-all duration-200 hover:shadow-md">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 space-y-1">
                     <p className="text-sm font-semibold">{event.summary}</p>
