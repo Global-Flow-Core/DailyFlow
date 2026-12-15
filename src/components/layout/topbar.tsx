@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Bell, MapPinned, Palette } from "lucide-react";
+import { MapPinned, Palette } from "lucide-react";
 
 import { Brand } from "@/components/brand";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { LocationSwitcher } from "@/components/organizations/location-switcher";
 import { OrganizationSwitcher } from "@/components/organizations/organization-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import type { LocationSummary, OrganizationSummary } from "@/lib/organizations";
 
 export function Topbar({
@@ -16,6 +17,8 @@ export function Topbar({
   activeLocationId,
   unreadNotificationCount = 0,
   canOpenNotifications = false,
+  organizationId,
+  userId,
 }: {
   userEmail?: string;
   organizations: OrganizationSummary[];
@@ -24,6 +27,8 @@ export function Topbar({
   activeLocationId?: string;
   unreadNotificationCount?: number;
   canOpenNotifications?: boolean;
+  organizationId: string;
+  userId: string;
 }) {
   const showMobileContext = organizations.length > 1 || locations.length > 1;
 
@@ -59,19 +64,7 @@ export function Topbar({
             <MapPinned className="size-4" />
           </Link>
           {canOpenNotifications ? (
-            <Link
-              href="/notifications"
-              className="relative inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-              aria-label={unreadNotificationCount > 0 ? "Notifications, " + unreadNotificationCount + " non lues" : "Notifications"}
-              title="Notifications"
-            >
-              <Bell className="size-4" aria-hidden="true" />
-              {unreadNotificationCount > 0 ? (
-                <span className="absolute right-0.5 top-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-semibold leading-none text-destructive-foreground">
-                  {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
-                </span>
-              ) : null}
-            </Link>
+            <NotificationBell initialCount={unreadNotificationCount} organizationId={organizationId} userId={userId} />
           ) : null}
           <Link href="/preferences" className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Personnaliser mon interface" title="Personnaliser mon interface"><Palette className="size-4" aria-hidden="true" /></Link>
           <ThemeToggle />
