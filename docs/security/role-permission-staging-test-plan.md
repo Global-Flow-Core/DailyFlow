@@ -169,3 +169,18 @@ Revue en lecture seule des définitions SQL réellement déployées sur `DailyFl
 **Décision de sécurité :** ne pas ajouter un pseudo-rate-limit SQL basé uniquement sur l'organisation ou l'adresse e-mail, car cela pourrait bloquer les vrais clients et ne permet pas d'identifier de façon fiable l'adresse IP du demandeur depuis cet appel RPC. Avant ouverture publique du portail, placer la soumission derrière une couche serveur/Edge contrôlée qui applique un rate limit par IP et par fenêtre temporelle, un contrôle anti-automatisation (par exemple CAPTCHA/Turnstile si retenu), puis appelle la fonction SQL. Conserver les validations SQL existantes comme défense en profondeur.
 
 Aucune modification de schéma ni aucune donnée n'a été écrite dans Supabase pendant cette revue.
+
+
+### Mise en place du rate limit du portail public — 15 décembre 2026
+
+Le portail public d'avis passe désormais par une limitation de débit côté serveur avant l'appel RPC d'insertion.
+
+- Limite appliquée : 5 soumissions par empreinte IP et par fenêtre de 15 minutes.
+- Le serveur lit l'adresse client depuis les en-têtes proxy `x-real-ip` ou `x-forwarded-for`, valide qu'il s'agit d'une IP, puis calcule une empreinte SHA-256 utilisant la clé service comme secret. L'adresse IP brute n'est pas enregistrée dans la table de limitation.
+- Les compteurs sont stockés dans `private.customer_feedback_rate_limits`; la table n'est pas lisible par `anon` ni `authenticated`.
+- La fonction `private.consume_customer_feedback_rate_limit(text)` est exécutable uniquement par `service_role`. En cas d'absence de clé de service, d'IP valide ou d'erreur RPC, la soumission échoue de façon fermée.
+- Le visiteur reçoit un message indiquant de réessayer après 15 minutes.
+- Le test staging a confirmé 5 autorisations consécutives puis un refus à la 6e tentative. L'empreinte de test a été supprimée après vérification.
+- Migration `customer_feedback_rate_limiting` appliquée uniquement à `DailyFlow-Staging` (`katjcbyrkredpfytafue`). Aucune migration n'a été appliquée à la production.
+
+**Limites restantes :** ce rate limit protège contre les rafales simples par IP, mais ne remplace pas un CAPTCHA/Turnstile ni une protection distribuée contre des réseaux de bots ou des adresses IP tournantes. La confiance dans les en-têtes IP dépend de la configuration du proxy d'hébergement et doit être validée sur le Preview Vercel avant ouverture publique.
