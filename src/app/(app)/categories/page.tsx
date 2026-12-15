@@ -130,7 +130,7 @@ export default async function CategoriesPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Créez une catégorie pour organiser vos produits.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="df-table-scroll overflow-x-auto rounded-lg border" role="region" aria-label="Catégories, tableau défilant" tabIndex={0}>
               <table className="w-full min-w-[620px] text-left text-sm">
                 <thead className="bg-muted/60 text-xs text-muted-foreground">
                   <tr>
