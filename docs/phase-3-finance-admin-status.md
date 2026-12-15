@@ -66,7 +66,7 @@ Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Au
 - [x] Vue imprimable A4 des factures et devis, avec action « Imprimer / Enregistrer en PDF » du navigateur. Le PDF est produit par la fonction d'impression du navigateur, pas par un moteur PDF serveur.
 - [ ] Modification et annulation contrôlées des factures, avec historique/audit.
 - [ ] Modification, archivage et suivi des budgets.
-- [ ] Filtres de recherche, statuts et périodes dans les historiques.
+- [x] Validation stricte des dates calendaires pour les dépenses et autres revenus (refus des dates impossibles, pas seulement du format ISO).\n- [ ] Filtres de recherche, statuts et périodes dans les historiques.
 - [ ] Vérifier les cas de factures échues, paiements partiels, paiements excédentaires et devis expirés.
 - [ ] Renforcer les tests automatisés des calculs monétaires, permissions, dates et conversions devis-facture.
 - [ ] Vérifier la cohérence des indicateurs et des rapports sur plusieurs établissements.
