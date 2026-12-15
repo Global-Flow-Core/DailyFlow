@@ -7,9 +7,12 @@ Branche de développement : `integration/phase-3-finance-admin`
 
 - Module « Objectifs » ajouté au groupe Pilotage de la navigation.
 - Objectifs rattachés à l'entreprise et à l'établissement actif.
-- Deux modes de suivi :
+- Cinq modes de suivi :
   - Manuel : un responsable autorisé met à jour la progression.
-  - Automatique : compteur de ventes validées sur la période de l'objectif.
+  - Nombre de ventes validées sur la période.
+  - Chiffre d’affaires réalisé à partir des ventes validées, dans la devise de référence.
+  - Plafond de dépenses sur la période, avec indicateur de dépassement.
+  - Stock disponible d’un produit précis, en tenant compte des quantités réservées.
 - Cible, unité, description, dates de début et échéance.
 - Barre de progression, statut atteint/en cours/en retard et indicateurs de synthèse.
 - Un objectif manuel passe automatiquement à « atteint » lorsque la progression saisie atteint la cible.
@@ -22,13 +25,17 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Employé et lecteur : lecture des objectifs.
 - La lecture est limitée à l'organisation et à l'établissement autorisé.
 - Les écritures passent par des RPC contrôlées ; aucune écriture directe sur la table n'est accordée aux clients.
-- Les montants de ventes ne sont pas exposés par ce module : le compteur automatique ne lit que le nombre de ventes validées.
+- Les données financières et de stock ne sont visibles que si le membre possède aussi les permissions de domaine `finance.read`, `sales.read` et/ou `stock.read` correspondantes.
+- Les métriques automatiques sont calculées par une RPC sécurisée qui renvoie uniquement la valeur de progression, sans exposer les lignes financières ou les mouvements de stock.
+- Les objectifs financiers utilisent la devise de référence de l’entreprise et respectent les devises sans décimales (XOF/XAF).
+- Les objectifs de stock sont rattachés à un produit suivi et utilisent automatiquement son unité.
 - Les responsables peuvent attribuer un objectif actif à un compte membre actif de l'entreprise ou à une équipe.
 - Les équipes sont créées au niveau de l'organisation, puis composées de comptes membres actifs.
 - Les objectifs attribués à une équipe déclenchent une notification personnelle pour chaque membre de cette équipe.
 - Les affectations sont liées à `organization_members.user_id`, et non aux fiches RH `employees`.
 - La liste des membres est fournie par une RPC sécurisée et n'est visible qu'aux utilisateurs disposant de `goals.manage`.
-- Les affectations sont consultables selon les permissions d'objectifs et l'accès à l'établissement.
+- Les affectations, notifications, équipes et historiques sont filtrés par les permissions de domaine de l’objectif ; un membre sans accès finance ou stock ne peut pas consulter les métadonnées de ces objectifs.
+- L’ajout d’un membre à une équipe déjà affectée à un objectif vérifie également ses permissions avant de l’autoriser.
 - Une notification personnelle est créée à chaque attribution et apparaît dans le centre de notifications existant.
 - Un traitement planifié toutes les heures envoie les rappels trois jours avant l'échéance, les alertes de retard et les alertes d'objectif atteint.
 - Les objectifs automatiques de ventes sont recalculés par le traitement planifié et passent à « atteint » lorsque la cible est atteinte.
@@ -41,19 +48,20 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Ajouter la gestion de plusieurs affectations, la révocation et la réattribution des objectifs.
 - Ajouter la modification et l'archivage des équipes, ainsi que le retrait sécurisé de leurs membres.
 - Décliner un objectif d'entreprise en objectifs par établissement et par membre.
-- Ajouter des objectifs automatiques de stock et de finance avec vérification des permissions correspondantes.
+- Ajouter des objectifs de marge, de bénéfice net, de rotation de stock et de seuil de réapprovisionnement après définition des règles métier correspondantes.
 - Historique automatique et immuable des créations, modifications de progression, changements de statut, mises à jour et suppressions, avec anciennes/nouvelles valeurs et horodatage.
 - Développer les rappels d'échéance pour les objectifs déjà en cours de réalisation et les scénarios de réactivation/annulation.
 - Vue consolidée multi-établissements selon les droits et le forfait.
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql`, `20261215260000_goal_member_assignments.sql`, `20261215270000_goal_notifications.sql`, `20261215280000_goal_automated_notifications.sql` `20261215290000_goal_teams.sql` et `20261215300000_goal_audit_history.sql` appliquées à DailyFlow-Staging uniquement.
+- Migrations `20261215250000_company_goals_foundation.sql` à `20261215350000_goal_sensitive_metadata_rls.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage et protection des métadonnées.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
 - Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
 - Vérification SQL des équipes : RLS sur les trois tables, écritures directes refusées, fonctions RPC sécurisées et accès authentifié contrôlé.
 - Vérification SQL de l’historique : RLS activé, lecture autorisée, insertions/modifications directes refusées, triggers installés et fonction privée non exécutable par les clients.
+- Vérification SQL des nouveaux objectifs automatiques : RPC sécurisée, accès `anon` refusé, droits authentifiés contrôlés, RLS des objectifs, affectations, notifications et historiques vérifié.
 - Vérifications SQL effectuées : RLS activé, lecture authentifiée autorisée, écritures directes refusées, RPC réservées aux utilisateurs authentifiés, fonctions SECURITY DEFINER avec `search_path` vide.
 - Aucune modification de Supabase production, aucun merge et aucun déploiement production.
 - Les tests CI et la recette manuelle sur Preview restent requis avant validation utilisateur.
