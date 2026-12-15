@@ -472,3 +472,40 @@ describe("retours et remboursements des ventes", () => {
     expect(salesPage).toContain("canUpdate && canViewFinancials");
   });
 });
+
+
+describe("remises et taxes sur les lignes de vente", () => {
+  const pricingMigration = readFileSync(
+    path.join(migrationDirectory, "20261215206000_sale_line_discounts_and_taxes.sql"),
+    "utf8",
+  );
+
+  it("calcule remises, taxes et totaux côté serveur avant validation du stock", () => {
+    expect(pricingMigration).toContain("v_discount_minor := round");
+    expect(pricingMigration).toContain("v_tax_minor := round");
+    expect(pricingMigration).toContain("v_subtotal_minor - v_discount_total_minor + v_tax_total_minor");
+    expect(pricingMigration).toContain("sale_line_price_or_product_invalid");
+    expect(pricingMigration).toContain("finance_permission_required");
+  });
+
+  it("réserve les réglages de prix aux utilisateurs autorisés et calcule une estimation cohérente dans le formulaire", () => {
+    const composer = readFileSync(
+      path.join(process.cwd(), "src", "components", "sales", "sale-composer.tsx"),
+      "utf8",
+    );
+    const salesAction = readFileSync(
+      path.join(process.cwd(), "src", "app", "actions", "sales.ts"),
+      "utf8",
+    );
+    const salesPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "sales", "page.tsx"),
+      "utf8",
+    );
+    expect(composer).toContain("canAdjustPricing");
+    expect(composer).toContain("Remise %");
+    expect(composer).toContain("Taxe %");
+    expect(salesAction).toContain("discount_percent: item.discountPercent");
+    expect(salesAction).toContain("tax_percent: item.taxPercent");
+    expect(salesPage).toContain("canAdjustPricing={canViewFinancials}");
+  });
+});
