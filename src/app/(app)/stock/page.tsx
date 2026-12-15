@@ -163,8 +163,8 @@ export default async function StockPage({ searchParams }: PageProps) {
         </p>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <Card className="border-border/70 bg-gradient-to-br from-card to-primary/[0.045] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <CardContent className="flex items-center justify-between gap-4 p-5">
             <div>
               <p className="text-sm text-muted-foreground">Produits suivis</p>
@@ -176,7 +176,7 @@ export default async function StockPage({ searchParams }: PageProps) {
             </span>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-border/70 bg-gradient-to-br from-card to-chart-5/[0.055] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <CardContent className="flex items-center justify-between gap-4 p-5">
             <div>
               <p className="text-sm text-muted-foreground">Produits sans stock disponible</p>
@@ -188,11 +188,23 @@ export default async function StockPage({ searchParams }: PageProps) {
             </span>
           </CardContent>
         </Card>
+        <Card className="border-border/70 bg-gradient-to-br from-card to-chart-2/[0.055] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <CardContent className="flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">Produits disponibles</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{inStockCount}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Avec une quantité disponible positive</p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-chart-2/10 text-chart-2">
+              <Package className="size-5" aria-hidden="true" />
+            </span>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_1.4fr]">
-        <Card>
-          <CardHeader>
+        <Card className="overflow-hidden border-border/70 shadow-sm">
+          <CardHeader className="border-b bg-muted/20">
             <CardTitle className="text-base">État du stock</CardTitle>
             <CardDescription>Répartition des produits suivis dans cet établissement.</CardDescription>
           </CardHeader>
@@ -215,8 +227,8 @@ export default async function StockPage({ searchParams }: PageProps) {
             )}
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
+        <Card className="overflow-hidden border-border/70 shadow-sm">
+          <CardHeader className="border-b bg-muted/20">
             <CardTitle className="text-base">Produits les mieux approvisionnés</CardTitle>
             <CardDescription>Classement selon la quantité disponible, après déduction des réservations.</CardDescription>
           </CardHeader>
@@ -239,8 +251,8 @@ export default async function StockPage({ searchParams }: PageProps) {
       </div>
 
       {canManage ? (
-        <Card>
-          <CardHeader>
+        <Card className="overflow-hidden border-border/70 shadow-sm">
+          <CardHeader className="border-b bg-gradient-to-r from-muted/30 to-primary/[0.04]">
             <CardTitle className="text-base">Enregistrer un mouvement</CardTitle>
             <CardDescription>
               Les mouvements mettent à jour le stock de cet établissement dans une seule transaction sécurisée.
@@ -296,8 +308,8 @@ export default async function StockPage({ searchParams }: PageProps) {
         </Card>
       )}
 
-      <Card>
-        <CardHeader>
+      <Card className="overflow-hidden border-border/70 shadow-sm">
+        <CardHeader className="border-b bg-muted/20">
           <CardTitle className="text-base">Niveaux de stock</CardTitle>
           <CardDescription>Les quantités sont séparées par établissement. Une absence de mouvement correspond à un stock initial de zéro.</CardDescription>
         </CardHeader>
@@ -309,9 +321,9 @@ export default async function StockPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Activez le suivi de stock sur vos produits pour les afficher ici.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="overflow-x-auto rounded-xl border border-border/70">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground backdrop-blur-sm">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">Produit</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">En stock</th>
@@ -327,7 +339,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                     const reserved = Number(level?.quantity_reserved ?? 0);
                     const available = onHand - reserved;
                     return (
-                      <tr key={product.id} className="hover:bg-muted/20">
+                      <tr key={product.id} className="transition-colors hover:bg-accent/40">
                         <td className="px-4 py-3">
                           <p className="font-medium">{product.name}</p>
                           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -352,8 +364,8 @@ export default async function StockPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
+      <Card className="overflow-hidden border-border/70 shadow-sm">
+        <CardHeader className="border-b bg-muted/20">
           <div className="flex items-center gap-2">
             <History className="size-4 text-muted-foreground" aria-hidden="true" />
             <CardTitle className="text-base">Mouvements récents</CardTitle>
@@ -368,9 +380,9 @@ export default async function StockPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Les entrées et ajustements apparaîtront ici.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="overflow-x-auto rounded-xl border border-border/70">
               <table className="w-full min-w-[680px] text-left text-sm">
-                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground backdrop-blur-sm">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">Date</th>
                     <th scope="col" className="px-4 py-3 font-medium">Produit</th>
@@ -384,7 +396,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                     const product = productById.get(movement.product_id);
                     const delta = Number(movement.quantity_delta);
                     return (
-                      <tr key={movement.id} className="hover:bg-muted/20">
+                      <tr key={movement.id} className="transition-colors hover:bg-accent/40">
                         <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
                           {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(movement.created_at))}
                         </td>
