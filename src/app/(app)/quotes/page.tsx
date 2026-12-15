@@ -81,7 +81,7 @@ export default async function QuotesPage({ searchParams }: PageProps) {
           const expired=quote.status==="sent"&&quote.valid_until<today;
           const status=expired?"Expiré":statusLabels[quote.status]??quote.status;
           const items=itemsByQuote.get(quote.id)??[];
-          return <div key={quote.id} className="rounded-lg border p-4">
+          return <div key={quote.id} className="rounded-xl border bg-gradient-to-br from-card to-muted/20 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{quote.quote_number}</p><Badge variant={quote.status==="accepted"?"default":quote.status==="rejected"||quote.status==="cancelled"?"destructive":"outline"}>{status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{quote.customer_id?customerNames.get(quote.customer_id)??"Client":"Client non renseigné"}</p><p className="mt-1 text-xs text-muted-foreground">Émis le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(quote.issue_date+"T12:00:00"))} · Valide jusqu&apos;au {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(quote.valid_until+"T12:00:00"))}</p></div>
               <p className="text-lg font-semibold tabular-nums">{formatMoney(Number(quote.total_minor),quote.currency as CurrencyCode)}</p>
