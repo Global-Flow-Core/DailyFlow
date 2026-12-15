@@ -143,6 +143,14 @@ begin
       and policyname='goal_notifications_read_recipient' and qual like '%finance.read%' and qual like '%stock.read%') then
     raise exception 'goal_notification_domain_policy_missing';
   end if;
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='goal_audit_events'
+      and policyname='goal_audit_events_read_authorized' and qual like '%finance.read%' and qual like '%stock.read%')
+     or not exists(select 1 from pg_policies where schemaname='public' and tablename='goal_assignments'
+      and policyname='goal_assignments_read_authorized' and qual like '%finance.read%' and qual like '%stock.read%')
+     or not exists(select 1 from pg_policies where schemaname='public' and tablename='goal_team_assignments'
+      and policyname='goal_team_assignments_read_authorized' and qual like '%finance.read%' and qual like '%stock.read%') then
+    raise exception 'goal_sensitive_metadata_rls_missing';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
