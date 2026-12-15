@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, FileText } from "lucide-react";
 
 import { createInvoice, recordInvoicePayment } from "@/app/actions/finance";
+import { DocumentItemsEditor } from "@/components/finance/document-items-editor";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
   const customers = customersData ?? [];
   const invoiceIds = invoices.map(item=>item.id);
   const [{data: itemRows,error:itemError},{data: paymentRows,error:paymentError}] = invoiceIds.length ? await Promise.all([
-    context.supabase.from("invoice_items").select("id,invoice_id,description,quantity,line_total_minor").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds),
+    context.supabase.from("invoice_items").select("id,invoice_id,description,quantity,unit_price_minor,discount_minor,tax_rate_bps,tax_minor,line_total_minor").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds),
     context.supabase.from("invoice_payments").select("id,invoice_id,amount_minor,currency,payment_method,received_at,reference").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds).order("received_at",{ascending:false}),
   ]) : [{data:[],error:null},{data:[],error:null}];
   if (itemError || paymentError) throw new Error("Impossible de charger les détails des factures.");
@@ -77,15 +78,13 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
     {canManage ? <Card><CardHeader><CardTitle className="text-base">Créer une facture</CardTitle><CardDescription>La facture est émise dès sa création. Le numéro est attribué automatiquement pour l&apos;établissement.</CardDescription></CardHeader><CardContent>
       <form action={createInvoice} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <label className="grid gap-1.5 text-sm font-medium">Client (facultatif)<select name="customer_id" defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="">Client non renseigné</option>{customers.map(customer=><option key={customer.id} value={customer.id}>{customer.company_name || customer.name}</option>)}</select></label>
-        <label className="grid gap-1.5 text-sm font-medium">Désignation *<Input name="description" required maxLength={250} placeholder="Prestation ou produit"/></label>
-        <label className="grid gap-1.5 text-sm font-medium">Quantité *<Input name="quantity" type="number" min="0.001" max="1000000" step="0.001" defaultValue="1" required/></label>
-        <label className="grid gap-1.5 text-sm font-medium">Prix unitaire ({currency}) *<Input name="unit_price" type="number" min="0.01" step={currency==="XOF"||currency==="XAF"?"1":"0.01"} required/></label>
+        <DocumentItemsEditor currency={currency} documentLabel="facture" />
         <label className="grid gap-1.5 text-sm font-medium">Date d&apos;émission *<Input name="issue_date" type="date" required/></label>
         <label className="grid gap-1.5 text-sm font-medium">Date d&apos;échéance *<Input name="due_date" type="date" required/></label>
         <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">Notes<Input name="notes" maxLength={1000} placeholder="Conditions ou précisions facultatives"/></label>
         <div className="sm:col-span-2 xl:col-span-3"><Button type="submit">Créer et émettre la facture</Button></div>
       </form>
-      <p className="mt-3 text-xs text-muted-foreground">Le champ client est facultatif. Pour l&apos;instant, cette première version crée une ligne par facture ; les taxes et remises détaillées seront ajoutées dans l&apos;éditeur de facture.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Les montants définitifs, remises et taxes sont recalculés et validés par le serveur avant émission.</p>
     </CardContent></Card> : null}
 
     <Card><CardHeader><CardTitle className="text-base">Historique des factures</CardTitle><CardDescription>{invoices.length} facture(s) affichée(s), maximum 200 pour cet établissement.</CardDescription></CardHeader><CardContent>
@@ -100,7 +99,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
               <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{invoice.invoice_number}</p><Badge variant={invoice.status==="paid"?"default":overdue?"destructive":"outline"}>{overdue?"En retard":statusLabels[invoice.status]??invoice.status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{invoice.customer_id?customerNames.get(invoice.customer_id)??"Client":"Client non renseigné"}</p><p className="mt-1 text-xs text-muted-foreground">Émise le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.issue_date+"T12:00:00"))} · Échéance {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.due_date+"T12:00:00"))}</p></div>
               <div className="sm:text-right"><p className="text-lg font-semibold tabular-nums">{formatMoney(total,invoice.currency as CurrencyCode)}</p><p className="text-xs text-muted-foreground">Payé : {formatMoney(paid,invoice.currency as CurrencyCode)}</p><p className="text-xs text-muted-foreground">Reste : {formatMoney(balance,invoice.currency as CurrencyCode)}</p></div>
             </div>
-            {invoiceItems.length ? <div className="mt-3 space-y-1 border-t pt-3">{invoiceItems.map(item=><div key={item.id} className="flex justify-between gap-3 text-sm"><span>{item.description} × {item.quantity}</span><span className="font-medium tabular-nums">{formatMoney(Number(item.line_total_minor),invoice.currency as CurrencyCode)}</span></div>)}</div> : null}
+            {invoiceItems.length ? <div className="mt-3 space-y-1 border-t pt-3">{invoiceItems.map(item=><div key={item.id} className="flex justify-between gap-3 text-sm"><span className="min-w-0"><span className="block">{item.description} × {item.quantity}</span><span className="block text-xs text-muted-foreground">PU {formatMoney(Number(item.unit_price_minor),invoice.currency as CurrencyCode)} · Remise {formatMoney(Number(item.discount_minor),invoice.currency as CurrencyCode)} · Taxe {Number(item.tax_rate_bps)/100}% ({formatMoney(Number(item.tax_minor),invoice.currency as CurrencyCode)})</span></span><span className="shrink-0 font-medium tabular-nums">{formatMoney(Number(item.line_total_minor),invoice.currency as CurrencyCode)}</span></div>)}</div> : null}
             {payments.length ? <div className="mt-3 border-t pt-3"><p className="mb-2 text-xs font-medium text-muted-foreground">Paiements enregistrés</p>{payments.map(payment=><div key={payment.id} className="flex flex-wrap justify-between gap-2 py-1 text-xs"><span>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(payment.received_at+"T12:00:00"))} · {paymentLabels[payment.payment_method]??payment.payment_method}{payment.reference?" · "+payment.reference:""}</span><span className="font-medium tabular-nums">{formatMoney(Number(payment.amount_minor),payment.currency as CurrencyCode)}</span></div>)}</div>:null}
             {canManage&&balance>0&&invoice.status!=="cancelled" ? <form action={recordInvoicePayment} className="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-2 xl:grid-cols-4">
               <input type="hidden" name="invoice_id" value={invoice.id}/>
