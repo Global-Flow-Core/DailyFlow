@@ -106,7 +106,7 @@ export default async function MembersActivityPage({ searchParams }: PageProps) {
                       {location ? <Badge variant="outline">{location.name}</Badge> : null}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Auteur : {event.actor_id ? "Membre · " + event.actor_id.slice(0, 8) + "…" : "Système"}
+                      Auteur : {event.actor_id ? "Membre de l'entreprise" : "Système"}
                     </p>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       {typeof details.name === "string" ? <span>Élément : {details.name}</span> : null}
