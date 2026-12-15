@@ -113,7 +113,8 @@ export default async function DashboardPage() {
           const eventCurrency = typeof eventDetails.currency === "string" ? eventDetails.currency : currencyForActivity;
           const formattedEventAmount = Number.isFinite(eventAmount)
             ? (() => {
-                try { return new Intl.NumberFormat("fr-FR", { style: "currency", currency: eventCurrency, maximumFractionDigits: 0 }).format(eventAmount / 100); }
+                try { const fractionDigits = eventCurrency === "XOF" || eventCurrency === "XAF" ? 0 : 2;
+                return new Intl.NumberFormat("fr-FR", { style: "currency", currency: eventCurrency, maximumFractionDigits: fractionDigits }).format(eventAmount / 10 ** fractionDigits); }
                 catch { return null; }
               })()
             : null;
