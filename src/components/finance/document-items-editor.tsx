@@ -5,7 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatMoney, type CurrencyCode } from "@/lib/money";
+import { formatMoney, parseMajorToMinor, type CurrencyCode } from "@/lib/money";
 
 type Line = {
   id: number;
@@ -21,10 +21,24 @@ type Props = {
   documentLabel: "facture" | "devis";
 };
 
-function toMinor(raw: string, currency: CurrencyCode) {
-  const exponent = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 0;
-  const value = Number(raw || 0);
-  return Number.isFinite(value) ? Math.round(value * 10 ** exponent) : 0;
+function toMinor(raw: string, currency: CurrencyCode): bigint {
+  if (!raw) return BigInt(0);
+  const value = parseMajorToMinor(raw, currency);
+  return value === null ? BigInt(0) : BigInt(value);
+}
+
+function quantityToMilli(raw: string): bigint | null {
+  if (!/^(?:\\d+)(?:\\.\\d{1,3})?$/.test(raw)) return null;
+  const [whole, fraction = ""] = raw.split(".");
+  const value = BigInt(whole) * BigInt(1000) + BigInt((fraction + "000").slice(0, 3));
+  return value > BigInt(0) && value <= BigInt(1_000_000_000) ? value : null;
+}
+
+function taxRateToBps(raw: string): bigint | null {
+  if (!/^(?:\\d{1,3})(?:\\.\\d{1,2})?$/.test(raw)) return null;
+  const [whole, fraction = ""] = raw.split(".");
+  const value = BigInt(whole) * BigInt(100) + BigInt((fraction + "00").slice(0, 2));
+  return value <= BigInt(10_000) ? value : null;
 }
 
 export function DocumentItemsEditor({ currency, documentLabel }: Props) {
@@ -42,12 +56,17 @@ export function DocumentItemsEditor({ currency, documentLabel }: Props) {
   })), [lines]);
 
   const preview = useMemo(() => lines.reduce((sum, line) => {
-    const gross = Math.round(Number(line.quantity || 0) * toMinor(line.unitPrice, currency));
+    const quantity = quantityToMilli(line.quantity);
+    const unitPrice = toMinor(line.unitPrice, currency);
     const discount = toMinor(line.discount, currency);
-    const taxRate = Number(line.taxRate || 0);
-    const taxable = Math.max(0, gross - discount);
-    return sum + taxable + Math.round(taxable * taxRate / 100);
-  }, 0), [lines, currency]);
+    const taxRate = taxRateToBps(line.taxRate || "0");
+    if (quantity === null || taxRate === null) return sum;
+    const gross = (quantity * unitPrice + BigInt(500)) / BigInt(1000);
+    if (discount > gross) return sum;
+    const taxable = gross - discount;
+    const tax = (taxable * taxRate + BigInt(5000)) / BigInt(10000);
+    return sum + taxable + tax;
+  }, BigInt(0)), [lines, currency]);
 
   function update(id: number, key: keyof Omit<Line, "id">, value: string) {
     setLines((current) => current.map((line) => line.id === id ? { ...line, [key]: value } : line));
