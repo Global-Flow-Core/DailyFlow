@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, Flag, Target, TrendingUp } from "lucide-react";
 
-import { createGoal, updateGoalProgress } from "@/app/actions/goals";
+import { assignGoalToMember, createGoal, updateGoalProgress } from "@/app/actions/goals";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,8 @@ const errors: Record<string, string> = {
   invalid: "Vérifiez le titre, la cible et les dates.",
   save: "L&#39;objectif n&#39;a pas pu être créé. Réessayez.",
   update: "La progression n'a pas pu être enregistrée.",
+  member: "Ce compte n'est plus membre actif de l'entreprise.",
+  assign: "L'affectation de l'objectif n'a pas pu être enregistrée.",
 };
 
 function dateLabel(value: string) {
@@ -83,6 +85,20 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     for (const [id, count] of results) salesCounts.set(id, count);
   }
 
+  const [assignmentsResult, membersResult] = await Promise.all([
+    context.supabase.from("goal_assignments").select("goal_id,user_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
+    canManage ? context.supabase.rpc("list_goal_members", { p_organization_id: context.activeOrganization.id }) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (assignmentsResult.error) throw new Error("Impossible de charger les affectations des objectifs.");
+  if (membersResult.error) throw new Error("Impossible de charger les membres disponibles.");
+  const memberLabels = new Map((membersResult.data ?? []).map((member) => [member.user_id, member.email + " · " + member.role_name]));
+  const assignmentsByGoal = new Map<string, string[]>();
+  for (const assignment of assignmentsResult.data ?? []) {
+    const current = assignmentsByGoal.get(assignment.goal_id) ?? [];
+    current.push(assignment.user_id);
+    assignmentsByGoal.set(assignment.goal_id, current);
+  }
+
   const activeGoals = (goals ?? []).filter((goal) => goal.status === "active").length;
   const completedGoals = (goals ?? []).filter((goal) => goal.status === "completed").length;
   const overdueGoals = (goals ?? []).filter((goal) => goal.status === "active" && goal.due_on < today).length;
@@ -97,6 +113,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
       />
       {params.success === "created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">L&#39;objectif a été créé.</p> : null}
       {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La progression a été mise à jour.</p> : null}
+      {params.success === "assigned" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">L’objectif a été attribué au membre sélectionné.</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -140,10 +157,11 @@ export default async function GoalsPage({ searchParams }: PageProps) {
                 const overdue = goal.status === "active" && goal.due_on < today;
                 return <div key={goal.id} className="rounded-xl border p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{goal.title}</p><Badge variant={goal.status === "completed" || reached ? "default" : overdue ? "destructive" : "outline"}>{goal.status === "completed" || reached ? "Atteint" : overdue ? "En retard" : goal.status === "cancelled" ? "Annulé" : "En cours"}</Badge><Badge variant="secondary">{goal.goal_type === "sales_count" ? "Automatique" : "Manuel"}</Badge></div>{goal.description ? <p className="mt-1 text-sm text-muted-foreground">{goal.description}</p> : null}<p className="mt-1 text-xs text-muted-foreground">{dateLabel(goal.starts_on)} – {dateLabel(goal.due_on)}</p></div>
+                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{goal.title}</p><Badge variant={goal.status === "completed" || reached ? "default" : overdue ? "destructive" : "outline"}>{goal.status === "completed" || reached ? "Atteint" : overdue ? "En retard" : goal.status === "cancelled" ? "Annulé" : "En cours"}</Badge><Badge variant="secondary">{goal.goal_type === "sales_count" ? "Automatique" : "Manuel"}</Badge></div>{goal.description ? <p className="mt-1 text-sm text-muted-foreground">{goal.description}</p> : null}<p className="mt-1 text-xs text-muted-foreground">{dateLabel(goal.starts_on)} – {dateLabel(goal.due_on)}</p><p className="mt-2 text-xs text-muted-foreground">{(assignmentsByGoal.get(goal.id) ?? []).length > 0 ? "Attribué à : " + (assignmentsByGoal.get(goal.id) ?? []).map((id) => memberLabels.get(id) ?? "Membre").join(", ") : "Aucun membre attribué"}</p></div>
                     <div className="shrink-0 sm:text-right"><p className="text-lg font-semibold tabular-nums">{current.toLocaleString("fr-FR")} / {target.toLocaleString("fr-FR")} {goal.unit_label}</p><p className="text-xs text-muted-foreground">{percent}% réalisé</p></div>
                   </div>
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"><div className={reached ? "h-full rounded-full bg-emerald-500" : overdue ? "h-full rounded-full bg-destructive" : "h-full rounded-full bg-primary"} style={{ width: percent + "%" }}/></div>
+                  {canManage && goal.status === "active" ? <form action={assignGoalToMember} className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"><input type="hidden" name="goal_id" value={goal.id}/><label className="grid flex-1 gap-1 text-xs font-medium">Attribuer à un membre actif<select name="user_id" required defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="" disabled>Choisir un membre…</option>{(membersResult.data ?? []).map((member) => <option key={member.user_id} value={member.user_id}>{member.email} · {member.role_name}</option>)}</select></label><Button type="submit" size="sm" variant="outline">Attribuer</Button></form> : null}
                   {canManage && goal.goal_type === "manual" && goal.status === "active" ? <form action={updateGoalProgress} className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"><input type="hidden" name="goal_id" value={goal.id}/><label className="grid flex-1 gap-1 text-xs font-medium">Progression actuelle ({goal.unit_label})<Input name="current_value" type="number" min="0" step="0.01" required defaultValue={String(goal.current_value)}/></label><Button type="submit" size="sm" variant="outline">Mettre à jour</Button></form> : null}
                 </div>;
               })}
