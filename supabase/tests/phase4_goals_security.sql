@@ -445,6 +445,10 @@ begin
      or position('private.can_access_location' in pg_get_functiondef('public.get_goal_team_reward_leaderboard(uuid,date,date,integer)'::regprocedure))=0 then
     raise exception 'goal_reward_leaderboard_permission_or_location_scope_missing';
   end if;
+  if exists(select 1 from pg_constraint where conrelid='public.goal_team_reward_events'::regclass
+    and conname in ('goal_team_reward_events_team_assignment_id_fkey','goal_team_reward_events_team_id_fkey')) then
+    raise exception 'goal_team_reward_history_must_not_depend_on_mutable_team_rows';
+  end if;
   if not exists(select 1 from pg_constraint where conrelid='public.goal_team_reward_events'::regclass
     and conname='goal_team_reward_events_once') then
     raise exception 'goal_team_reward_events_deduplication_missing';
