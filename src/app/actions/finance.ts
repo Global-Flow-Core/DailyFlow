@@ -465,3 +465,67 @@ export async function cancelInvoice(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/invoices?success=cancelled");
 }
+
+
+export async function createInvoiceCreditNote(formData: FormData) {
+  const context = await getFinanceWriteContext("/invoices");
+  const invoiceId = readText(formData, "invoice_id");
+  const amount = parseAmount(readText(formData, "amount"), context.currency);
+  const reason = readText(formData, "reason");
+  const issuedOn = readText(formData, "issued_on");
+  if (!/^[0-9a-f-]{36}$/i.test(invoiceId) || amount === null ||
+      reason.length < 3 || reason.length > 500 || !isValidISODate(issuedOn)) {
+    redirect("/invoices?error=invalid-credit-note");
+  }
+  const { error } = await context.supabase.rpc("create_invoice_credit_note", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_invoice_id: invoiceId,
+    p_amount_minor: amount,
+    p_reason: reason,
+    p_issued_on: issuedOn,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/invoices?error=forbidden");
+    if (error.code === "22023") redirect("/invoices?error=credit-note-invalid");
+    redirect("/invoices?error=credit-note-save");
+  }
+  revalidatePath("/invoices");
+  revalidatePath("/finances");
+  revalidatePath("/dashboard");
+  redirect("/invoices?success=credit-note");
+}
+
+export async function recordInvoiceRefund(formData: FormData) {
+  const context = await getFinanceWriteContext("/invoices");
+  const invoiceId = readText(formData, "invoice_id");
+  const creditNoteId = readText(formData, "credit_note_id");
+  const amount = parseAmount(readText(formData, "amount"), context.currency);
+  const paymentMethod = readText(formData, "payment_method");
+  const reference = readText(formData, "reference");
+  const refundedAt = readText(formData, "refunded_at");
+  if (!/^[0-9a-f-]{36}$/i.test(invoiceId) || !/^[0-9a-f-]{36}$/i.test(creditNoteId) ||
+      amount === null || !PAYMENT_METHODS.includes(paymentMethod as (typeof PAYMENT_METHODS)[number]) ||
+      !isValidISODate(refundedAt) || reference.length > 160) {
+    redirect("/invoices?error=invalid-refund");
+  }
+  const { error } = await context.supabase.rpc("record_invoice_refund", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_invoice_id: invoiceId,
+    p_credit_note_id: creditNoteId,
+    p_amount_minor: amount,
+    p_payment_method: paymentMethod,
+    p_reference: reference || null,
+    p_refunded_at: refundedAt,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/invoices?error=forbidden");
+    if (error.code === "22023") redirect("/invoices?error=refund-invalid");
+    redirect("/invoices?error=refund-save");
+  }
+  revalidatePath("/invoices");
+  revalidatePath("/finances");
+  revalidatePath("/dashboard");
+  redirect("/invoices?success=refund");
+}
