@@ -130,6 +130,11 @@ export default async function DashboardPage() {
                 : event.visibility === "finance" ? Wallet
                 : event.entity_type === "invoices" || event.entity_type === "quotes" ? FileText
                 : BriefcaseBusiness;
+              const eventAccent = event.visibility === "sales" ? "var(--chart-2)"
+                : event.visibility === "inventory" ? "var(--chart-4)"
+                : event.visibility === "finance" ? "var(--chart-5)"
+                : event.visibility === "hr" ? "var(--chart-3)"
+                : "var(--primary)";
               const eventDate = new Date(event.created_at);
               const eventDateLabel = new Intl.DateTimeFormat("fr-FR", {
                 timeZone: context.activeOrganization.timezone,
@@ -141,8 +146,8 @@ export default async function DashboardPage() {
                 minute: "2-digit",
               }).format(eventDate);
               return (
-                <article key={event.id} className="flex min-w-0 items-start gap-3 rounded-xl border bg-card p-3 shadow-sm transition-colors hover:bg-accent/30">
-                  <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <article key={event.id} className="group flex min-w-0 items-start gap-3 rounded-xl border border-border/70 bg-gradient-to-br from-card to-muted/20 p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md">
+                  <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition-transform duration-200 group-hover:scale-105" style={{ color: eventAccent, backgroundColor: `color-mix(in oklch, ${eventAccent} 12%, transparent)`, borderColor: `color-mix(in oklch, ${eventAccent} 22%, transparent)` }}>
                     <Icon className="size-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
