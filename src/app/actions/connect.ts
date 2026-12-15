@@ -221,6 +221,7 @@ export async function markCommunicationSpaceReadOnOpen(spaceId: string): Promise
     .eq("space_id", spaceId)
     .neq("sender_id", context.user.id)
     .is("deleted_at", null)
+    .order("created_at", { ascending: false })
     .limit(100);
   if (messagesError) return;
 
