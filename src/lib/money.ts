@@ -16,7 +16,7 @@ export function parseMajorToMinor(raw: string, currency: CurrencyCode): number |
   const [whole, fraction = ""] = raw.split(".");
   if (fraction.length > exponent) return null;
   try {
-    const scale = 10n ** BigInt(exponent);
+    const scale = BigInt(10) ** BigInt(exponent);
     const minor = BigInt(whole) * scale
       + BigInt((fraction + "0".repeat(exponent)).slice(0, exponent) || "0");
     if (minor > BigInt(Number.MAX_SAFE_INTEGER)) return null;
