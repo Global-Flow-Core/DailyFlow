@@ -165,3 +165,41 @@ describe("sorties RPC et confidentialité financière", () => {
     );
   });
 });
+
+
+describe("droits complets du créateur de l'entreprise", () => {
+  const permissionHelper = readFileSync(
+    path.join(process.cwd(), "src", "lib", "permissions.ts"),
+    "utf8",
+  );
+  const organizationCreation = readFileSync(
+    path.join(migrationDirectory, "20261208051328_create_organization_onboarding_rpc.sql"),
+    "utf8",
+  );
+  const organizationPermissionMigration = readFileSync(
+    path.join(migrationDirectory, "20261214100000_organization_role_permission_overrides.sql"),
+    "utf8",
+  );
+
+  it("attribue la propriété et le rôle owner au compte qui crée l'entreprise", () => {
+    expect(organizationCreation).toMatch(/v_user_id uuid := \(select auth\.uid\(\)\)/);
+    expect(organizationCreation).toMatch(/insert into public\.organizations[\s\S]*owner_user_id[\s\S]*v_user_id/);
+    expect(organizationCreation).toMatch(/insert into public\.organization_members[\s\S]*v_organization_id, v_user_id, v_owner_role_id, 'active'/);
+  });
+
+  it("accorde au propriétaire tous les codes de permissions du catalogue", () => {
+    expect(permissionHelper).toMatch(/organization\?\.owner_user_id === userId/);
+    expect(permissionHelper).toMatch(/from\("permissions"\)\.select\("code"\)/);
+    expect(permissionHelper).toMatch(/return new Set\(\[\.\.\.\(data \?\? \[\]\)\.map\(\(permission\) => permission\.code\)/);
+  });
+
+  it("fait passer le contrôle central de permission pour le propriétaire, même si son rôle est personnalisé", () => {
+    expect(organizationPermissionMigration).toMatch(/private\.is_org_owner\(p_organization_id\)\s+or exists/);
+  });
+
+  it("interdit de retirer les privilèges de propriétaire en personnalisant les rôles", () => {
+    expect(permissionHelper).toContain("organization?.owner_user_id === userId");
+    expect(organizationPermissionMigration).toMatch(/if not private\.is_org_owner\(p_organization_id\) then/);
+    expect(organizationPermissionMigration).toMatch(/if v_role_code = 'owner' then[\s\S]*The owner role cannot be customized/);
+  });
+});
