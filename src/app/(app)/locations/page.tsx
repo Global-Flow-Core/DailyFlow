@@ -65,7 +65,7 @@ function emptySummary(): ReportSummary {
 }
 
 function asBigInt(value: string | number | undefined): bigint {
-  try { return BigInt(value ?? 0); } catch { return 0n; }
+  try { return BigInt(value ?? 0); } catch { return BigInt(0); }
 }
 
 export default async function LocationsPage({ searchParams }: LocationsPageProps) {
@@ -138,8 +138,8 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
     paymentsCount: result.paymentsCount + item.paymentsCount,
     expensesCount: result.expensesCount + item.expensesCount,
   }), {
-    receipts: 0n, sales: 0n, invoices: 0n, other: 0n, expenses: 0n,
-    net: 0n, paymentsCount: 0n, expensesCount: 0n,
+    receipts: BigInt(0), sales: BigInt(0), invoices: BigInt(0), other: BigInt(0), expenses: BigInt(0),
+    net: BigInt(0), paymentsCount: BigInt(0), expensesCount: BigInt(0),
   });
 
   const chartPoints = locationReports.map((item) => ({
@@ -254,7 +254,7 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
                           <p className="font-semibold">{item.name}</p>
                           <p className="text-xs text-muted-foreground">{item.paymentsCount.toString()} encaissement(s) · {item.expensesCount.toString()} dépense(s)</p>
                         </div>
-                        <Badge variant={item.net >= 0n ? "success" : "destructive"}>{item.net >= 0n ? "Flux net positif" : "Flux net négatif"}</Badge>
+                        <Badge variant={item.net >= BigInt(0) ? "success" : "destructive"}>{item.net >= BigInt(0) ? "Flux net positif" : "Flux net négatif"}</Badge>
                       </div>
                       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                         <div><p className="text-xs text-muted-foreground">Ventes encaissées</p><p className="mt-1 text-sm font-semibold tabular-nums">{formatMoney(item.sales, currency)}</p></div>
