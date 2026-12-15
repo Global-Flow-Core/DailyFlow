@@ -165,7 +165,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         </Card>
       ) : null}
 
-      {!canReadConnect ? (
+      {!canReadConnect ? (canReadCalendar ? null : (
         <Card>
           <CardContent className="py-10 text-center">
             <Bell className="mx-auto mb-3 size-8 text-muted-foreground" />
@@ -175,7 +175,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
             </p>
           </CardContent>
         </Card>
-      ) : (
+      )) : (
         <>
           {notificationsUnavailable || spacesUnavailable ? (
             <p role="status" className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm">
