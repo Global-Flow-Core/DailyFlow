@@ -102,8 +102,16 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   const [year, monthNumber] = month.split("-").map(Number);
   const start = new Date(Date.UTC(year, monthNumber - 1, 1));
   const end = new Date(Date.UTC(year, monthNumber, 1));
-  const monthStart = start.toISOString();
-  const monthEnd = end.toISOString();
+  // Day/week views can cross a month boundary. Fetch a small buffer around
+  // the selected month; the view-specific date filter below keeps the display exact.
+  const rangeStart = new Date(start);
+  const rangeEnd = new Date(end);
+  if (mode === "day" || mode === "week") {
+    rangeStart.setUTCDate(rangeStart.getUTCDate() - 7);
+    rangeEnd.setUTCDate(rangeEnd.getUTCDate() + 7);
+  }
+  const monthStart = rangeStart.toISOString();
+  const monthEnd = rangeEnd.toISOString();
 
   let eventsQuery = context.supabase
     .from("calendar_events")
