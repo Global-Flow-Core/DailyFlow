@@ -66,6 +66,21 @@ begin
      or has_table_privilege('authenticated','public.invoice_refunds','INSERT') then
     raise exception 'direct_credit_note_or_refund_writes_must_be_revoked';
   end if;
+  if not exists(select 1 from pg_trigger where tgname='invoice_credit_note_audit_after_insert' and not tgisinternal)
+     or not exists(select 1 from pg_trigger where tgname='invoice_refund_audit_after_insert' and not tgisinternal) then
+    raise exception 'invoice_adjustment_audit_triggers_missing';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='private.capture_invoice_adjustment_audit()'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""'])<>1
+     or has_function_privilege('authenticated','private.capture_invoice_adjustment_audit()','EXECUTE') then
+    raise exception 'invoice_adjustment_audit_trigger_security_invalid';
+  end if;
+  if not exists(select 1 from pg_constraint where conrelid='public.invoice_audit_events'::regclass
+      and conname='invoice_audit_events_action_check'
+      and pg_get_constraintdef(oid) like '%credit_note_issued%'
+      and pg_get_constraintdef(oid) like '%refund_recorded%') then
+    raise exception 'invoice_adjustment_audit_actions_missing';
+  end if;
   if position('invoice_credit_notes' in pg_get_functiondef('private.cancel_unpaid_invoice_internal(uuid,uuid,uuid)'::regprocedure))=0 then
     raise exception 'invoice_cancel_must_preserve_credit_note_history';
   end if;
