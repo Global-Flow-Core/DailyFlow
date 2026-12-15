@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Users } from "lucide-react";
 
-import { createCustomer } from "@/app/actions/crm";
+import { createCustomer, updateCustomer } from "@/app/actions/crm";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -146,6 +146,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
 
+      {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La fiche client a été mise à jour.</p> : null}
       {params.success === "created" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           Le client a été enregistré.
@@ -255,6 +256,23 @@ export default async function CustomersPage({ searchParams }: PageProps) {
                           {customer.customer_type === "company" ? "Entreprise" : "Particulier"}
                           {customer.company_name ? " · " + customer.company_name : ""}
                         </p>
+                        {canManage ? (
+                          <details className="mt-2 max-w-sm rounded-lg border border-border/70 p-2">
+                            <summary className="cursor-pointer text-xs font-medium text-primary">Modifier la fiche</summary>
+                            <form action={updateCustomer} className="mt-3 grid gap-2">
+                              <input type="hidden" name="customer_id" value={customer.id} />
+                              <label className="grid gap-1 text-xs">Nom<Input name="name" required maxLength={180} defaultValue={customer.name} /></label>
+                              <label className="grid gap-1 text-xs">Entreprise<Input name="company_name" maxLength={180} defaultValue={customer.company_name ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">E-mail<Input name="email" type="email" defaultValue={customer.email ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Téléphone<Input name="phone" maxLength={40} defaultValue={customer.phone ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Numéro fiscal<Input name="tax_number" maxLength={80} defaultValue={customer.tax_number ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Ville<Input name="city" maxLength={120} defaultValue={customer.city ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Pays<Input name="country_code" maxLength={2} defaultValue={customer.country_code ?? context.activeOrganization.country_code} /></label>
+                              <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="is_active" defaultChecked={customer.is_active} className="size-4 accent-primary" /> Client actif</label>
+                              <Button size="sm" type="submit">Enregistrer</Button>
+                            </form>
+                          </details>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         <p>{customer.email || "—"}</p>
