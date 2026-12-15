@@ -116,7 +116,10 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - [x] Validation stricte des dates calendaires pour les dépenses et autres revenus (refus des dates impossibles, pas seulement du format ISO).
 - [x] Filtres de période, catégorie et mode de paiement dans les historiques de dépenses et revenus.
 - [x] Filtres de recherche par numéro, statuts et périodes dans les historiques de factures et devis.
+- [x] Bloquer les remboursements antidatés avant les encaissements disponibles, et les remboursements antidatés avant un remboursement déjà enregistré.
+- [x] Refuser les paiements datés avant l'émission de la facture.
 - [ ] Vérifier les cas de factures échues, paiements partiels et paiements excédentaires.
+- [x] Indexer les clés étrangères des journaux d'audit financiers et des remboursements.
 - [x] Tests de sécurité SQL des tables d'avoirs/remboursements, des privilèges directs, des RPC et de la configuration \`SECURITY DEFINER\` / \`search_path\` vide.
 - [x] Refuser côté base l'acceptation d'un devis expiré, même par appel direct de la RPC ; conserver le refus et l'annulation possibles après expiration.
 - [ ] Renforcer les tests automatisés des calculs monétaires, permissions, dates et conversions devis-facture.
