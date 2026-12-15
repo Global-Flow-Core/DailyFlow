@@ -50,14 +50,16 @@ function memberRoleLabel(roleId: string, rolesById: Map<string, { name: string; 
 
 export default async function MembersPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("members");
-  const context = await getActiveBusinessContext();
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
+  ]);
   const role = await getUserOrganizationRole(
     context.supabase,
     context.activeOrganization.id,
     context.user.id,
   );
   const canManage = role === "owner" || role === "admin";
-  const params = searchParams ? await searchParams : {};
 
   if (!canManage) {
     return (
