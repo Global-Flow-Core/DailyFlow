@@ -133,6 +133,13 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   const selectedWeekday = new Date(selectedDate + "T00:00:00Z").getUTCDay();
   const weekStart = shiftDay(selectedDate, -((selectedWeekday + 6) % 7));
   const visibleDays = mode === "day" ? [selectedDate] : mode === "week" ? Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i)) : [];
+  const navigationStep = mode === "day" ? 1 : 7;
+  const previousDate = mode === "day" || mode === "week"
+    ? shiftDay(selectedDate, -navigationStep)
+    : shiftDay(month + "-01", -1);
+  const nextDate = mode === "day" || mode === "week"
+    ? shiftDay(selectedDate, navigationStep)
+    : shiftDay(shiftMonth(month, 1) + "-01", 0);
   const displayEvents = events.filter((event) => {
     const key = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(event.starts_at));
     if (mode === "day") return key === selectedDate;
@@ -225,11 +232,11 @@ export default async function CalendarPage({ searchParams }: PageProps) {
           </div>
           <div className="flex items-center gap-2">
             <Button asChild size="icon" variant="outline">
-              <Link href={"/calendar?month=" + shiftMonth(month, -1) + "&date=" + shiftDay(selectedDate, mode === "day" ? -1 : mode === "week" ? -7 : -30) + "&view=" + view + "&mode=" + mode} aria-label="Mois précédent"><ChevronLeft className="size-4" /></Link>
+              <Link href={"/calendar?month=" + previousDate.slice(0, 7) + "&date=" + previousDate + "&view=" + view + "&mode=" + mode + (searchTerm ? "&q=" + encodeURIComponent(searchTerm) : "")} aria-label="Période précédente"><ChevronLeft className="size-4" /></Link>
             </Button>
             <Button asChild size="sm" variant="outline"><Link href={"/calendar?month=" + today.slice(0, 7) + "&date=" + today + "&view=" + view + "&mode=" + mode}>Aujourd’hui</Link></Button>
             <Button asChild size="icon" variant="outline">
-              <Link href={"/calendar?month=" + shiftMonth(month, 1) + "&date=" + shiftDay(selectedDate, mode === "day" ? 1 : mode === "week" ? 7 : 30) + "&view=" + view + "&mode=" + mode} aria-label="Mois suivant"><ChevronRight className="size-4" /></Link>
+              <Link href={"/calendar?month=" + nextDate.slice(0, 7) + "&date=" + nextDate + "&view=" + view + "&mode=" + mode + (searchTerm ? "&q=" + encodeURIComponent(searchTerm) : "")} aria-label="Période suivante"><ChevronRight className="size-4" /></Link>
             </Button>
           </div>
         </CardHeader>
@@ -247,7 +254,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
               const dayKey = month + "-" + String(day).padStart(2, "0");
               const dayEvents = eventsByDay.get(dayKey) ?? [];
               return (
-                <div key={dayKey} className={`min-h-16 min-w-0 rounded-lg border p-1 sm:min-h-24 sm:p-2 ${dayKey === today ? "border-primary bg-primary/5" : "bg-card"}`}>
+                <Link key={dayKey} href={`/calendar?month=${month}&date=${dayKey}&view=${view}&mode=day${searchTerm ? "&q=" + encodeURIComponent(searchTerm) : ""}`} aria-label={`Afficher le ${day} ${monthLabel}`} className={`min-h-16 min-w-0 rounded-lg border p-1 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-24 sm:p-2 ${dayKey === selectedDate ? "border-primary ring-1 ring-primary/30" : dayKey === today ? "border-primary/60 bg-primary/5" : "bg-card"}`}>
                   <span className={`text-[11px] font-semibold sm:text-xs ${dayKey === today ? "text-primary" : "text-muted-foreground"}`}>{day}</span>
                   <div className="mt-1 space-y-1">
                     {dayEvents.slice(0, 2).map((event) => (
@@ -257,7 +264,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                     ))}
                     {dayEvents.length > 2 ? <p className="text-[9px] text-muted-foreground">+{dayEvents.length - 2} autres</p> : null}
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>
