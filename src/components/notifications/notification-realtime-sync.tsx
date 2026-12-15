@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, MessageSquare, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
 import { playMessageSound, unlockMessageAudio, type MessageSound } from "@/lib/notification-sounds";
@@ -25,7 +24,6 @@ export function NotificationRealtimeSync({
   sound: MessageSound;
   volume: number;
 }) {
-  const router = useRouter();
   const [messageAlert, setMessageAlert] = useState(false);
   const [calendarAlert, setCalendarAlert] = useState<string | null>(null);
 
@@ -61,7 +59,6 @@ export function NotificationRealtimeSync({
               alertTimeout = setTimeout(() => setMessageAlert(false), 6500);
               if (soundEnabled) playMessageSound(sound, volume);
             }
-            router.refresh();
           }
         },
       )
@@ -123,7 +120,7 @@ export function NotificationRealtimeSync({
       window.removeEventListener("keydown", unlockAudio);
       void supabase.removeChannel(channel);
     };
-  }, [organizationId, router, userId, soundEnabled, sound, volume]);
+  }, [organizationId, userId, soundEnabled, sound, volume]);
 
   return messageAlert || calendarAlert ? (
     <div className="fixed right-4 top-20 z-50 flex max-w-sm items-start gap-3 rounded-xl border border-primary/30 bg-card p-4 shadow-xl" role="status" aria-live="polite">
