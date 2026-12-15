@@ -194,3 +194,32 @@ export async function assignGoalToTeam(formData: FormData) {
   revalidatePath("/goals");
   redirect("/goals?success=team-assigned");
 }
+
+
+export async function removeGoalTeamMember(formData: FormData) {
+  const context = await getGoalContext();
+  const teamId = textValue(formData, "team_id");
+  const userId = textValue(formData, "user_id");
+  if (!/^[0-9a-f-]{36}$/i.test(teamId) || !/^[0-9a-f-]{36}$/i.test(userId)) redirect("/goals?error=invalid");
+  const { error } = await context.supabase.rpc("remove_goal_team_member", {
+    p_organization_id: context.activeOrganization.id,
+    p_team_id: teamId,
+    p_user_id: userId,
+  });
+  if (error) redirect("/goals?error=team-member-remove");
+  revalidatePath("/goals");
+  redirect("/goals?success=team-member-removed");
+}
+
+export async function archiveGoalTeam(formData: FormData) {
+  const context = await getGoalContext();
+  const teamId = textValue(formData, "team_id");
+  if (!/^[0-9a-f-]{36}$/i.test(teamId)) redirect("/goals?error=invalid");
+  const { error } = await context.supabase.rpc("archive_goal_team", {
+    p_organization_id: context.activeOrganization.id,
+    p_team_id: teamId,
+  });
+  if (error) redirect("/goals?error=team-archive");
+  revalidatePath("/goals");
+  redirect("/goals?success=team-archived");
+}
