@@ -48,6 +48,24 @@ begin
   ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 2 then
     raise exception 'goal_assignment_rpc_security_configuration_invalid';
   end if;
+  if not (select relrowsecurity from pg_class where oid='public.goal_notifications'::regclass) then
+    raise exception 'goal_notifications_rls_not_enabled';
+  end if;
+  if has_table_privilege('authenticated','public.goal_notifications','INSERT')
+     or has_table_privilege('authenticated','public.goal_notifications','UPDATE')
+     or has_table_privilege('authenticated','public.goal_notifications','DELETE') then
+    raise exception 'direct_goal_notification_writes_must_be_revoked';
+  end if;
+  if has_function_privilege('anon','public.mark_goal_notification_read(uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.mark_goal_notification_read(uuid)','EXECUTE') then
+    raise exception 'goal_notification_read_rpc_grants_invalid';
+  end if;
+  if (select count(*) from pg_proc p where p.oid in (
+    'public.assign_goal_to_member(uuid,uuid,uuid,uuid)'::regprocedure,
+    'public.mark_goal_notification_read(uuid)'::regprocedure
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 2 then
+    raise exception 'goal_notification_rpc_security_configuration_invalid';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
