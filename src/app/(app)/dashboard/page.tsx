@@ -204,12 +204,43 @@ export default async function DashboardPage() {
     timeZone: timezone, month: "long", year: "numeric",
   }).format(new Date());
 
-  const { data, error } = await context.supabase.rpc("get_finance_report_summary", {
-    p_organization_id: context.activeOrganization.id,
-    p_location_id: context.activeLocation?.id ?? null,
-    p_start_date: startDate,
-    p_end_date: endDate,
+  const trendStartMs = Date.parse(`${startDate}T00:00:00.000Z`);
+  const trendDays = Number(day);
+  const trendBuckets = Math.min(6, trendDays);
+  const trendRanges = Array.from({ length: trendBuckets }, (_, index) => {
+    const firstOffset = Math.floor(index * trendDays / trendBuckets);
+    const lastOffset = Math.floor((index + 1) * trendDays / trendBuckets) - 1;
+    const bucketFrom = new Date(trendStartMs + firstOffset * 86_400_000).toISOString().slice(0, 10);
+    const bucketTo = new Date(trendStartMs + lastOffset * 86_400_000).toISOString().slice(0, 10);
+    return { bucketFrom, bucketTo };
   });
+
+  // Load the monthly KPIs and chart buckets together to avoid serial network waits.
+  const [{ data, error }, dashboardTrendResults] = await Promise.all([
+    context.supabase.rpc("get_finance_report_summary", {
+      p_organization_id: context.activeOrganization.id,
+      p_location_id: context.activeLocation?.id ?? null,
+      p_start_date: startDate,
+      p_end_date: endDate,
+    }),
+    Promise.all(trendRanges.map(async ({ bucketFrom, bucketTo }) => {
+      const result = await context.supabase.rpc("get_finance_report_summary", {
+        p_organization_id: context.activeOrganization.id,
+        p_location_id: context.activeLocation?.id ?? null,
+        p_start_date: bucketFrom,
+        p_end_date: bucketTo,
+      });
+      if (result.error || !result.data?.[0]) return null;
+      const bucket = result.data[0] as FinanceSummary;
+      return {
+        label: bucketFrom === bucketTo
+          ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(bucketFrom + "T00:00:00Z"))
+          : bucketFrom.slice(8, 10) + "/" + bucketFrom.slice(5, 7) + "–" + bucketTo.slice(8, 10) + "/" + bucketTo.slice(5, 7),
+        receipts: Number(bucket.sales_received_minor) + Number(bucket.invoice_received_minor) + Number(bucket.other_revenue_minor),
+        expenses: Number(bucket.expenses_minor),
+      };
+    })),
+  ]);
   const summary = !error && data?.[0] ? data[0] as FinanceSummary : null;
   const sales = summary ? Number(summary.sales_received_minor) : 0;
   const invoices = summary ? Number(summary.invoice_received_minor) : 0;
@@ -222,33 +253,6 @@ export default async function DashboardPage() {
       Number(summary.other_revenue_count) + Number(summary.expense_count)
     : null;
   const currency = context.activeOrganization.base_currency;
-
-  const trendStartMs = Date.parse(`${startDate}T00:00:00.000Z`);
-  const trendDays = Number(day);
-  const trendBuckets = Math.min(6, trendDays);
-  const dashboardTrendResults = await Promise.all(
-    Array.from({ length: trendBuckets }, async (_, index) => {
-      const firstOffset = Math.floor(index * trendDays / trendBuckets);
-      const lastOffset = Math.floor((index + 1) * trendDays / trendBuckets) - 1;
-      const bucketFrom = new Date(trendStartMs + firstOffset * 86_400_000).toISOString().slice(0, 10);
-      const bucketTo = new Date(trendStartMs + lastOffset * 86_400_000).toISOString().slice(0, 10);
-      const result = await context.supabase.rpc("get_finance_report_summary", {
-        p_organization_id: context.activeOrganization.id,
-        p_location_id: context.activeLocation?.id ?? null,
-        p_start_date: bucketFrom,
-        p_end_date: bucketTo,
-      });
-      if (result.error || !result.data?.[0]) return null;
-      const bucket = result.data[0] as FinanceSummary;
-      return {
-        label: bucketFrom === bucketTo
-          ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(bucketFrom + "T00:00:00Z"))
-          : `${bucketFrom.slice(8, 10)}/${bucketFrom.slice(5, 7)}–${bucketTo.slice(8, 10)}/${bucketTo.slice(5, 7)}`,
-        receipts: Number(bucket.sales_received_minor) + Number(bucket.invoice_received_minor) + Number(bucket.other_revenue_minor),
-        expenses: Number(bucket.expenses_minor),
-      };
-    }),
-  );
   const dashboardTrend = dashboardTrendResults.filter((point): point is NonNullable<typeof point> => point !== null);
 
   return (
