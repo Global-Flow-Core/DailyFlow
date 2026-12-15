@@ -17,10 +17,12 @@ type FinanceSummary = {
   invoice_received_minor: number | string;
   other_revenue_minor: number | string;
   expenses_minor: number | string;
+  invoice_refunds_minor: number | string;
   sales_payment_count: number | string;
   invoice_payment_count: number | string;
   other_revenue_count: number | string;
   expense_count: number | string;
+  invoice_refund_count: number | string;
 };
 type TrendPoint = { label: string; revenue: number; expenses: number; net: number };
 type PageProps = {
@@ -52,10 +54,14 @@ function linePath(values: number[], max: number) {
 function cashIn(row: FinanceSummary) {
   return Number(row.sales_received_minor) + Number(row.invoice_received_minor) + Number(row.other_revenue_minor);
 }
+function cashOut(row: FinanceSummary) {
+  return Number(row.expenses_minor) + Number(row.invoice_refunds_minor);
+}
 function emptySummary(): FinanceSummary {
   return {
     sales_received_minor: 0, invoice_received_minor: 0, other_revenue_minor: 0, expenses_minor: 0,
     sales_payment_count: 0, invoice_payment_count: 0, other_revenue_count: 0, expense_count: 0,
+    invoice_refunds_minor: 0, invoice_refund_count: 0,
   };
 }
 const numberFormat = new Intl.NumberFormat("fr-FR");
@@ -111,9 +117,11 @@ export default async function FinancesPage({ searchParams }: PageProps) {
   const summary = (summaryResult.data?.[0] ?? emptySummary()) as FinanceSummary;
   const receipts = cashIn(summary);
   const expensesTotal = Number(summary.expenses_minor);
-  const net = receipts - expensesTotal;
+  const refundsTotal = Number(summary.invoice_refunds_minor);
+  const cashOutTotal = expensesTotal + refundsTotal;
+  const net = receipts - cashOutTotal;
   const operations = Number(summary.sales_payment_count) + Number(summary.invoice_payment_count)
-    + Number(summary.other_revenue_count) + Number(summary.expense_count);
+    + Number(summary.other_revenue_count) + Number(summary.expense_count) + Number(summary.invoice_refund_count);
   const currency = context.activeOrganization.base_currency as CurrencyCode;
 
   // Six to twelve real intervals are calculated inside the selected period.
@@ -135,7 +143,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
     if (result.error || !result.data?.[0]) return null;
     const row = result.data[0] as FinanceSummary;
     const revenue = cashIn(row);
-    const expense = Number(row.expenses_minor);
+    const expense = cashOut(row);
     return {
       label: bucketFrom === bucketTo ? bucketFrom.slice(8, 10) + "/" + bucketFrom.slice(5, 7)
         : bucketFrom.slice(8, 10) + "/" + bucketFrom.slice(5, 7) + "–" + bucketTo.slice(8, 10) + "/" + bucketTo.slice(5, 7),
@@ -164,7 +172,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
   const forecastReady = forecastResults.every((result) => !result.error && Boolean(result.data?.[0]));
   const forecastRows = forecastResults.map((result) => result.data?.[0] as FinanceSummary | undefined);
   const avgMonthlyRevenue = forecastReady ? forecastRows.reduce((sum, row) => sum + cashIn(row!), 0) / 3 : 0;
-  const avgMonthlyExpenses = forecastReady ? forecastRows.reduce((sum, row) => sum + Number(row!.expenses_minor), 0) / 3 : 0;
+  const avgMonthlyExpenses = forecastReady ? forecastRows.reduce((sum, row) => sum + cashOut(row!), 0) / 3 : 0;
   const estimatedQuarterNet = (avgMonthlyRevenue - avgMonthlyExpenses) * 3;
 
   const comparison = canCompareLocations && selectedLocationId === null
@@ -174,7 +182,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
           p_start_date: from, p_end_date: to,
         });
         const row = !result.error && result.data?.[0] ? result.data[0] as FinanceSummary : null;
-        return row ? { id: location.id, name: location.name, revenue: cashIn(row), expenses: Number(row.expenses_minor), net: cashIn(row) - Number(row.expenses_minor) } : null;
+        return row ? { id: location.id, name: location.name, revenue: cashIn(row), expenses: cashOut(row), net: cashIn(row) - cashOut(row) } : null;
       }))
     : [];
   const comparisonRows = comparison.filter((row): row is NonNullable<typeof row> => row !== null);
