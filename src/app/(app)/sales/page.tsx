@@ -177,7 +177,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="df-card">
+        <Card className="df-card border-border/70 bg-gradient-to-br from-card to-primary/[0.035] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <CardContent className="p-5">
             <p className="text-sm text-muted-foreground">Ventes affichées</p>
             <p className="mt-2 text-2xl font-semibold tabular-nums">{saleList.length}</p>
@@ -312,9 +312,9 @@ export default async function SalesPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Les brouillons et ventes validées apparaîtront ici.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="overflow-x-auto rounded-xl border border-border/70">
               <table className={`w-full ${canViewFinancials ? "min-w-[900px]" : "min-w-[680px]"} text-left text-sm`}>
-                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground backdrop-blur-sm">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">Vente</th>
                     <th scope="col" className="px-4 py-3 font-medium">Client</th>
@@ -331,7 +331,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
                 </thead>
                 <tbody className="divide-y">
                   {saleList.map((sale) => (
-                    <tr key={sale.id} className="hover:bg-muted/20">
+                    <tr key={sale.id} className="transition-colors hover:bg-accent/40">
                       <td className="px-4 py-3">
                         <p className="font-medium">{sale.sale_number}</p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
