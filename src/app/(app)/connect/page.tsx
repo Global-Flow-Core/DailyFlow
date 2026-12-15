@@ -8,7 +8,6 @@ import {
   markCommunicationNotificationRead,
   sendCommunicationMessage,
   voteCommunicationPoll,
-  markCommunicationSpaceRead,
   moderateCommunicationMessageReport,
   reportCommunicationMessage,
   startDirectCommunication,
@@ -20,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { ConversationReadTracker } from "@/components/connect/conversation-read-tracker";
 
 export const metadata: Metadata = { title: "DailyFlow Connect" };
 
@@ -207,6 +207,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
 
         <div className="min-w-0 space-y-4">
           {selectedSpace ? <>
+            <ConversationReadTracker spaceId={selectedSpace.id} />
             <Card><CardContent className="flex items-center justify-between gap-3 p-4">
               <div className="min-w-0"><h2 className="truncate font-semibold">{selectedSpace.title}</h2><p className="text-xs text-muted-foreground">{selectedSpace.space_type === "direct" ? `Conversation privée avec ${directPeerBySpace.get(selectedSpace.id) ?? "un membre"}` : `${selectedSpaceLabel} · ${selectedSpace.space_type === "announcement" ? "Annonces" : "Discussion d’équipe"}`}</p></div>
               <Badge variant="outline"><LockKeyhole className="mr-1 size-3" /> Privé</Badge>
@@ -215,7 +216,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
             <Card>
               <CardHeader className="pb-2"><CardTitle className="text-base">Messages et annonces</CardTitle><CardDescription>Les messages sont visibles uniquement par les membres de cet espace.</CardDescription></CardHeader>
               <CardContent className="space-y-3">
-                <div className="flex justify-end"><form action={markCommunicationSpaceRead}><input type="hidden" name="spaceId" value={selectedSpace.id} /><Button type="submit" size="sm" variant="outline"><CheckCheck className="mr-1 size-4" /> Confirmer la lecture</Button></form></div>
+                
                 <div className="max-h-[440px] space-y-3 overflow-y-auto rounded-lg bg-muted/20 p-3">
                   {(messagesResult.data ?? []).map((message) => {
                     const mine = message.sender_id === context.user.id;
