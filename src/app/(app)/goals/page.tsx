@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, Flag, Target, TrendingUp } from "lucide-react";
 
-import { addGoalTeamMember, archiveGoalTeam, assignGoalToMember, assignGoalToTeam, createGoal, createGoalCampaign, createGoalTeam, removeGoalTeamMember, updateGoalProgress } from "@/app/actions/goals";
+import { addGoalTeamMember, archiveGoalTeam, assignGoalToMember, assignGoalToTeam, createGoal, createGoalCampaign, createGoalTeam, removeGoalTeamMember, revokeGoalAssignment, revokeGoalTeamAssignment, updateGoalProgress } from "@/app/actions/goals";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,8 @@ const errors: Record<string, string> = {
   "campaign-invalid": "Vérifiez les informations et sélectionnez au moins deux établissements.",
   "campaign-location": "Un des établissements sélectionnés est inactif ou inaccessible.",
   "campaign-save": "La création de l’objectif multi-établissements a échoué.",
+  "assignment-revoke": "Impossible de retirer cette affectation individuelle.",
+  "team-assignment-revoke": "Impossible de retirer cette affectation collective.",
 };
 
 function dateLabel(value: string) {
@@ -90,7 +92,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   }));
   const metricValues = new Map(metricResults);
 
-  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult, leaderboardResult, locationsResult, campaignLinksResult] = await Promise.all([
+  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult, leaderboardResult, locationsResult, campaignLinksResult, assignmentEventsResult] = await Promise.all([
     context.supabase.from("goal_assignments").select("goal_id,user_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
     canManage ? context.supabase.rpc("list_goal_members", { p_organization_id: context.activeOrganization.id }) : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_teams").select("id,name,description").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name"),
@@ -101,6 +103,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     canManage ? context.supabase.rpc("get_goal_leaderboard", { p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
     canManage ? context.supabase.from("locations").select("id,name").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_campaign_locations").select("campaign_id,location_id,goal_id").eq("organization_id", context.activeOrganization.id),
+    canManage ? context.supabase.from("goal_assignment_events").select("id,goal_id,target_user_id,team_id,event_type,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [], error: null }),
   ]);
   if (assignmentsResult.error) throw new Error("Impossible de charger les affectations des objectifs.");
   if (membersResult.error) throw new Error("Impossible de charger les membres disponibles.");
@@ -109,6 +112,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   if (productsResult.error) throw new Error("Impossible de charger les produits suivis en stock.");
   if (leaderboardResult.error) throw new Error("Impossible de charger le classement des objectifs.");
   if (locationsResult.error || campaignLinksResult.error) throw new Error("Impossible de charger les objectifs multi-établissements.");
+  if (assignmentEventsResult.error) throw new Error("Impossible de charger l’historique des affectations.");
   const campaignLinks = campaignLinksResult.data ?? [];
   const campaignIds = [...new Set(campaignLinks.map((item) => item.campaign_id))];
   const campaignGoalIds = [...new Set(campaignLinks.map((item) => item.goal_id))];
@@ -127,6 +131,14 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     return [goal.id, Number(data ?? 0)] as const;
   }));
   const campaignMetricValues = new Map(campaignMetrics);
+  const campaignLeaderboardResults = canManage ? await Promise.all((campaignsResult.data ?? []).map(async (campaign) => {
+    const { data, error: rankingError } = await context.supabase.rpc("get_goal_campaign_leaderboard", {
+      p_organization_id: context.activeOrganization.id, p_campaign_id: campaign.id, p_limit: 10,
+    });
+    if (rankingError) throw new Error("Impossible de charger le classement consolidé des objectifs.");
+    return [campaign.id, data ?? []] as const;
+  })) : [];
+  const campaignLeaderboards = new Map(campaignLeaderboardResults);
   const campaignGoalsById = new Map(campaignGoals.map((goal) => [goal.id, goal]));
   const campaignLocationsByCampaign = new Map<string, typeof campaignLinks>();
   for (const link of campaignLinks) {
@@ -182,6 +194,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
       {params.success === "assigned" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">L’objectif a été attribué au membre sélectionné.</p> : null}
       {params.success === "team-created" || params.success === "team-member" || params.success === "team-assigned" || params.success === "team-member-removed" || params.success === "team-archived" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">{params.success === "team-created" ? "Équipe créée." : params.success === "team-member" ? "Membre ajouté à l’équipe." : params.success === "team-assigned" ? "Objectif attribué à l’équipe." : params.success === "team-member-removed" ? "Membre retiré de l’équipe." : "Équipe archivée."}</p> : null}
       {params.success === "campaign-created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Objectif créé pour les établissements sélectionnés.</p> : null}
+      {params.success === "assignment-revoked" || params.success === "team-assignment-revoked" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">{params.success === "assignment-revoked" ? "Affectation individuelle retirée." : "Affectation de l’équipe retirée."}</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -340,6 +353,8 @@ export default async function GoalsPage({ searchParams }: PageProps) {
                     <div className="shrink-0 sm:text-right"><p className="text-lg font-semibold tabular-nums">{goal.goal_type === "sales_revenue" || goal.goal_type === "expense_limit" ? formatMoney(Math.round(current * 10 ** currencyExponent(context.activeOrganization.base_currency as CurrencyCode)), context.activeOrganization.base_currency as CurrencyCode) : current.toLocaleString("fr-FR")} / {goal.goal_type === "sales_revenue" || goal.goal_type === "expense_limit" ? formatMoney(Math.round(target * 10 ** currencyExponent(context.activeOrganization.base_currency as CurrencyCode)), context.activeOrganization.base_currency as CurrencyCode) : target.toLocaleString("fr-FR")} {goal.goal_type === "sales_revenue" || goal.goal_type === "expense_limit" ? "" : goal.unit_label}</p><p className="text-xs text-muted-foreground">{goal.goal_type === "expense_limit" ? rawPercent + "% du plafond utilisé" : percent + "% réalisé"}</p></div>
                   </div>
                   <div role="progressbar" aria-label={"Progression de l’objectif " + goal.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"><div className={overLimit || overdue ? "h-full rounded-full bg-destructive" : reached ? "h-full rounded-full bg-emerald-500" : "h-full rounded-full bg-primary"} style={{ width: percent + "%" }}/></div>
+                  {canManage && (teamAssignmentsByGoal.get(goal.id) ?? []).length > 0 ? <div className="mt-2 flex flex-wrap gap-2">{(teamAssignmentsByGoal.get(goal.id) ?? []).map((teamId) => <form key={teamId} action={revokeGoalTeamAssignment}><input type="hidden" name="goal_id" value={goal.id}/><input type="hidden" name="team_id" value={teamId}/><Button type="submit" size="sm" variant="ghost" className="h-7 px-2 text-xs text-destructive">Retirer {teamLabels.get(teamId) ?? "l’équipe"}</Button></form>)}</div> : null}
+                  {canManage && (assignmentsByGoal.get(goal.id) ?? []).length > 0 ? <div className="mt-2 flex flex-wrap gap-2">{(assignmentsByGoal.get(goal.id) ?? []).map((userId) => <form key={userId} action={revokeGoalAssignment}><input type="hidden" name="goal_id" value={goal.id}/><input type="hidden" name="user_id" value={userId}/><Button type="submit" size="sm" variant="ghost" className="h-7 px-2 text-xs text-destructive">Retirer {memberLabels.get(userId) ?? "le membre"}</Button></form>)}</div> : null}
                   {canManage && goal.status === "active" && goalTeams.length ? <form action={assignGoalToTeam} className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"><input type="hidden" name="goal_id" value={goal.id}/><label className="grid flex-1 gap-1 text-xs font-medium">Attribuer à une équipe<select name="team_id" required defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="" disabled>Choisir une équipe…</option>{goalTeams.filter((team) => (teamMembersByTeam.get(team.id) ?? []).length > 0).map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label><Button type="submit" size="sm" variant="outline" disabled={goalTeams.every((team) => (teamMembersByTeam.get(team.id) ?? []).length === 0)}>Attribuer à l’équipe</Button></form> : null}
                   {canManage && goal.status === "active" ? <form action={assignGoalToMember} className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"><input type="hidden" name="goal_id" value={goal.id}/><label className="grid flex-1 gap-1 text-xs font-medium">Attribuer à un membre actif<select name="user_id" required defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="" disabled>Choisir un membre…</option>{goalMembers.map((member) => <option key={member.user_id} value={member.user_id}>{member.email} · {member.role_name}</option>)}</select></label><Button type="submit" size="sm" variant="outline">Attribuer</Button></form> : null}
                   {canManage && goal.goal_type === "manual" && goal.status === "active" ? <form action={updateGoalProgress} className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"><input type="hidden" name="goal_id" value={goal.id}/><label className="grid flex-1 gap-1 text-xs font-medium">Progression actuelle ({goal.unit_label})<Input name="current_value" type="number" min="0" step="0.01" required defaultValue={String(goal.current_value)}/></label><Button type="submit" size="sm" variant="outline">Mettre à jour</Button></form> : null}
