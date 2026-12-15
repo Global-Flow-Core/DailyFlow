@@ -312,6 +312,41 @@ begin
      or position('ta.organization_id' in pg_get_functiondef('public.get_goal_leaderboard(uuid,uuid,integer)'::regprocedure))=0 then
     raise exception 'location_goal_leaderboard_team_snapshot_join_invalid';
   end if;
+  if not (select relrowsecurity from pg_class where oid='public.goal_performance_snapshots'::regclass) then
+    raise exception 'goal_performance_snapshots_rls_not_enabled';
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='goal_performance_snapshots'
+    and policyname='goal_performance_snapshots_deny_client_read' and qual='false'
+    and roles @> array['authenticated']::name[]) then
+    raise exception 'goal_performance_snapshots_deny_policy_missing';
+  end if;
+  if has_table_privilege('authenticated','public.goal_performance_snapshots','SELECT')
+     or has_table_privilege('authenticated','public.goal_performance_snapshots','INSERT')
+     or has_table_privilege('authenticated','public.goal_performance_snapshots','UPDATE')
+     or has_table_privilege('authenticated','public.goal_performance_snapshots','DELETE')
+     or has_table_privilege('anon','public.goal_performance_snapshots','SELECT') then
+    raise exception 'goal_performance_snapshots_direct_access_must_be_revoked';
+  end if;
+  if has_function_privilege('anon','private.capture_goal_performance_snapshots()','EXECUTE')
+     or has_function_privilege('authenticated','private.capture_goal_performance_snapshots()','EXECUTE') then
+    raise exception 'goal_performance_snapshot_capture_must_be_service_only';
+  end if;
+  if has_function_privilege('anon','public.get_goal_performance_history(uuid,uuid,uuid,date,date)','EXECUTE')
+     or not has_function_privilege('authenticated','public.get_goal_performance_history(uuid,uuid,uuid,date,date)','EXECUTE') then
+    raise exception 'goal_performance_history_rpc_grants_invalid';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='public.get_goal_performance_history(uuid,uuid,uuid,date,date)'::regprocedure
+    and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'goal_performance_history_rpc_security_configuration_invalid';
+  end if;
+  if exists(select 1 from pg_constraint where conrelid='public.goal_performance_snapshots'::regclass
+    and conname='goal_performance_snapshots_goal_fk') then
+    raise exception 'goal_performance_history_must_survive_goal_deletion';
+  end if;
+  if not exists(select 1 from cron.job where jobname='dailyflow-goal-performance-snapshots'
+    and schedule='15 * * * *') then
+    raise exception 'goal_performance_snapshot_cron_missing_or_invalid';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
