@@ -1,6 +1,10 @@
 -- Read-only security assertions for DailyFlow Phase 3C budgets.
 do $$
 begin
+  if to_regclass('public.budget_audit_budget_fk_idx') is null
+     or to_regclass('public.budget_audit_actor_id_idx') is null then
+    raise exception 'budget_audit_foreign_key_indexes_missing';
+  end if;
   if not (select relrowsecurity from pg_class where oid='public.budgets'::regclass) then
     raise exception 'budgets_rls_not_enabled';
   end if;
