@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, PiggyBank, TrendingDown } from "lucide-react";
 
-import { archiveBudget, createBudget } from "@/app/actions/finance";
+import { createBudget } from "@/app/actions/finance";
 import { PageHeader } from "@/components/page-header";
 import { BudgetArchiveButton } from "@/components/finance/budget-archive-button";
 import { Badge } from "@/components/ui/badge";
@@ -123,7 +123,7 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
                       <div className="text-left sm:text-right"><p className="font-semibold tabular-nums">{formatMoney(actual, item.currency as CurrencyCode)} / {formatMoney(planned, item.currency as CurrencyCode)}</p><p className="text-xs text-muted-foreground">{item.expense_count} dépense(s) · {ratio}% utilisé</p></div>
                     </div>
                     <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"><div className={over ? "h-full rounded-full bg-destructive" : "h-full rounded-full bg-primary"} style={{ width: Math.min(ratio, 100) + "%" }}/></div>
-                    {canManage && item.status === "active" ? <div className="mt-3 flex justify-end"><BudgetArchiveButton budgetId={item.budget_id} action={archiveBudget}/></div> : null}
+                    {canManage && item.status === "active" ? <div className="mt-3 flex justify-end"><BudgetArchiveButton budgetId={item.budget_id}/></div> : null}
                     {over ? <p className="mt-2 text-xs text-destructive">Dépassement : {formatMoney(actual-planned, item.currency as CurrencyCode)}.</p> : <p className="mt-2 text-xs text-muted-foreground">Reste disponible : {formatMoney(planned-actual, item.currency as CurrencyCode)}.</p>}
                   </div>
                 );
