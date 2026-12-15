@@ -69,7 +69,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         </p>
       ) : null}
 
-      <Card className="df-card">
+      <Card className="df-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
         <CardHeader>
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
