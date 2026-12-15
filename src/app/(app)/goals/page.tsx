@@ -229,7 +229,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   // Détecte les objectifs collectifs dont le rythme actuel compromet l'échéance.
   const teamRiskSignals: Array<{
     goal_id: string; goal_title: string; team_id: string; team_name: string;
-    current_percent: number; expected_percent: number; due_on: string;
+    current_percent: number; expected_percent: number; due_on: string; goal_type: string;
     severity: "overdue" | "at_risk";
   }> = [];
   for (const goal of goals ?? []) {
@@ -240,7 +240,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
             goal_id: goal.id, goal_title: goal.title, team_id: teamId,
             team_name: teamLabels.get(teamId) ?? "Équipe",
             current_percent: Math.min(100, Math.max(0, Math.round((goal.goal_type === "manual" ? Number(goal.current_value) : metricValues.get(goal.id) ?? 0) / Number(goal.target_value) * 100))),
-            expected_percent: 100, due_on: goal.due_on, severity: "overdue",
+            expected_percent: 100, due_on: goal.due_on, goal_type: goal.goal_type, severity: "overdue",
           });
         }
       }
@@ -255,13 +255,18 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     const expectedPercent = Math.round(elapsedDays / totalDays * 100);
     const currentValue = goal.goal_type === "manual" ? Number(goal.current_value) : metricValues.get(goal.id) ?? 0;
     const currentPercent = Math.min(100, Math.max(0, Math.round(currentValue / Number(goal.target_value) * 100)));
-    if (expectedPercent - currentPercent < 15) continue;
+    // Pour un plafond de dépenses, dépasser le rythme budgétaire est le risque ;
+    // pour les autres objectifs, c'est au contraire un retard de progression.
+    const paceGap = goal.goal_type === "expense_limit"
+      ? currentPercent - expectedPercent
+      : expectedPercent - currentPercent;
+    if (paceGap < 15) continue;
     for (const teamId of teamAssignmentsByGoal.get(goal.id) ?? []) {
       teamRiskSignals.push({
         goal_id: goal.id, goal_title: goal.title, team_id: teamId,
         team_name: teamLabels.get(teamId) ?? "Équipe",
         current_percent: currentPercent, expected_percent: expectedPercent,
-        due_on: goal.due_on, severity: "at_risk",
+        due_on: goal.due_on, goal_type: goal.goal_type, severity: "at_risk",
       });
     }
   }
@@ -412,7 +417,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
             {teamRiskSignals.length ? teamRiskSignals.slice(0, 12).map((signal) => (
               <div key={signal.team_id + ":" + signal.goal_id} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><Badge variant={signal.severity === "overdue" ? "destructive" : "warning"}>{signal.severity === "overdue" ? "En retard" : "À surveiller"}</Badge><span className="text-sm font-semibold">{signal.team_name}</span></div><p className="mt-1 truncate text-sm">{signal.goal_title}</p><p className="text-xs text-muted-foreground">Échéance : {dateLabel(signal.due_on)}</p></div>
-                <div className="shrink-0 text-left sm:text-right"><p className="text-sm font-semibold tabular-nums">{signal.current_percent}% réalisé</p>{signal.severity === "at_risk" ? <p className="text-xs text-muted-foreground">Rythme attendu : {signal.expected_percent}%</p> : <p className="text-xs text-destructive">Échéance dépassée</p>}</div>
+                <div className="shrink-0 text-left sm:text-right"><p className="text-sm font-semibold tabular-nums">{signal.current_percent}% {signal.goal_type === "expense_limit" ? "du plafond consommé" : "réalisé"}</p>{signal.severity === "at_risk" ? <p className="text-xs text-muted-foreground">{signal.goal_type === "expense_limit" ? "Consommation budgétaire attendue" : "Rythme attendu"} : {signal.expected_percent}%</p> : <p className="text-xs text-destructive">Échéance dépassée</p>}</div>
               </div>
             )) : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucune alerte : les objectifs collectifs suivent leur rythme ou sont déjà terminés.</p>}
             {teamRiskSignals.length > 12 ? <p className="text-xs text-muted-foreground">12 alertes affichées sur {teamRiskSignals.length}.</p> : null}
