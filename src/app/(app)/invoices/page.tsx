@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, FileText } from "lucide-react";
 
-import { createInvoice, recordInvoicePayment } from "@/app/actions/finance";
+import { createInvoice, recordInvoicePayment, createInvoiceCreditNote, recordInvoiceRefund } from "@/app/actions/finance";
 import { DocumentItemsEditor } from "@/components/finance/document-items-editor";
 import { CancelInvoiceButton } from "@/components/finance/cancel-invoice-button";
 import { PageHeader } from "@/components/page-header";
@@ -26,9 +26,15 @@ const errors: Record<string,string> = {
   "payment-save":"Le paiement n'a pas pu être enregistré.",
   "not-cancellable":"Seules les factures non réglées peuvent être annulées.",
   "cancel-save":"La facture n'a pas pu être annulée. Réessayez.",
+  "invalid-credit-note":"Vérifiez le montant, le motif et la date de l'avoir.",
+  "credit-note-invalid":"Le montant de l'avoir dépasse le montant encore facturable.",
+  "credit-note-save":"L'avoir n'a pas pu être créé.",
+  "invalid-refund":"Vérifiez le montant et les informations du remboursement.",
+  "refund-invalid":"Le remboursement dépasse le montant réellement remboursable.",
+  "refund-save":"Le remboursement n'a pas pu être enregistré.",
 };
 const paymentLabels: Record<string,string> = { cash:"Espèces", mobile_money:"Mobile Money", bank_transfer:"Virement", card:"Carte", other:"Autre" };
-const statusLabels: Record<string,string> = { sent:"Envoyée", partially_paid:"Partiellement payée", paid:"Payée", cancelled:"Annulée" };
+const statusLabels: Record<string,string> = { sent:"Envoyée", partially_paid:"Partiellement payée", paid:"Payée", cancelled:"Annulée", credited:"Soldée par avoir" };
 
 export default async function InvoicesPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("invoices");
@@ -63,12 +69,14 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
   const invoices = invoicesData ?? [];
   const customers = customersData ?? [];
   const invoiceIds = invoices.map(item=>item.id);
-  const [{data: itemRows,error:itemError},{data: paymentRows,error:paymentError},{data: auditRows,error:auditError}] = invoiceIds.length ? await Promise.all([
+  const [{data: itemRows,error:itemError},{data: paymentRows,error:paymentError},{data: auditRows,error:auditError},{data: creditRows,error:creditError},{data: refundRows,error:refundError}] = invoiceIds.length ? await Promise.all([
     context.supabase.from("invoice_items").select("id,invoice_id,description,quantity,unit_price_minor,discount_minor,tax_rate_bps,tax_minor,line_total_minor").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds),
     context.supabase.from("invoice_payments").select("id,invoice_id,amount_minor,currency,payment_method,received_at,reference").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds).order("received_at",{ascending:false}),
     context.supabase.from("invoice_audit_events").select("id,invoice_id,action,actor_id,created_at").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds).order("created_at",{ascending:false}),
-  ]) : [{data:[],error:null},{data:[],error:null},{data:[],error:null}];
-  if (itemError || paymentError || auditError) throw new Error("Impossible de charger les détails des factures.");
+    context.supabase.from("invoice_credit_notes").select("id,invoice_id,credit_note_number,amount_minor,reason,issued_on,created_at").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds).order("issued_on",{ascending:false}),
+    context.supabase.from("invoice_refunds").select("id,invoice_id,credit_note_id,amount_minor,payment_method,reference,refunded_at,created_at").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds).order("refunded_at",{ascending:false}),
+  ]) : [{data:[],error:null},{data:[],error:null},{data:[],error:null},{data:[],error:null},{data:[],error:null}];
+  if (itemError || paymentError || auditError || creditError || refundError) throw new Error("Impossible de charger les détails des factures.");
   const customerNames = new Map(customers.map(customer=>[customer.id,customer.company_name || customer.name]));
   const itemsByInvoice = new Map<string,typeof itemRows>();
   for (const item of itemRows ?? []) itemsByInvoice.set(item.invoice_id,[...(itemsByInvoice.get(item.invoice_id) ?? []),item]);
@@ -76,9 +84,13 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
   for (const payment of paymentRows ?? []) paymentsByInvoice.set(payment.invoice_id,[...(paymentsByInvoice.get(payment.invoice_id) ?? []),payment]);
   const auditByInvoice = new Map<string,typeof auditRows>();
   for (const event of auditRows ?? []) auditByInvoice.set(event.invoice_id,[...(auditByInvoice.get(event.invoice_id) ?? []),event]);
+  const creditsByInvoice = new Map<string,typeof creditRows>();
+  for (const note of creditRows ?? []) creditsByInvoice.set(note.invoice_id,[...(creditsByInvoice.get(note.invoice_id) ?? []),note]);
+  const refundsByInvoice = new Map<string,typeof refundRows>();
+  for (const refund of refundRows ?? []) refundsByInvoice.set(refund.invoice_id,[...(refundsByInvoice.get(refund.invoice_id) ?? []),refund]);
   const totalInvoiced = invoices.reduce((sum,item)=>sum+Number(item.total_minor),0);
-  const totalPaid = invoices.reduce((sum,item)=>sum+Number(item.paid_minor),0);
-  const totalDue = totalInvoiced-totalPaid;
+  const totalPaid = invoices.reduce((sum,item)=>sum+Number(item.paid_minor)-(refundsByInvoice.get(item.id)??[]).reduce((n,x)=>n+Number(x.amount_minor),0),0);
+  const totalDue = invoices.reduce((sum,item)=>sum+Math.max(0,Number(item.total_minor)-(creditsByInvoice.get(item.id)??[]).reduce((n,x)=>n+Number(x.amount_minor),0)-Number(item.paid_minor)+(refundsByInvoice.get(item.id)??[]).reduce((n,x)=>n+Number(x.amount_minor),0)),0);
   const today = new Date().toISOString().slice(0,10);
 
   return <div className="space-y-6">
@@ -117,7 +129,15 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
     <Card><CardHeader><CardTitle className="text-base">Historique des factures</CardTitle><CardDescription>{invoices.length} facture(s) affichée(s), maximum 200 pour cet établissement.</CardDescription></CardHeader><CardContent>
       {invoices.length===0 ? <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center"><FileText className="mb-2 size-6 text-muted-foreground"/><p className="text-sm font-medium">Aucune facture</p><p className="mt-1 text-xs text-muted-foreground">Les factures créées apparaîtront ici.</p></div> : <div className="space-y-4">
         {invoices.map(invoice=>{
-          const paid=Number(invoice.paid_minor), total=Number(invoice.total_minor), balance=total-paid;
+          const total=Number(invoice.total_minor);
+          const invoiceCredits=creditsByInvoice.get(invoice.id)??[];
+          const invoiceRefunds=refundsByInvoice.get(invoice.id)??[];
+          const creditTotal=invoiceCredits.reduce((sum,note)=>sum+Number(note.amount_minor),0);
+          const refundedTotal=invoiceRefunds.reduce((sum,refund)=>sum+Number(refund.amount_minor),0);
+          const paid=Number(invoice.paid_minor)-refundedTotal;
+          const adjustedTotal=total-creditTotal;
+          const balance=Math.max(0,adjustedTotal-paid);
+          const refundable=Math.max(0,Number(invoice.paid_minor)-adjustedTotal-refundedTotal);
           const overdue=invoice.status!=="paid"&&invoice.status!=="cancelled"&&invoice.due_date<today;
           const invoiceItems=itemsByInvoice.get(invoice.id)??[];
           const payments=paymentsByInvoice.get(invoice.id)??[];
