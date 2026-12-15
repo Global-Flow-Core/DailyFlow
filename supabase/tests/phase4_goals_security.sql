@@ -428,21 +428,31 @@ begin
     raise exception 'goal_team_reward_events_direct_access_must_be_revoked';
   end if;
   if (select count(*) from pg_proc p where p.oid='public.get_goal_reward_leaderboard(uuid,date,date,integer)'::regprocedure
-      and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1
+      and not p.prosecdef and p.proconfig @> array['search_path=""']) <> 1
      or (select count(*) from pg_proc p where p.oid='public.get_goal_team_reward_leaderboard(uuid,date,date,integer)'::regprocedure
+      and not p.prosecdef and p.proconfig @> array['search_path=""']) <> 1
+     or (select count(*) from pg_proc p where p.oid='private.get_goal_reward_leaderboard_internal(uuid,date,date,integer)'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1
+     or (select count(*) from pg_proc p where p.oid='private.get_goal_team_reward_leaderboard_internal(uuid,date,date,integer)'::regprocedure
       and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
     raise exception 'goal_reward_leaderboard_rpc_security_invalid';
   end if;
   if has_function_privilege('anon','public.get_goal_reward_leaderboard(uuid,date,date,integer)','EXECUTE')
      or has_function_privilege('anon','public.get_goal_team_reward_leaderboard(uuid,date,date,integer)','EXECUTE')
+     or has_function_privilege('anon','private.get_goal_reward_leaderboard_internal(uuid,date,date,integer)','EXECUTE')
+     or has_function_privilege('anon','private.get_goal_team_reward_leaderboard_internal(uuid,date,date,integer)','EXECUTE')
      or not has_function_privilege('authenticated','public.get_goal_reward_leaderboard(uuid,date,date,integer)','EXECUTE')
-     or not has_function_privilege('authenticated','public.get_goal_team_reward_leaderboard(uuid,date,date,integer)','EXECUTE') then
+     or not has_function_privilege('authenticated','public.get_goal_team_reward_leaderboard(uuid,date,date,integer)','EXECUTE')
+     or not has_function_privilege('authenticated','private.get_goal_reward_leaderboard_internal(uuid,date,date,integer)','EXECUTE')
+     or not has_function_privilege('authenticated','private.get_goal_team_reward_leaderboard_internal(uuid,date,date,integer)','EXECUTE') then
     raise exception 'goal_reward_leaderboard_rpc_grants_invalid';
   end if;
-  if position('private.has_permission' in pg_get_functiondef('public.get_goal_reward_leaderboard(uuid,date,date,integer)'::regprocedure))=0
-     or position('private.can_access_location' in pg_get_functiondef('public.get_goal_reward_leaderboard(uuid,date,date,integer)'::regprocedure))=0
-     or position('private.has_permission' in pg_get_functiondef('public.get_goal_team_reward_leaderboard(uuid,date,date,integer)'::regprocedure))=0
-     or position('private.can_access_location' in pg_get_functiondef('public.get_goal_team_reward_leaderboard(uuid,date,date,integer)'::regprocedure))=0 then
+  if position('get_goal_reward_leaderboard_internal' in pg_get_functiondef('public.get_goal_reward_leaderboard(uuid,date,date,integer)'::regprocedure))=0
+     or position('private.has_permission' in pg_get_functiondef('private.get_goal_reward_leaderboard_internal(uuid,date,date,integer)'::regprocedure))=0
+     or position('private.can_access_location' in pg_get_functiondef('private.get_goal_reward_leaderboard_internal(uuid,date,date,integer)'::regprocedure))=0
+     or position('get_goal_team_reward_leaderboard_internal' in pg_get_functiondef('public.get_goal_team_reward_leaderboard(uuid,date,date,integer)'::regprocedure))=0
+     or position('private.has_permission' in pg_get_functiondef('private.get_goal_team_reward_leaderboard_internal(uuid,date,date,integer)'::regprocedure))=0
+     or position('private.can_access_location' in pg_get_functiondef('private.get_goal_team_reward_leaderboard_internal(uuid,date,date,integer)'::regprocedure))=0 then
     raise exception 'goal_reward_leaderboard_permission_or_location_scope_missing';
   end if;
   if exists(select 1 from pg_constraint where conrelid='public.goal_team_reward_events'::regclass
