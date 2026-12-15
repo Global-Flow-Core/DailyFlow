@@ -155,7 +155,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
 
       {canManage ? (
         <Card>
-          <CardHeader><CardTitle className="text-base">Créer un objectif</CardTitle><CardDescription>Choisissez une cible manuelle ou un objectif de nombre de ventes, calculé automatiquement à partir des ventes validées de l&apos;établissement.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-base">Créer un objectif</CardTitle><CardDescription>Créez un objectif manuel ou automatique : ventes, chiffre d’affaires, plafond de dépenses ou stock d’un produit. Les types proposés respectent vos permissions.</CardDescription></CardHeader>
           <CardContent>
             <form action={createGoal} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <label className="grid gap-1.5 text-sm font-medium">Nom de l&apos;objectif *<Input name="title" required minLength={2} maxLength={120} placeholder="Ex. Atteindre 300 ventes"/></label>
