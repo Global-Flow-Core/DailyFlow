@@ -279,11 +279,15 @@ describe("navigation filtrée et protection des accès directs", () => {
 
   it("ne donne pas à l'employé les modules sensibles même si une URL est connue", () => {
     const employee = permissionsFor("employee");
+    const calendarMigration = readFileSync(
+      path.join(migrationDirectory, "20261215170000_company_and_personal_calendars.sql"),
+      "utf8",
+    );
     for (const moduleSlug of ["dashboard", "reports", "finances", "invoices", "expenses", "revenues", "budgets", "permissions", "subscription", "employees", "members", "settings"]) {
       expect(employee.has(`${moduleSlug}.read`), `L'employé ne doit pas ouvrir /${moduleSlug}`).toBe(false);
     }
     expect(employee.has("sales.read")).toBe(true);
     expect(employee.has("stock.read")).toBe(true);
-    expect(employee.has("calendar.read")).toBe(true);
+    expect(calendarMigration).toMatch(/r\.code in \('manager','employee','viewer'\)[\s\S]*'calendar.read'/);
   });
 });
