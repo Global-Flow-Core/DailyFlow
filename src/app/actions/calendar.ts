@@ -9,6 +9,53 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 const EVENT_TYPES = ["meeting", "appointment", "task", "deadline", "training", "conference", "workday", "other"];
 const REMINDERS = [0, 10, 15, 30, 60, 1440];
 
+function localDateTimeToUtc(value: string, timeZone: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
+  if (!match) return null;
+
+  const [, year, month, day, hour, minute, second = "0"] = match;
+  const target = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second));
+  if (!Number.isFinite(target)) return null;
+
+  try {
+    const formatter = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+    let timestamp = target;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const parts = Object.fromEntries(formatter.formatToParts(new Date(timestamp)).map((part) => [part.type, part.value]));
+      const represented = Date.UTC(
+        Number(parts.year), Number(parts.month) - 1, Number(parts.day),
+        Number(parts.hour), Number(parts.minute), Number(parts.second),
+      );
+      const difference = target - represented;
+      if (difference === 0) break;
+      timestamp += difference;
+    }
+
+    const check = Object.fromEntries(formatter.formatToParts(new Date(timestamp)).map((part) => [part.type, part.value]));
+    if (
+      Number(check.year) !== Number(year) ||
+      Number(check.month) !== Number(month) ||
+      Number(check.day) !== Number(day) ||
+      Number(check.hour) !== Number(hour) ||
+      Number(check.minute) !== Number(minute) ||
+      Number(check.second) !== Number(second)
+    ) return null;
+
+    return new Date(timestamp);
+  } catch {
+    return null;
+  }
+}
+
 export async function createCalendarEvent(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -29,13 +76,11 @@ export async function createCalendarEvent(formData: FormData) {
     !startsAtInput || !endsAtInput
   ) redirect("/calendar?error=invalid");
 
-  const startsAt = new Date(startsAtInput);
-  const endsAt = new Date(endsAtInput);
-  if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) {
-    redirect("/calendar?error=invalid");
-  }
-
   const context = await getActiveBusinessContext();
+  const startsAt = localDateTimeToUtc(startsAtInput, context.activeOrganization.timezone || "Africa/Abidjan");
+  const endsAt = localDateTimeToUtc(endsAtInput, context.activeOrganization.timezone || "Africa/Abidjan");
+  if (!startsAt || !endsAt || endsAt <= startsAt) redirect("/calendar?error=invalid");
+
   const organizationId = context.activeOrganization.id;
   const permissions = await getUserPermissionCodes(context.supabase, organizationId, context.user.id);
   const canManage = permissions.has("calendar.manage");
