@@ -45,7 +45,13 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   const { data: permissions, error: permissionsError } = await supabase
     .from("permissions").select("code").in("id", permissionIds);
   if (permissionsError) throw new Error("Impossible de charger les autorisations.");
-  return new Set((permissions ?? []).map((permission) => permission.code));
+  const permissionCodes = new Set((permissions ?? []).map((permission) => permission.code));
+
+  // The business owner alone gets the company dashboard. Invited members
+  // work from their operational modules and cannot open the dashboard URL.
+  permissionCodes.delete("dashboard.read");
+
+  return permissionCodes;
 });
 
 /** Blocks a route before rendering if the member lacks module read access. */
