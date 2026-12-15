@@ -32,15 +32,15 @@ export function NotificationSoundPreferences({
       <div className="flex items-start gap-3">
         <div className="rounded-lg bg-primary/10 p-2 text-primary"><Volume2 className="size-5" /></div>
         <div>
-          <h2 className="font-semibold">Alertes sonores des messages</h2>
-          <p className="text-sm text-muted-foreground">Choisissez le son qui vous avertit lorsqu’un nouveau message vous est destiné.</p>
+          <h2 className="font-semibold">Alertes sonores</h2>
+          <p className="text-sm text-muted-foreground">Choisissez le son des nouveaux messages et des rappels du calendrier.</p>
         </div>
       </div>
       <form action={saveNotificationPreferences} className="grid gap-4 sm:grid-cols-2">
         <input type="hidden" name="notification_preferences_form" value="1" />
         <label className="flex items-center gap-3 rounded-lg border p-3 text-sm sm:col-span-2">
           <input type="checkbox" name="message_sound_enabled" value="true" checked={soundIsEnabled} onChange={(event) => setSoundIsEnabled(event.target.checked)} className="size-4 accent-primary" />
-          <span><span className="block font-medium">Activer la sonnerie</span><span className="text-xs text-muted-foreground">Désactive uniquement le son, pas les alertes visuelles.</span></span>
+          <span><span className="block font-medium">Activer les sonneries</span><span className="text-xs text-muted-foreground">Désactive uniquement les sons, pas les alertes visuelles.</span></span>
         </label>
         <label className="grid gap-2 text-sm font-medium">Type de sonnerie
           <select name="message_sound" value={selectedSound} onChange={(event) => setSelectedSound(event.target.value as MessageSound)} className="h-10 rounded-lg border border-input bg-background px-3">
