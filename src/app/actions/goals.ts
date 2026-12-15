@@ -127,3 +127,50 @@ export async function markGoalNotificationRead(formData: FormData) {
   revalidatePath("/notifications");
   revalidatePath("/");
 }
+
+
+export async function createGoalTeam(formData: FormData) {
+  const context = await getGoalContext();
+  const name = textValue(formData, "name");
+  const description = textValue(formData, "description");
+  if (name.length < 2 || name.length > 80 || description.length > 500) redirect("/goals?error=team");
+  const { error } = await context.supabase.rpc("create_goal_team", {
+    p_organization_id: context.activeOrganization.id,
+    p_name: name,
+    p_description: description || null,
+  });
+  if (error) redirect("/goals?error=team");
+  revalidatePath("/goals");
+  redirect("/goals?success=team-created");
+}
+
+export async function addGoalTeamMember(formData: FormData) {
+  const context = await getGoalContext();
+  const teamId = textValue(formData, "team_id");
+  const userId = textValue(formData, "user_id");
+  if (!/^[0-9a-f-]{36}$/i.test(teamId) || !/^[0-9a-f-]{36}$/i.test(userId)) redirect("/goals?error=invalid");
+  const { error } = await context.supabase.rpc("add_goal_team_member", {
+    p_organization_id: context.activeOrganization.id,
+    p_team_id: teamId,
+    p_user_id: userId,
+  });
+  if (error) redirect(error.message.includes("member_not_active") ? "/goals?error=member" : "/goals?error=team-member");
+  revalidatePath("/goals");
+  redirect("/goals?success=team-member");
+}
+
+export async function assignGoalToTeam(formData: FormData) {
+  const context = await getGoalContext();
+  const goalId = textValue(formData, "goal_id");
+  const teamId = textValue(formData, "team_id");
+  if (!/^[0-9a-f-]{36}$/i.test(goalId) || !/^[0-9a-f-]{36}$/i.test(teamId)) redirect("/goals?error=invalid");
+  const { error } = await context.supabase.rpc("assign_goal_to_team", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation!.id,
+    p_goal_id: goalId,
+    p_team_id: teamId,
+  });
+  if (error) redirect("/goals?error=team-assign");
+  revalidatePath("/goals");
+  redirect("/goals?success=team-assigned");
+}
