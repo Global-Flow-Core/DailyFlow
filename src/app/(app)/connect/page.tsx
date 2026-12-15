@@ -25,21 +25,21 @@ export const metadata: Metadata = { title: "DailyFlow Connect" };
 
 type PageProps = { searchParams: Promise<{ space?: string; success?: string; error?: string }> };
 
-const messages: Record<string, string> = {
-  "space-created": "L’espace de communication a été créé.",
-  "message-sent": "Votre message a été envoyé.",
-  "poll-created": "Le sondage a été publié.",
-  voted: "Votre vote a été enregistré.",
-  "read-confirmed": "La lecture des messages a été confirmée.",
-  "report-sent": "Le signalement a été transmis aux responsables.",
-  "moderation-saved": "La décision de modération a été enregistrée.",
-};
-const errors: Record<string, string> = {
-  invalid: "Vérifiez les informations saisies.",
-  forbidden: "Vous n’avez pas l’autorisation d’effectuer cette action.",
-  save: "L’opération n’a pas pu être enregistrée. Réessayez.",
-  "already-voted": "Vous avez déjà participé à ce sondage.",
-};
+const messages = new Map<string, string>([
+  ["space-created", "L’espace de communication a été créé."],
+  ["message-sent", "Votre message a été envoyé."],
+  ["poll-created", "Le sondage a été publié."],
+  ["voted", "Votre vote a été enregistré."],
+  ["read-confirmed", "La lecture des messages a été confirmée."],
+  ["report-sent", "Le signalement a été transmis aux responsables."],
+  ["moderation-saved", "La décision de modération a été enregistrée."],
+]);
+const errors = new Map<string, string>([
+  ["invalid", "Vérifiez les informations saisies."],
+  ["forbidden", "Vous n’avez pas l’autorisation d’effectuer cette action."],
+  ["save", "L’opération n’a pas pu être enregistrée. Réessayez."],
+  ["already-voted", "Vous avez déjà participé à ce sondage."],
+]);
 
 function isPollClosed(closesAt: string | null) {
   return closesAt ? new Date(closesAt).getTime() <= Date.now() : false;
@@ -156,8 +156,8 @@ export default async function ConnectPage({ searchParams }: PageProps) {
         description="Les informations et les échanges de votre équipe, au même endroit."
         badge={<Badge variant="info">Communication interne</Badge>} />
 
-      {params.success && messages[params.success] ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">{messages[params.success]}</p> : null}
-      {params.error && errors[params.error] ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{errors[params.error]}</p> : null}
+      {params.success && messages.get(params.success) ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">{messages.get(params.success)}</p> : null}
+      {params.error && errors.get(params.error) ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{errors.get(params.error)}</p> : null}
 
       <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="space-y-4">
