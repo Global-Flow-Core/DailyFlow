@@ -62,35 +62,37 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   );
   const canReadConnect = permissions.has("connect.read");
   const canReadCalendar = permissions.has("calendar.read");
-  const { data: calendarNotifications } = canReadCalendar
-    ? await context.supabase.from("calendar_notifications")
-        .select("id,event_id,title,starts_at,created_at,read_at")
-        .eq("organization_id", context.activeOrganization.id)
-        .eq("recipient_id", context.user.id)
-        .order("created_at", { ascending: false })
-        .limit(50)
-    : { data: [] };
-  const unreadCalendarCount = (calendarNotifications ?? []).filter((item) => !item.read_at).length;
-  const view = params.view === "unread" ? "unread" : "all";
-  const priority = ["important", "polls", "messages"].includes(params.priority ?? "")
-    ? params.priority!
-    : "all";
-
-  const [notificationsResult, unreadCountResult] = canReadConnect
-    ? await Promise.all([
-        context.supabase.from("communication_notifications")
+  const [calendarResult, notificationsResult, unreadCountResult] = await Promise.all([
+    canReadCalendar
+      ? context.supabase.from("calendar_notifications")
+          .select("id,event_id,title,starts_at,created_at,read_at")
+          .eq("organization_id", context.activeOrganization.id)
+          .eq("recipient_id", context.user.id)
+          .order("created_at", { ascending: false })
+          .limit(50)
+      : Promise.resolve({ data: [], error: null }),
+    canReadConnect
+      ? context.supabase.from("communication_notifications")
           .select("id,notification_type,created_at,read_at,space_id")
           .eq("organization_id", context.activeOrganization.id)
           .eq("recipient_id", context.user.id)
           .order("created_at", { ascending: false })
-          .limit(100),
-        context.supabase.from("communication_notifications")
+          .limit(100)
+      : Promise.resolve({ data: [], error: null }),
+    canReadConnect
+      ? context.supabase.from("communication_notifications")
           .select("id", { count: "exact", head: true })
           .eq("organization_id", context.activeOrganization.id)
           .eq("recipient_id", context.user.id)
-          .is("read_at", null),
-      ])
-    : [{ data: [], error: null }, { count: 0, error: null }];
+          .is("read_at", null)
+      : Promise.resolve({ count: 0, error: null }),
+  ]);
+  const calendarNotifications = calendarResult.data ?? [];
+  const unreadCalendarCount = calendarNotifications.filter((item) => !item.read_at).length;
+  const view = params.view === "unread" ? "unread" : "all";
+  const priority = ["important", "polls", "messages"].includes(params.priority ?? "")
+    ? params.priority!
+    : "all";
 
   const notificationsUnavailable = Boolean(notificationsResult.error || unreadCountResult.error);
   const allNotifications = notificationsResult.error ? [] : notificationsResult.data ?? [];
