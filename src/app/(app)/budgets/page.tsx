@@ -90,7 +90,7 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
       />
       {params.success === "created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le budget a été créé.</p> : null}
       {params.success === "archived" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le budget a été archivé. Son historique et ses dépenses réelles sont conservés.</p> : null}
-      {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le montant cible et la note ont été modifiés. La modification est enregistrée dans l'audit.</p> : null}
+      {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le montant cible et la note ont été modifiés. La modification est enregistrée dans l&apos;audit.</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
