@@ -81,7 +81,7 @@ export default async function DashboardPage() {
   const [{ data: recentActivity }, organizationRole] = await Promise.all([
     context.supabase
       .from("activity_events")
-      .select("id, summary, visibility, details, created_at, location_id")
+      .select("id, summary, visibility, details, created_at, location_id, entity_type")
       .eq("organization_id", context.activeOrganization.id)
       .order("created_at", { ascending: false })
       .limit(8),
