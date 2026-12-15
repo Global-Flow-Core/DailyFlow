@@ -72,7 +72,7 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - [ ] Modification, archivage et suivi des budgets.
 - [x] Validation stricte des dates calendaires pour les dépenses et autres revenus (refus des dates impossibles, pas seulement du format ISO).
 - [x] Filtres de période, catégorie et mode de paiement dans les historiques de dépenses et revenus.
-- [ ] Filtres de recherche et de statuts dans les historiques de factures et devis.
+- [x] Filtres de recherche par numéro, statuts et périodes dans les historiques de factures et devis.
 - [ ] Vérifier les cas de factures échues, paiements partiels, paiements excédentaires et devis expirés.
 - [ ] Renforcer les tests automatisés des calculs monétaires, permissions, dates et conversions devis-facture.
 - [ ] Vérifier la cohérence des indicateurs et des rapports sur plusieurs établissements.
