@@ -417,6 +417,11 @@ begin
   if not (select relrowsecurity from pg_class where oid='public.goal_team_reward_events'::regclass) then
     raise exception 'goal_team_reward_events_rls_not_enabled';
   end if;
+  if not exists(select 1 from pg_policies where schemaname='public'
+    and tablename='goal_team_reward_events' and policyname='goal_team_reward_events_explicit_deny'
+    and qual='false' and with_check='false') then
+    raise exception 'goal_team_reward_events_explicit_deny_policy_missing';
+  end if;
   if has_table_privilege('authenticated','public.goal_team_reward_events','SELECT')
      or has_table_privilege('authenticated','public.goal_team_reward_events','INSERT')
      or has_table_privilege('anon','public.goal_team_reward_events','SELECT') then
