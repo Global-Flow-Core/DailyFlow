@@ -189,3 +189,6 @@ Le portail public d'avis passe désormais par une limitation de débit côté se
 ### Ajustement d'intégration PostgREST du rate limit — 15 décembre 2026
 
 La fonction de compteur reste dans le schéma privé. Un wrapper SQL `public.consume_customer_feedback_rate_limit(text)` a été ajouté pour permettre l'appel via Supabase RPC/PostgREST, tout en gardant les droits d'exécution exclusivement à `service_role`. Les rôles `anon` et `authenticated` ne peuvent pas exécuter le wrapper ni la fonction privée. Le wrapper a été créé dans le staging et sa migration correspondante est enregistrée dans le dépôt sous `20261215181000_expose_feedback_rate_limit_rpc.sql`.
+
+
+**Durcissement de l'en-tête IP :** le serveur n'utilise désormais que `x-real-ip`, l'en-tête normalisé fourni par la plateforme d'hébergement. Le fallback `x-forwarded-for` a été retiré pour éviter de se fier à une valeur potentiellement fournie par le client. Si `x-real-ip` est absent ou invalide, la soumission est refusée par défaut.
