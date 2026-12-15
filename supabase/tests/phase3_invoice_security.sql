@@ -100,7 +100,7 @@ begin
      or position('p_payment_method is null' in v_refund_definition)=0
      or position('received_at<=p_refunded_at' in v_refund_definition)=0
      or position('issued_on<=p_refunded_at' in v_refund_definition)=0
-     or position('refunded_at>p_refunded_at' in v_refund_definition)=0
+     or position('p_refunded_at<v_latest_refund_date' in v_refund_definition)=0
      or position('refund_date_precedes_existing_refund' in v_refund_definition)=0
      or position('p_received_at<v_invoice.issue_date' in v_payment_definition)=0 then
     raise exception 'invoice_cash_chronology_validation_missing';
