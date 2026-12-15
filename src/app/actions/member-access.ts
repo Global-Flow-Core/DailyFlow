@@ -173,7 +173,7 @@ export async function terminateOrganizationMember(formData: FormData) {
 
   if (!UUID_PATTERN.test(memberId) ||
       !["dismissal", "resignation", "contract_end", "mutual_agreement", "retirement", "other"].includes(reason) ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(departureDate) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(departureDate) ||
       notes.length > 1000) {
     redirect("/members?error=invalid");
   }
