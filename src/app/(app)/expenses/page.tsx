@@ -36,7 +36,7 @@ export default async function ExpensesPage({ searchParams }: PageProps) {
   if (!canRead) return <Card><CardContent className="p-6"><Badge variant="outline">Accès limité</Badge><p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de consulter les dépenses.</p></CardContent></Card>;
   if (!context.activeLocation) return <div className="space-y-6"><PageHeader title="Dépenses" description="Suivez les charges de votre entreprise."/><Card><CardContent className="p-6 text-center"><p className="text-sm font-medium">Aucun établissement sélectionné</p><Link href="/locations" className="mt-3 inline-block text-sm text-primary hover:underline">Voir les établissements</Link></CardContent></Card></div>;
 
-  const validDate = (value?: string) => Boolean(value && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && new Date(value + "T00:00:00.000Z").toISOString().slice(0, 10) === value);
+  const validDate = (value?: string) => { if (!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false; const date = new Date(value + "T00:00:00.000Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value; };
   const from = validDate(params.from) ? params.from! : "";
   const to = validDate(params.to) ? params.to! : "";
   const category = (params.category ?? "").trim().slice(0, 80);
