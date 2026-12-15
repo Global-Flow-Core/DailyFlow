@@ -439,3 +439,36 @@ describe("seuils d'alerte de stock", () => {
     expect(productPage).toContain('name="low_stock_threshold"');
   });
 });
+
+
+describe("retours et remboursements des ventes", () => {
+  const returnMigration = readFileSync(
+    path.join(migrationDirectory, "20261215205000_full_sale_returns_and_stock_reintegration.sql"),
+    "utf8",
+  );
+
+  it("enregistre un retour unique, rembourse les paiements confirmés et réintègre le stock", () => {
+    expect(returnMigration).toContain("sale_returns_one_per_sale");
+    expect(returnMigration).toContain("private.has_permission(p_organization_id, 'sales.update')");
+    expect(returnMigration).toContain("private.has_permission(p_organization_id, 'finances.read')");
+    expect(returnMigration).toContain("set status = 'refunded'");
+    expect(returnMigration).toContain("movement_type");
+    expect(returnMigration).toContain("'return'");
+    expect(returnMigration).toContain("set status = 'refunded'");
+  });
+
+  it("ne présente le retour intégral qu'aux utilisateurs ayant les droits de mise à jour et de lecture financière", () => {
+    const salesAction = readFileSync(
+      path.join(process.cwd(), "src", "app", "actions", "sales.ts"),
+      "utf8",
+    );
+    const salesPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "sales", "page.tsx"),
+      "utf8",
+    );
+    expect(salesAction).toContain('rpc("refund_completed_sale"');
+    expect(salesAction).toContain('permissions.has("finances.read")');
+    expect(salesPage).toContain("Retour intégral / remboursement");
+    expect(salesPage).toContain("canUpdate && canViewFinancials");
+  });
+});
