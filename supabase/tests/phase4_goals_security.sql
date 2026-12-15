@@ -414,6 +414,36 @@ begin
     and conname='goal_reward_events_once') then
     raise exception 'goal_reward_events_deduplication_missing';
   end if;
+  if not (select relrowsecurity from pg_class where oid='public.goal_team_reward_events'::regclass) then
+    raise exception 'goal_team_reward_events_rls_not_enabled';
+  end if;
+  if has_table_privilege('authenticated','public.goal_team_reward_events','SELECT')
+     or has_table_privilege('authenticated','public.goal_team_reward_events','INSERT')
+     or has_table_privilege('anon','public.goal_team_reward_events','SELECT') then
+    raise exception 'goal_team_reward_events_direct_access_must_be_revoked';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='public.get_goal_reward_leaderboard(uuid,date,date,integer)'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1
+     or (select count(*) from pg_proc p where p.oid='public.get_goal_team_reward_leaderboard(uuid,date,date,integer)'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'goal_reward_leaderboard_rpc_security_invalid';
+  end if;
+  if has_function_privilege('anon','public.get_goal_reward_leaderboard(uuid,date,date,integer)','EXECUTE')
+     or has_function_privilege('anon','public.get_goal_team_reward_leaderboard(uuid,date,date,integer)','EXECUTE')
+     or not has_function_privilege('authenticated','public.get_goal_reward_leaderboard(uuid,date,date,integer)','EXECUTE')
+     or not has_function_privilege('authenticated','public.get_goal_team_reward_leaderboard(uuid,date,date,integer)','EXECUTE') then
+    raise exception 'goal_reward_leaderboard_rpc_grants_invalid';
+  end if;
+  if position('private.has_permission' in pg_get_functiondef('public.get_goal_reward_leaderboard(uuid,date,date,integer)'::regprocedure))=0
+     or position('private.can_access_location' in pg_get_functiondef('public.get_goal_reward_leaderboard(uuid,date,date,integer)'::regprocedure))=0
+     or position('private.has_permission' in pg_get_functiondef('public.get_goal_team_reward_leaderboard(uuid,date,date,integer)'::regprocedure))=0
+     or position('private.can_access_location' in pg_get_functiondef('public.get_goal_team_reward_leaderboard(uuid,date,date,integer)'::regprocedure))=0 then
+    raise exception 'goal_reward_leaderboard_permission_or_location_scope_missing';
+  end if;
+  if not exists(select 1 from pg_constraint where conrelid='public.goal_team_reward_events'::regclass
+    and conname='goal_team_reward_events_once') then
+    raise exception 'goal_team_reward_events_deduplication_missing';
+  end if;
   if not exists (
     select 1 from pg_constraint
     where conrelid='public.goal_notifications'::regclass
