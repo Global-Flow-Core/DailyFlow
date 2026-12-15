@@ -95,8 +95,16 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
   // séparément afin de conserver son nom et de ne jamais mélanger les sites.
   const today = dateInTimezone(context.activeOrganization.timezone);
   const defaultFrom = `${today.slice(0, 7)}-01`;
-  const from = validDate(params.from) ? params.from : defaultFrom;
-  const to = validDate(params.to) && params.to >= from ? params.to : today;
+  const requestedFrom = validDate(params.from) ? params.from : defaultFrom;
+  const requestedTo = validDate(params.to) ? params.to : today;
+  const requestedRangeDays = (Date.parse(requestedTo + "T00:00:00.000Z") - Date.parse(requestedFrom + "T00:00:00.000Z")) / 86_400_000;
+  const invalidRequestedPeriod =
+    requestedTo < requestedFrom ||
+    requestedTo > today ||
+    requestedFrom > today ||
+    requestedRangeDays > 3660;
+  const from = invalidRequestedPeriod ? defaultFrom : requestedFrom;
+  const to = invalidRequestedPeriod ? today : requestedTo;
   const currency = context.activeOrganization.base_currency as CurrencyCode;
 
   const locationReports = canManage
@@ -190,16 +198,16 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
               <form action="/locations" method="get" className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="flex-1 space-y-2">
                   <label htmlFor="locations-from" className="text-sm font-medium">Du</label>
-                  <Input id="locations-from" name="from" type="date" defaultValue={from} required />
+                  <Input id="locations-from" name="from" type="date" max={today} defaultValue={from} required />
                 </div>
                 <div className="flex-1 space-y-2">
                   <label htmlFor="locations-to" className="text-sm font-medium">Au</label>
-                  <Input id="locations-to" name="to" type="date" defaultValue={to} required />
+                  <Input id="locations-to" name="to" type="date" max={today} defaultValue={to} required />
                 </div>
                 <button type="submit" className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Actualiser l&apos;analyse</button>
               </form>
-              {params.from && !validDate(params.from) || params.to && !validDate(params.to) || validDate(params.from) && validDate(params.to) && params.to < params.from ? (
-                <p className="mt-3 text-sm text-destructive">La période est invalide. La période par défaut est affichée.</p>
+              {(params.from && !validDate(params.from)) || (params.to && !validDate(params.to)) || invalidRequestedPeriod ? (
+                <p className="mt-3 text-sm text-destructive">La période est invalide, future ou dépasse 10 ans. La période par défaut est affichée.</p>
               ) : null}
             </CardContent>
           </Card>
