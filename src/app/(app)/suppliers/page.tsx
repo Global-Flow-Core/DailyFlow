@@ -19,20 +19,24 @@ type PageProps = {
 
 export default async function SuppliersPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("suppliers");
-  const context = await getActiveBusinessContext();
-  const permissions = await getUserPermissionCodes(
-    context.supabase,
-    context.activeOrganization.id,
-    context.user.id,
-  );
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({}),
+  ]);
+  const [permissions, suppliersResult] = await Promise.all([
+    getUserPermissionCodes(
+      context.supabase,
+      context.activeOrganization.id,
+      context.user.id,
+    ),
+    context.supabase
+      .from("suppliers")
+      .select("id, name, contact_name, email, phone, tax_number, city, country_code, is_active, created_at")
+      .eq("organization_id", context.activeOrganization.id)
+      .order("name"),
+  ]);
   const canManage = permissions.has("suppliers.manage");
-  const params = searchParams ? await searchParams : {};
-
-  const { data: suppliers, error } = await context.supabase
-    .from("suppliers")
-    .select("id, name, contact_name, email, phone, tax_number, city, country_code, is_active, created_at")
-    .eq("organization_id", context.activeOrganization.id)
-    .order("name");
+  const { data: suppliers, error } = suppliersResult;
 
   if (error) {
     throw new Error("Impossible de charger les fournisseurs.");
