@@ -10,7 +10,7 @@ import type { InterfacePreferences } from "@/lib/interface-preferences";
 
 const allowed = {
   color_mode: ["light", "dark", "system"],
-  accent_color: ["violet", "blue", "emerald", "amber", "rose", "cyan"],
+  accent_color: ["violet", "blue", "emerald", "amber", "rose", "cyan", "sunset", "graphite"],
   interface_style: ["classic", "soft", "minimal"],
   density: ["comfortable", "compact"],
   sidebar_style: ["midnight", "light", "accent"],
