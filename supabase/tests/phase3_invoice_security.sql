@@ -106,6 +106,8 @@ begin
      or position('p_payment_method is null' in v_refund_definition)=0
      or position('received_at<=p_refunded_at' in v_refund_definition)=0
      or position('issued_on<=p_refunded_at' in v_refund_definition)=0
+     or position('refunded_at<=p_refunded_at' in v_refund_definition)=0
+     or position('v_paid_by_date-greatest(0,v_invoice.total_minor-v_credited_by_date)-v_refunded_by_date' in v_refund_definition)=0
      or position('p_refunded_at<v_latest_refund_date' in v_refund_definition)=0
      or position('refund_date_precedes_existing_refund' in v_refund_definition)=0
      or position('p_received_at<v_invoice.issue_date' in v_payment_definition)=0 then
@@ -116,4 +118,4 @@ begin
   end if;
 end
 $$;
-select 'Phase 3D-1 invoice RLS and RPC grants verified' as result;
+select 'Phase 3D-1 invoice RLS, RPC grants and cash chronology verified' as result;
