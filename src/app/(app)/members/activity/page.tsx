@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireModuleReadPermission } from "@/lib/permissions";
 import { getUserOrganizationRole } from "@/lib/organizations";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { formatMoney, SUPPORTED_CURRENCIES, type CurrencyCode } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Historique de l'entreprise" };
 
@@ -32,13 +33,12 @@ function readDetails(value: unknown): Record<string, string | number | null> {
 
 function formatAmount(details: Record<string, string | number | null>) {
   const amount = Number(details.amount_minor);
-  const currency = typeof details.currency === "string" ? details.currency : "XOF";
   if (!Number.isFinite(amount)) return null;
-  try {
-    return new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount / 100);
-  } catch {
-    return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(amount / 100) + " " + currency;
-  }
+  const currency = typeof details.currency === "string" &&
+    SUPPORTED_CURRENCIES.includes(details.currency as CurrencyCode)
+    ? details.currency as CurrencyCode
+    : "XOF";
+  return formatMoney(amount, currency);
 }
 
 type PageProps = { searchParams?: Promise<{ page?: string }> };
@@ -90,6 +90,12 @@ export default async function MembersActivityPage({ searchParams }: PageProps) {
             const details = readDetails(event.details);
             const amount = formatAmount(details);
             const location = context.locations.find((item) => item.id === event.location_id);
+            const eventDate = new Date(event.created_at);
+            const eventDateLabel = new Intl.DateTimeFormat("fr-FR", {
+              timeZone: context.activeOrganization.timezone,
+              dateStyle: "medium",
+              timeStyle: "short",
+            }).format(eventDate);
             return (
               <article key={event.id} className="rounded-lg border p-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -110,7 +116,7 @@ export default async function MembersActivityPage({ searchParams }: PageProps) {
                       {typeof details.number === "string" ? <span>Référence : {details.number}</span> : null}
                       {typeof details.movement_type === "string" ? <span>Mouvement : {details.movement_type}</span> : null}
                       {typeof details.payment_method === "string" ? <span>Paiement : {details.payment_method}</span> : null}
-                      {typeof details.quantity_delta === "string" ? <span>Quantité : {details.quantity_delta}</span> : null}
+                      {typeof details.quantity_delta === "string" || typeof details.quantity_delta === "number" ? <span>Quantité : {details.quantity_delta}</span> : null}
                       {typeof details.status === "string" ? <span>Statut : {details.status}</span> : null}
                       {typeof details.departure_reason === "string" ? <span>Motif : {departureReasonLabels[details.departure_reason] ?? details.departure_reason}</span> : null}
                       {typeof details.departure_date === "string" ? <span>Date de départ : {details.departure_date}</span> : null}
@@ -120,7 +126,7 @@ export default async function MembersActivityPage({ searchParams }: PageProps) {
                       {amount ? <span className="font-semibold text-foreground">{amount}</span> : null}
                     </div>
                   </div>
-                  <time className="shrink-0 text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString("fr-FR")}</time>
+                  <time dateTime={event.created_at} className="shrink-0 text-xs text-muted-foreground">{eventDateLabel}</time>
                 </div>
               </article>
             );
