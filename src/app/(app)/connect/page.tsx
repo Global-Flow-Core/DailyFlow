@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, CheckCheck, LockKeyhole, MessageSquare, Megaphone, Plus, Send, Vote, UserRound } from "lucide-react";
+import { Bell, LockKeyhole, MessageSquare, Megaphone, Plus, Send, Vote, UserRound } from "lucide-react";
 
 import {
   createCommunicationPoll,
   createCommunicationSpace,
-  markCommunicationNotificationRead,
   sendCommunicationMessage,
   voteCommunicationPoll,
   moderateCommunicationMessageReport,
@@ -30,7 +29,6 @@ const messages = new Map<string, string>([
   ["message-sent", "Votre message a été envoyé."],
   ["poll-created", "Le sondage a été publié."],
   ["voted", "Votre vote a été enregistré."],
-  ["read-confirmed", "La lecture des messages a été confirmée."],
   ["report-sent", "Le signalement a été transmis aux responsables."],
   ["moderation-saved", "La décision de modération a été enregistrée."],
 ]);
@@ -79,6 +77,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   const spaces = spacesResult.data ?? [];
   const selectedSpaceId = spaces.some((space) => space.id === params.space) ? params.space! : spaces[0]?.id;
   const selectedSpace = spaces.find((space) => space.id === selectedSpaceId);
+  const isDirectSpace = selectedSpace?.space_type === "direct";
   const directSpaceIds = spaces.filter((space) => space.space_type === "direct").map((space) => space.id);
   const [directMembershipsResult, messagesResult, pollsResult, reportsResult] = await Promise.all([
     directSpaceIds.length
@@ -91,7 +90,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
           .eq("organization_id", organizationId).eq("space_id", selectedSpaceId)
           .is("deleted_at", null).order("created_at", { ascending: false }).limit(100)
       : Promise.resolve({ data: [], error: null }),
-    selectedSpaceId
+    selectedSpaceId && !isDirectSpace
       ? context.supabase.from("communication_polls")
           .select("id,question,closes_at,results_visibility,created_at,communication_poll_options(id,label,sort_order)")
           .eq("organization_id", organizationId).eq("space_id", selectedSpaceId)
@@ -109,10 +108,10 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   if (messagesResult.error) throw new Error("Impossible de charger les messages de cet espace.");
   if (pollsResult.error) throw new Error("Impossible de charger les sondages de cet espace.");
   const conversationMessages = [...(messagesResult.data ?? [])].reverse();
-  const messageIds = conversationMessages.map((message) => message.id);
-  const receiptsResult = messageIds.length
+  const ownMessageIds = conversationMessages.filter((message) => message.sender_id === context.user.id).map((message) => message.id);
+  const receiptsResult = ownMessageIds.length
     ? await context.supabase.from("communication_message_receipts").select("message_id")
-        .eq("organization_id", organizationId).in("message_id", messageIds)
+        .eq("organization_id", organizationId).eq("user_id", context.user.id).in("message_id", ownMessageIds)
     : { data: [], error: null };
   if (receiptsResult.error) throw new Error("Impossible de charger les accusés de lecture.");
   const readMessageIds = new Set((receiptsResult.data ?? []).map((receipt) => receipt.message_id));
@@ -218,9 +217,8 @@ export default async function ConnectPage({ searchParams }: PageProps) {
             </CardContent></Card>
 
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-base">Messages et annonces</CardTitle><CardDescription>Les messages sont visibles uniquement par les membres de cet espace.</CardDescription></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-base">Messages et annonces</CardTitle><CardDescription>Les messages sont visibles uniquement par les membres de cet espace. L’ouverture de la conversation confirme automatiquement leur lecture.</CardDescription></CardHeader>
               <CardContent className="space-y-3">
-                
                 <div className="max-h-[440px] space-y-3 overflow-y-auto rounded-lg bg-muted/20 p-3">
                   {conversationMessages.map((message) => {
                     const mine = message.sender_id === context.user.id;
@@ -319,7 +317,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
       <Card>
         <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Bell className="size-4" /> Notifications récentes</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          {(notificationsResult.data ?? []).map((notification) => <div key={notification.id} className="flex items-center justify-between gap-3 rounded-lg border p-3"><Link href={`/connect?space=${notification.space_id}`} className="min-w-0 flex-1 hover:underline"><p className="text-sm font-medium">{notification.notification_type === "announcement" ? "Nouvelle annonce" : notification.notification_type === "new_poll" ? "Nouveau sondage" : "Nouveau message"}</p><p className="text-xs text-muted-foreground">{dateLabel(notification.created_at)}</p></Link><form action={markCommunicationNotificationRead}><input type="hidden" name="notificationId" value={notification.id} /><Button type="submit" variant="ghost" size="sm"><CheckCheck className="size-4" /><span className="sr-only">Marquer comme lu</span></Button></form></div>)}
+          {(notificationsResult.data ?? []).map((notification) => <Link key={notification.id} href={`/connect?space=${notification.space_id}`} className="flex items-center justify-between gap-3 rounded-lg border p-3 transition hover:bg-muted/50"><span className="min-w-0"><span className="block text-sm font-medium">{notification.notification_type === "announcement" ? "Nouvelle annonce" : notification.notification_type === "new_poll" ? "Nouveau sondage" : "Nouveau message"}</span><span className="block text-xs text-muted-foreground">{dateLabel(notification.created_at)} · Ouvrir la conversation pour marquer comme lu</span></span><MessageSquare className="size-4 shrink-0 text-muted-foreground" /></Link>)}
           {!notificationsResult.data?.length ? <p className="text-sm text-muted-foreground">Aucune nouvelle notification.</p> : null}
         </CardContent>
       </Card>
