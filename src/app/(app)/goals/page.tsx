@@ -285,6 +285,18 @@ export default async function GoalsPage({ searchParams }: PageProps) {
           })}
         </CardContent>
       </Card> : null}
+      {canManage && (campaignsResult.data ?? []).length ? <Card>
+        <CardHeader><CardTitle className="text-base">Classements consolidés par objectif réseau</CardTitle><CardDescription>Les résultats regroupent les établissements accessibles. Un même objectif n’est compté qu’une fois par membre, même s’il lui a été attribué individuellement et collectivement.</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          {(campaignsResult.data ?? []).map((campaign) => {
+            const entries = (campaignLeaderboards.get(campaign.id) ?? []) as Array<{ user_id: string; email: string | null; assigned_goals: number; completed_goals: number; completion_rate: number }>;
+            return <div key={campaign.id} className="rounded-lg border p-3">
+              <p className="text-sm font-semibold">{campaign.title}</p>
+              {entries.length ? <div className="mt-2 space-y-2">{entries.map((entry,index) => <div key={entry.user_id} className="flex items-center gap-2 text-sm"><span className="w-6 text-xs text-muted-foreground">{index+1}.</span><span className="min-w-0 flex-1 truncate">{entry.email ?? "Membre"}</span><span className="shrink-0 tabular-nums text-xs">{entry.completed_goals}/{entry.assigned_goals} · {Number(entry.completion_rate).toLocaleString("fr-FR")}%</span></div>)}</div> : <p className="mt-2 text-xs text-muted-foreground">Le classement apparaîtra après les premières affectations.</p>}
+            </div>;
+          })}
+        </CardContent>
+      </Card> : null}
       {canManage ? (
         <Card>
           <CardHeader><CardTitle className="text-base">Classement des performances</CardTitle><CardDescription>Classement des membres selon les objectifs qui leur sont attribués dans cet établissement. Les objectifs d’équipe comptent pour chaque membre actif de l’équipe.</CardDescription></CardHeader>
