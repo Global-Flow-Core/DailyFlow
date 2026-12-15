@@ -190,16 +190,16 @@ export default async function DashboardPage() {
             <Card>
               <CardHeader><CardTitle className="text-base">Suivi des opérations</CardTitle><CardDescription>Retrouvez uniquement les informations utiles à vos tâches et aux établissements qui vous sont attribués.</CardDescription></CardHeader>
               <CardContent className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border p-4"><p className="font-medium">Ventes</p><p className="mt-1 text-sm text-muted-foreground">Consultez et suivez les opérations autorisées pour votre poste.</p></div>
-                <div className="rounded-lg border p-4"><p className="font-medium">Stocks</p><p className="mt-1 text-sm text-muted-foreground">Surveillez les quantités et signalez les ruptures ou anomalies.</p></div>
-                <div className="rounded-lg border p-4 sm:col-span-2"><p className="font-medium">Consignes et signalements</p><p className="mt-1 text-sm text-muted-foreground">Faites remonter les incidents et demandez une validation pour les opérations sensibles.</p></div>
+                <div className="min-h-28 rounded-xl border border-border/70 bg-gradient-to-br from-card to-muted/20 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md"><p className="font-medium">Ventes</p><p className="mt-1 text-sm text-muted-foreground">Consultez et suivez les opérations autorisées pour votre poste.</p></div>
+                <div className="min-h-28 rounded-xl border border-border/70 bg-gradient-to-br from-card to-muted/20 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md"><p className="font-medium">Stocks</p><p className="mt-1 text-sm text-muted-foreground">Surveillez les quantités et signalez les ruptures ou anomalies.</p></div>
+                <div className="min-h-24 rounded-xl border border-border/70 bg-gradient-to-br from-card to-muted/20 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md sm:col-span-2"><p className="font-medium">Consignes et signalements</p><p className="mt-1 text-sm text-muted-foreground">Faites remonter les incidents et demandez une validation pour les opérations sensibles.</p></div>
               </CardContent>
             </Card>
           </div>
           <div>{activityFeed}</div>
         <div style={{ order: widgetOrder("shortcuts", dashboardOrder) }} hidden={dashboardHidden.includes("shortcuts")}>
             <Card><CardHeader><CardTitle className="text-base">Mes raccourcis</CardTitle><CardDescription>Accès rapide aux modules autorisés pour votre rôle.</CardDescription></CardHeader>
-              <CardContent className="flex flex-wrap gap-2">{shortcutModules.filter((module) => module.slug !== "dashboard").map((module) => <Link key={module.slug} href={moduleHref(module)} className="rounded-lg border px-3 py-2 text-sm hover:bg-accent">{module.label}</Link>)}</CardContent>
+              <CardContent className="flex flex-wrap gap-2">{shortcutModules.filter((module) => module.slug !== "dashboard").map((module) => <Link key={module.slug} href={moduleHref(module)} className="inline-flex min-h-11 items-center rounded-xl border border-border/70 bg-card px-4 py-2 text-sm font-medium shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{module.label}</Link>)}</CardContent>
             </Card>
           </div>
         </div>
