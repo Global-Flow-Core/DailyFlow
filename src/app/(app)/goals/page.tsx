@@ -108,7 +108,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   }));
   const metricValues = new Map(metricResults);
 
-  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult, leaderboardResult, organizationLeaderboardResult, previousLeaderboardResult, previousOrganizationLeaderboardResult, locationsResult, campaignLinksResult, assignmentEventsResult] = await Promise.all([
+  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult, leaderboardResult, organizationLeaderboardResult, previousLeaderboardResult, previousOrganizationLeaderboardResult, teamPerformanceResult, previousTeamPerformanceResult, locationComparisonResult, previousLocationComparisonResult, locationsResult, campaignLinksResult, assignmentEventsResult] = await Promise.all([
     context.supabase.from("goal_assignments").select("goal_id,user_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
     canManage ? context.supabase.rpc("list_goal_members", { p_organization_id: context.activeOrganization.id }) : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_teams").select("id,name,description").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name"),
@@ -120,6 +120,10 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     canManage ? context.supabase.rpc("get_organization_goal_leaderboard_period", { p_organization_id: context.activeOrganization.id, p_from_date: periodFromDate, p_to_date: periodToDate, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
     canManage && previousPeriodFromDate && previousPeriodToDate ? context.supabase.rpc("get_goal_leaderboard_period", { p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id, p_from_date: previousPeriodFromDate, p_to_date: previousPeriodToDate, p_limit: 50 }) : Promise.resolve({ data: [], error: null }),
     canManage && previousPeriodFromDate && previousPeriodToDate ? context.supabase.rpc("get_organization_goal_leaderboard_period", { p_organization_id: context.activeOrganization.id, p_from_date: previousPeriodFromDate, p_to_date: previousPeriodToDate, p_limit: 50 }) : Promise.resolve({ data: [], error: null }),
+    canManage ? context.supabase.rpc("get_goal_team_performance_period", { p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id, p_from_date: periodFromDate, p_to_date: periodToDate, p_limit: 20 }) : Promise.resolve({ data: [], error: null }),
+    canManage && previousPeriodFromDate && previousPeriodToDate ? context.supabase.rpc("get_goal_team_performance_period", { p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id, p_from_date: previousPeriodFromDate, p_to_date: previousPeriodToDate, p_limit: 50 }) : Promise.resolve({ data: [], error: null }),
+    canManage ? context.supabase.rpc("get_goal_location_comparison_period", { p_organization_id: context.activeOrganization.id, p_from_date: periodFromDate, p_to_date: periodToDate }) : Promise.resolve({ data: [], error: null }),
+    canManage && previousPeriodFromDate && previousPeriodToDate ? context.supabase.rpc("get_goal_location_comparison_period", { p_organization_id: context.activeOrganization.id, p_from_date: previousPeriodFromDate, p_to_date: previousPeriodToDate }) : Promise.resolve({ data: [], error: null }),
     canManage ? context.supabase.from("locations").select("id,name").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_campaign_locations").select("campaign_id,location_id,goal_id").eq("organization_id", context.activeOrganization.id),
     canManage ? context.supabase.from("goal_assignment_events").select("id,goal_id,target_user_id,team_id,event_type,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).gte("created_at", periodFromDate + "T00:00:00.000Z").lte("created_at", periodToDate + "T23:59:59.999Z").order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [], error: null }),
@@ -129,7 +133,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   if (teamsResult.error || teamMembersResult.error || teamAssignmentsResult.error) throw new Error("Impossible de charger les équipes.");
   if (auditResult.error) throw new Error("Impossible de charger l’historique des objectifs.");
   if (productsResult.error) throw new Error("Impossible de charger les produits suivis en stock.");
-  if (leaderboardResult.error || organizationLeaderboardResult.error || previousLeaderboardResult.error || previousOrganizationLeaderboardResult.error) throw new Error("Impossible de charger le classement des objectifs.");
+  if (leaderboardResult.error || organizationLeaderboardResult.error || previousLeaderboardResult.error || previousOrganizationLeaderboardResult.error || teamPerformanceResult.error || previousTeamPerformanceResult.error || locationComparisonResult.error || previousLocationComparisonResult.error) throw new Error("Impossible de charger les comparaisons de performance.");
   if (locationsResult.error || campaignLinksResult.error) throw new Error("Impossible de charger les objectifs multi-établissements.");
   if (assignmentEventsResult.error) throw new Error("Impossible de charger l’historique des affectations.");
   const campaignLinks = campaignLinksResult.data ?? [];
@@ -192,6 +196,14 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   const organizationLeaderboardEntries = (organizationLeaderboardResult.data ?? []) as Array<{ user_id: string; email: string | null; assigned_goals: number; completed_goals: number; completion_rate: number }>;
   const previousLeaderboardEntries = (previousLeaderboardResult.data ?? []) as Array<{ user_id: string; email: string | null; assigned_goals: number; completed_goals: number; completion_rate: number }>;
   const previousOrganizationLeaderboardEntries = (previousOrganizationLeaderboardResult.data ?? []) as Array<{ user_id: string; email: string | null; assigned_goals: number; completed_goals: number; completion_rate: number }>;
+  type TeamPerformance = { team_id: string; team_name: string; member_count: number; assigned_goals: number; completed_goals: number; completion_rate: number };
+  type LocationComparison = { location_id: string; location_name: string; assigned_goals: number; completed_goals: number; completion_rate: number; teams_involved: number };
+  const teamPerformanceEntries = (teamPerformanceResult.data ?? []) as TeamPerformance[];
+  const previousTeamPerformanceEntries = (previousTeamPerformanceResult.data ?? []) as TeamPerformance[];
+  const locationComparisonEntries = (locationComparisonResult.data ?? []) as LocationComparison[];
+  const previousLocationComparisonEntries = (previousLocationComparisonResult.data ?? []) as LocationComparison[];
+  const previousTeamPerformanceById = new Map(previousTeamPerformanceEntries.map((entry) => [entry.team_id, entry]));
+  const previousLocationComparisonById = new Map(previousLocationComparisonEntries.map((entry) => [entry.location_id, entry]));
   const previousLeaderboardByUser = new Map(previousLeaderboardEntries.map((entry) => [entry.user_id, entry]));
   const previousOrganizationLeaderboardByUser = new Map(previousOrganizationLeaderboardEntries.map((entry) => [entry.user_id, entry]));
   const teamMembersByTeam = new Map<string, string[]>();
@@ -348,6 +360,38 @@ export default async function GoalsPage({ searchParams }: PageProps) {
           })}</div> : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Le classement général apparaîtra après les premières affectations.</p>}
         </CardContent>
       </Card> : null}
+      {canManage ? (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Performances des équipes</CardTitle><CardDescription>Comparaison des équipes de cet établissement sur la période choisie. Chaque objectif collectif est compté une fois par équipe ; seuls les membres actifs disposant des accès nécessaires sont pris en compte.</CardDescription></CardHeader>
+          <CardContent className="space-y-3">
+            {teamPerformanceEntries.length ? teamPerformanceEntries.map((entry,index) => {
+              const previous = previousTeamPerformanceById.get(entry.team_id);
+              const delta = previous ? Number(entry.completion_rate)-Number(previous.completion_rate) : null;
+              const percent = Math.max(0,Math.min(100,Number(entry.completion_rate)));
+              return <div key={entry.team_id} className="rounded-lg border p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-semibold">{index+1}. {entry.team_name}</p><p className="text-xs text-muted-foreground">{entry.member_count} membre(s) · {entry.completed_goals}/{entry.assigned_goals} objectif(s) atteint(s)</p></div><div className="text-right"><p className="text-sm font-semibold tabular-nums">{percent.toLocaleString("fr-FR")}%</p>{delta !== null ? <p className={`text-[11px] tabular-nums ${delta>0?"text-emerald-600":delta<0?"text-destructive":"text-muted-foreground"}`}>{delta>0?"+":""}{delta.toLocaleString("fr-FR")} pts vs période précédente</p> : null}</div></div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{width:percent+"%"}}/></div>
+              </div>;
+            }) : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucune affectation collective sur cette période.</p>}
+          </CardContent>
+        </Card>
+      ) : null}
+      {canManage ? (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Comparaison des établissements accessibles</CardTitle><CardDescription>Les établissements sont comparés selon le nombre d’objectifs attribués et leur taux d’atteinte. Les données des établissements auxquels votre compte n’a pas accès sont exclues.</CardDescription></CardHeader>
+          <CardContent className="space-y-3">
+            {locationComparisonEntries.length ? locationComparisonEntries.map((entry,index) => {
+              const previous = previousLocationComparisonById.get(entry.location_id);
+              const delta = previous ? Number(entry.completion_rate)-Number(previous.completion_rate) : null;
+              const percent = Math.max(0,Math.min(100,Number(entry.completion_rate)));
+              return <div key={entry.location_id} className="rounded-lg border p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-semibold">{index+1}. {entry.location_name}</p><p className="text-xs text-muted-foreground">{entry.completed_goals}/{entry.assigned_goals} objectif(s) atteint(s) · {entry.teams_involved} équipe(s) impliquée(s)</p></div><div className="text-right"><p className="text-sm font-semibold tabular-nums">{percent.toLocaleString("fr-FR")}%</p>{delta !== null ? <p className={`text-[11px] tabular-nums ${delta>0?"text-emerald-600":delta<0?"text-destructive":"text-muted-foreground"}`}>{delta>0?"+":""}{delta.toLocaleString("fr-FR")} pts vs période précédente</p> : null}</div></div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{width:percent+"%"}}/></div>
+              </div>;
+            }) : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucun établissement accessible à comparer.</p>}
+          </CardContent>
+        </Card>
+      ) : null}
       {canManage ? (
         <Card>
           <CardHeader><CardTitle className="text-base">Classement des performances</CardTitle><CardDescription>Classement des membres selon les objectifs qui leur sont attribués dans cet établissement. Les objectifs d’équipe comptent pour chaque membre actif de l’équipe.</CardDescription></CardHeader>
