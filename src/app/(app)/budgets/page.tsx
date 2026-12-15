@@ -63,6 +63,19 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
 
   if (error) throw new Error("Impossible de charger les budgets.");
   const budgets = data ?? [];
+  const budgetIds = budgets.map((item) => item.budget_id);
+  const { data: auditRows, error: auditError } = budgetIds.length
+    ? await context.supabase.from("budget_audit_events")
+        .select("id,budget_id,actor_id,previous_values,new_values,created_at")
+        .eq("organization_id", context.activeOrganization.id)
+        .eq("location_id", context.activeLocation.id)
+        .in("budget_id", budgetIds)
+        .order("created_at", { ascending: false })
+        .limit(200)
+    : { data: [], error: null };
+  if (auditError) throw new Error("Impossible de charger l'historique des budgets.");
+  const auditByBudget = new Map<string, NonNullable<typeof auditRows>>();
+  for (const event of auditRows ?? []) auditByBudget.set(event.budget_id, [...(auditByBudget.get(event.budget_id) ?? []), event]);
   const plannedTotal = budgets.filter((item) => item.status === "active").reduce((sum, item) => sum + Number(item.budget_amount_minor), 0);
   const actualTotal = budgets.filter((item) => item.status === "active").reduce((sum, item) => sum + Number(item.actual_amount_minor), 0);
   const overBudgetCount = budgets.filter((item) => item.status === "active" && Number(item.actual_amount_minor) > Number(item.budget_amount_minor)).length;
@@ -139,6 +152,18 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
                     ) : null}
                     {canManage && item.status === "active" ? <div className="mt-2 flex justify-end"><BudgetArchiveButton budgetId={item.budget_id}/></div> : null}
                     {over ? <p className="mt-2 text-xs text-destructive">Dépassement : {formatMoney(actual-planned, item.currency as CurrencyCode)}.</p> : <p className="mt-2 text-xs text-muted-foreground">Reste disponible : {formatMoney(planned-actual, item.currency as CurrencyCode)}.</p>}
+                    {(auditByBudget.get(item.budget_id) ?? []).length > 0 ? (
+                      <div className="mt-3 border-t pt-3">
+                        <p className="mb-1 text-xs font-medium text-muted-foreground">Historique des modifications</p>
+                        {(auditByBudget.get(item.budget_id) ?? []).map((event) => {
+                          const previous = event.previous_values as { amount_minor?: number };
+                          const next = event.new_values as { amount_minor?: number };
+                          return <p key={event.id} className="text-xs text-muted-foreground">
+                            {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.created_at))} · Plafond : {formatMoney(Number(previous.amount_minor ?? 0), item.currency as CurrencyCode)} → {formatMoney(Number(next.amount_minor ?? 0), item.currency as CurrencyCode)} · membre : {event.actor_id ? event.actor_id.slice(0, 8) : "compte supprimé"}
+                          </p>;
+                        })}
+                      </div>
+                    ) : null}
                   </div>
                 );
               })}
