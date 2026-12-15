@@ -221,6 +221,105 @@ begin
 end
 $test$;
 
+
+-- Additional exact-arithmetic and local-date quote-conversion checks.
+do $test$
+declare
+  v_org uuid;
+  v_user uuid;
+  v_location uuid;
+  v_timezone text;
+  v_today date;
+  v_invoice record;
+  v_quote record;
+  v_conversion record;
+  v_invoice_row public.invoices%rowtype;
+  v_quote_row public.quotes%rowtype;
+  v_items jsonb := '[
+    {"description":"QA fractional line A","quantity":"1.5","unit_price_minor":"101","discount_minor":"1","tax_rate_bps":"1800"},
+    {"description":"QA fractional line B","quantity":"0.5","unit_price_minor":"101","discount_minor":"0","tax_rate_bps":"1800"}
+  ]'::jsonb;
+begin
+  select o.id,o.owner_user_id,o.timezone,l.id
+    into v_org,v_user,v_timezone,v_location
+  from public.organizations o
+  join public.locations l on l.organization_id=o.id and l.is_active
+  order by o.created_at desc,l.is_primary desc,l.created_at asc
+  limit 1;
+
+  if v_org is null then raise exception 'active_staging_organization_required'; end if;
+  v_today:=timezone(v_timezone,now())::date;
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
+
+  if not private.has_permission(v_org,'finance.manage')
+     or not private.can_access_location(v_location) then
+    raise exception 'staging_owner_finance_permissions_missing';
+  end if;
+
+  select * into v_invoice
+  from public.create_invoice(v_org,v_location,null,v_today,v_today+10,v_items,'QA exact arithmetic');
+
+  select * into v_invoice_row from public.invoices where id=v_invoice.invoice_id;
+  if v_invoice_row.subtotal_minor<>203
+     or v_invoice_row.discount_minor<>1
+     or v_invoice_row.tax_minor<>36
+     or v_invoice_row.total_minor<>238
+     or v_invoice.total_minor<>238 then
+    raise exception 'invoice_line_rounding_mismatch: %',row_to_json(v_invoice_row);
+  end if;
+
+  if (select count(*) from public.invoice_items where invoice_id=v_invoice.invoice_id)<>2
+     or (select sum(line_total_minor) from public.invoice_items where invoice_id=v_invoice.invoice_id)<>238 then
+    raise exception 'invoice_item_totals_do_not_reconcile';
+  end if;
+
+  select * into v_quote
+  from public.create_quote(v_org,v_location,null,v_today,v_today,v_items,'QA local-date conversion');
+
+  select * into v_quote_row from public.quotes where id=v_quote.quote_id;
+  if v_quote_row.subtotal_minor<>203
+     or v_quote_row.discount_minor<>1
+     or v_quote_row.tax_minor<>36
+     or v_quote_row.total_minor<>238
+     or v_quote.total_minor<>238 then
+    raise exception 'quote_line_rounding_mismatch: %',row_to_json(v_quote_row);
+  end if;
+
+  perform * from public.update_quote_status(v_org,v_location,v_quote.quote_id,'accepted');
+  select * into v_conversion
+  from public.convert_quote_to_invoice(v_org,v_location,v_quote.quote_id,v_today+7);
+
+  select * into v_invoice_row from public.invoices where id=v_conversion.invoice_id;
+  if v_invoice_row.issue_date<>v_today
+     or v_invoice_row.due_date<>v_today+7
+     or v_invoice_row.total_minor<>238
+     or v_invoice_row.subtotal_minor<>203
+     or v_invoice_row.discount_minor<>1
+     or v_invoice_row.tax_minor<>36 then
+    raise exception 'converted_invoice_date_or_total_mismatch: %',row_to_json(v_invoice_row);
+  end if;
+
+  if (select count(*) from public.invoice_items where invoice_id=v_conversion.invoice_id)<>2
+     or (select sum(line_total_minor) from public.invoice_items where invoice_id=v_conversion.invoice_id)<>238 then
+    raise exception 'converted_invoice_items_do_not_reconcile';
+  end if;
+
+  if not exists(select 1 from public.quotes q where q.id=v_quote.quote_id
+    and q.status='converted' and q.converted_invoice_id=v_conversion.invoice_id) then
+    raise exception 'quote_conversion_link_missing';
+  end if;
+
+  begin
+    perform * from public.convert_quote_to_invoice(v_org,v_location,v_quote.quote_id,v_today+7);
+    raise exception 'duplicate_quote_conversion_was_not_rejected';
+  exception when sqlstate '22023' then
+    if sqlerrm<>'quote_not_convertible' then raise; end if;
+  end;
+
+  raise notice 'PASS: exact invoice/quote line rounding, local-date conversion, due-date validation and duplicate conversion rejection';
+end
+$test$;
+
 rollback;
 
 select 'Phase 3 transactional invoice reconciliation scenarios passed; all fixtures rolled back' as result;
