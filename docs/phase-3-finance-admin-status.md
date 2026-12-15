@@ -25,6 +25,7 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 ### Dépenses et autres revenus
 - Enregistrement sécurisé par établissement, catégorie, description, montant, date, mode de paiement et référence.
 - Historique des opérations et totaux affichés.
+- Filtres serveur par dates, catégorie et mode de paiement sur les historiques de dépenses et revenus (jusqu'à 200 résultats filtrés).
 - Les revenus hors ventes et hors règlements de factures restent séparés pour éviter les doubles comptages.
 
 ### Budgets
@@ -70,7 +71,8 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - [ ] Modification contrôlée des factures et gestion des avoirs/remboursements pour les factures déjà partiellement ou totalement réglées.
 - [ ] Modification, archivage et suivi des budgets.
 - [x] Validation stricte des dates calendaires pour les dépenses et autres revenus (refus des dates impossibles, pas seulement du format ISO).
-- [ ] Filtres de recherche, statuts et périodes dans les historiques.
+- [x] Filtres de période, catégorie et mode de paiement dans les historiques de dépenses et revenus.
+- [ ] Filtres de recherche et de statuts dans les historiques de factures et devis.
 - [ ] Vérifier les cas de factures échues, paiements partiels, paiements excédentaires et devis expirés.
 - [ ] Renforcer les tests automatisés des calculs monétaires, permissions, dates et conversions devis-facture.
 - [ ] Vérifier la cohérence des indicateurs et des rapports sur plusieurs établissements.
