@@ -132,3 +132,14 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Les alertes indiquent l'équipe, l'objectif, la progression, le rythme attendu et l'échéance. Elles sont limitées aux équipes et objectifs visibles dans l'établissement courant.
 - Les alertes sont recalculées côté serveur à chaque consultation et ne créent pas de notification persistante ni de tâche planifiée. Elles ne remplacent donc pas les notifications d'échéance automatisées déjà présentes.
 - Les objectifs futurs, terminés ou annulés ne génèrent pas d'alerte de risque.
+
+
+## Notifications persistantes de vigilance des équipes
+
+- Le traitement privé `private.process_goal_team_risk_notifications()` vérifie chaque heure les objectifs collectifs actifs.
+- Une alerte est créée pour chaque membre capturé au moment de l'affectation collective lorsque l'objectif est en retard ou que son rythme est à risque (écart d'au moins 15 points). Pour les plafonds de dépenses, le sens du calcul est inversé : une consommation trop rapide déclenche l'alerte.
+- Les destinataires doivent toujours être membres actifs, disposer de `goals.read`, accéder à l'établissement et conserver les permissions du domaine de l'objectif. Les alertes ne révèlent aucun montant ni détail opérationnel.
+- Le type `goal_team_risk` est dédupliqué par objectif et destinataire grâce à l'index unique déjà présent. Une même alerte ne se répète donc pas à chaque passage horaire.
+- Le traitement est planifié à la minute 15 de chaque heure UTC et les alertes apparaissent dans le centre de notifications existant avec les autres notifications d'objectifs.
+- La fonction est privée, `SECURITY DEFINER`, avec `search_path` vide ; son exécution est réservée à `service_role`.
+- Migration appliquée à DailyFlow-Staging uniquement ; production inchangée.
