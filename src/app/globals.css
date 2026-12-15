@@ -434,3 +434,25 @@ html[data-df-density="compact"] [data-slot="card"] { --radius: 0.45rem; }
     scroll-behavior: auto;
   }
 }
+
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body * { visibility: hidden !important; }
+  .df-print-document,
+  .df-print-document * { visibility: visible !important; }
+  .df-print-document {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    color: #111 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  .df-print-document table { page-break-inside: auto; }
+  .df-print-document tr { page-break-inside: avoid; }
+  .df-print-document section,
+  .df-print-document header { break-inside: avoid; }
+}
