@@ -64,6 +64,12 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - Les ventes, les paiements de factures et les autres revenus ne doivent jamais être additionnés deux fois.
 - Les droits du propriétaire de l'entreprise restent complets ; les employés ne doivent pas voir les données financières sans permission explicite.
 
+### Sécurisation du retour intégral des ventes — 16 décembre 2026
+- Le point d'entrée `refund_completed_sale` est maintenant un wrapper public `SECURITY INVOKER` ; le traitement atomique est dans `private.refund_completed_sale_internal`.
+- Les contrôles métier existants sont conservés : `sales.update`, `finances.read`, accès à l'établissement, remboursement unique, annulation des paiements encaissés et réintégration du stock.
+- L'exécution anonyme est refusée ; le test Phase 2 vérifie les droits, le wrapper et le helper.
+- Migration `20261216140000_private_sale_refund_helper.sql` appliquée à Staging uniquement.
+
 ### Prise en compte des remboursements de ventes dans les rapports — 16 décembre 2026
 - L'audit a détecté que les paiements des ventes remboursées étaient retirés des encaissements, mais que les remboursements correspondants n'étaient pas ajoutés aux sorties : le mouvement net pouvait donc être surestimé.
 - La RPC de rapport inclut maintenant les remboursements positifs de `sale_returns`, datés selon le fuseau horaire de l'organisation, avec leurs nombres d'opérations. Les remboursements de factures restent séparés.
