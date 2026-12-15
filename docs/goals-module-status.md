@@ -53,7 +53,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Révocation d'une affectation individuelle ou collective sans supprimer l'objectif ni son historique.
 - Réattribution possible après révocation ; l'affectation active est recréée, la progression de l'objectif est conservée et la notification précédente est rouverte pour signaler la nouvelle attribution.
 - Journal dédié des attributions et révocations, consultable par les responsables autorisés et protégé par RLS.
-- Classement consolidé par campagne multi-établissements, limité aux établissements accessibles et aux permissions de chaque domaine.
+- Classement général de l’entreprise, consolidé sur tous les établissements accessibles au responsable, ainsi qu’un classement par campagne multi-établissements, avec filtrage des permissions de chaque domaine.
 - Déduplication du classement : un même objectif attribué à un membre individuellement et via une équipe ne compte qu'une seule fois.
 
 ## À développer ensuite
@@ -64,7 +64,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql` à `20261215420000_goal_assignment_reattribution_notifications.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
+- Migrations `20261215250000_company_goals_foundation.sql` à `20261215430000_organization_goal_leaderboard.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
 - Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
@@ -77,6 +77,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Test réel en staging : attribution individuelle et collective, classement consolidé sans double comptage, révocation des deux affectations et journalisation des quatre événements vérifiés dans une transaction annulée.
 - Test réel en staging : réattribution d’un objectif à un membre avec réouverture de la notification précédente vérifiée dans une transaction annulée.
 - Test SQL de sécurité étendu : table d’historique des affectations sous RLS, écritures directes refusées, fonctions RPC réservées aux utilisateurs authentifiés et fonctions privées de trigger non exécutables par les clients.
+- Classement général et classement par campagne calculés côté base, avec déduplication des affectations individuelles/collectives et exclusion des établissements non accessibles.
 - Vérifications SQL effectuées : RLS activé, lecture authentifiée autorisée, écritures directes refusées, RPC réservées aux utilisateurs authentifiés, fonctions SECURITY DEFINER avec `search_path` vide.
 - Aucune modification de Supabase production, aucun merge et aucun déploiement production.
 - Les tests CI et la recette manuelle sur Preview restent requis avant validation utilisateur.
