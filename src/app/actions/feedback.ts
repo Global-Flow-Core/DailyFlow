@@ -22,12 +22,9 @@ async function consumePublicFeedbackRateLimit(): Promise<boolean> {
   if (!supabaseUrl || !serviceKey) return false;
 
   const requestHeaders = await headers();
-  const realIp = requestHeaders.get("x-real-ip")?.trim();
-  const forwardedIps = requestHeaders.get("x-forwarded-for")
-    ?.split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-  const candidate = realIp || forwardedIps?.at(-1) || "";
+  // Trust only the hosting platform's normalized client-IP header.
+  // Do not fall back to x-forwarded-for, which can contain client-supplied values.
+  const candidate = requestHeaders.get("x-real-ip")?.trim() || "";
   const normalizedIp = candidate.replace(/^\[([^\]]+)\](?::\d+)?$/, "$1");
 
   // Fail closed if the hosting proxy does not provide a valid client IP.
