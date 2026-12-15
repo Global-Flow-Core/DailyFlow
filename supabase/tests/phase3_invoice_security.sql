@@ -2,7 +2,7 @@
 do $$
 declare
   v_table text;
-  v_tables text[] := array['invoices','invoice_items','invoice_payments'];
+  v_tables text[] := array['invoices','invoice_items','invoice_payments','invoice_credit_notes','invoice_refunds'];
 begin
   foreach v_table in array v_tables loop
     if not (select relrowsecurity from pg_class where oid=to_regclass('public.'||v_table)) then
@@ -25,19 +25,32 @@ begin
      or has_table_privilege('authenticated','private.document_counters','UPDATE') then
     raise exception 'document_counters_must_not_be_client_accessible';
   end if;
-  if has_function_privilege('anon','public.create_invoice(uuid,uuid,uuid,date,date,jsonb,text)','EXECUTE')
+  if has_function_privilege('anon','public.create_invoice_credit_note(uuid,uuid,uuid,bigint,text,date)','EXECUTE')
+     or has_function_privilege('anon','public.record_invoice_refund(uuid,uuid,uuid,uuid,bigint,text,text,date)','EXECUTE')
+     or has_function_privilege('anon','public.create_invoice(uuid,uuid,uuid,date,date,jsonb,text)','EXECUTE')
      or has_function_privilege('anon','public.record_invoice_payment(uuid,uuid,uuid,bigint,text,text,text,date)','EXECUTE') then
     raise exception 'anon_invoice_rpc_execution_must_be_revoked';
   end if;
-  if not has_function_privilege('authenticated','public.create_invoice(uuid,uuid,uuid,date,date,jsonb,text)','EXECUTE')
+  if not has_function_privilege('authenticated','public.create_invoice_credit_note(uuid,uuid,uuid,bigint,text,date)','EXECUTE')
+     or not has_function_privilege('authenticated','public.record_invoice_refund(uuid,uuid,uuid,uuid,bigint,text,text,date)','EXECUTE')
+     or not has_function_privilege('authenticated','public.create_invoice(uuid,uuid,uuid,date,date,jsonb,text)','EXECUTE')
      or not has_function_privilege('authenticated','public.record_invoice_payment(uuid,uuid,uuid,bigint,text,text,text,date)','EXECUTE') then
     raise exception 'authenticated_invoice_rpc_grants_missing';
   end if;
   if (select count(*) from pg_proc p where p.oid in (
+    'public.create_invoice_credit_note(uuid,uuid,uuid,bigint,text,date)'::regprocedure,
+    'public.record_invoice_refund(uuid,uuid,uuid,uuid,bigint,text,text,date)'::regprocedure,
     'public.create_invoice(uuid,uuid,uuid,date,date,jsonb,text)'::regprocedure,
     'public.record_invoice_payment(uuid,uuid,uuid,bigint,text,text,text,date)'::regprocedure
-  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 2 then
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 4 then
     raise exception 'invoice_rpc_security_configuration_invalid';
+  end if;
+  if has_function_privilege('authenticated','public.invoice_credit_notes','INSERT')
+     or has_function_privilege('authenticated','public.invoice_refunds','INSERT') then
+    raise exception 'direct_credit_note_or_refund_writes_must_be_revoked';
+  end if;
+  if position('invoice_credit_notes' in pg_get_functiondef('public.cancel_unpaid_invoice(uuid,uuid,uuid)'::regprocedure))=0 then
+    raise exception 'invoice_cancel_must_preserve_credit_note_history';
   end if;
 end
 $$;
