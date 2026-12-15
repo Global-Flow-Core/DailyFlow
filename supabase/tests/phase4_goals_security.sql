@@ -113,6 +113,15 @@ begin
      or not has_function_privilege('service_role','public.process_goal_automated_notifications()','EXECUTE') then
     raise exception 'goal_automation_rpc_grants_invalid';
   end if;
+  if not exists(select 1 from pg_constraint where conrelid='public.goal_notifications'::regclass
+      and conname='goal_notifications_notification_type_check'
+      and pg_get_constraintdef(oid) like '%goal_limit_exceeded%') then
+    raise exception 'goal_limit_exceeded_notification_type_missing';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='public.process_goal_automated_notifications()'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'goal_automation_function_security_configuration_invalid';
+  end if;
   if not exists(select 1 from cron.job where jobname='dailyflow-goal-automated-notifications' and active) then
     raise exception 'goal_automation_schedule_missing';
   end if;
