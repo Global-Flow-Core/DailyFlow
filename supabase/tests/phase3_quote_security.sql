@@ -50,6 +50,10 @@ begin
   if position('quote_expired' in pg_get_functiondef('private.update_quote_status_internal(uuid,uuid,uuid,text)'::regprocedure)) = 0 then
     raise exception 'expired_quote_acceptance_guard_missing';
   end if;
+  if position('timezone(v_timezone, now())::date' in pg_get_functiondef('private.update_quote_status_internal(uuid,uuid,uuid,text)'::regprocedure)) = 0
+     or position('current_date' in pg_get_functiondef('private.update_quote_status_internal(uuid,uuid,uuid,text)'::regprocedure)) > 0 then
+    raise exception 'quote_expiry_must_use_organization_local_date';
+  end if;
   if not exists (select 1 from pg_constraint where conrelid='public.quotes'::regclass and conname='quotes_converted_invoice_same_org_fk') then
     raise exception 'quote_conversion_same_org_constraint_missing';
   end if;
