@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, PiggyBank, TrendingDown } from "lucide-react";
 
-import { createBudget } from "@/app/actions/finance";
+import { archiveBudget, createBudget } from "@/app/actions/finance";
 import { PageHeader } from "@/components/page-header";
+import { BudgetArchiveButton } from "@/components/finance/budget-archive-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,6 +23,8 @@ const errors: Record<string, string> = {
   invalid: "Vérifiez la catégorie, le montant et les dates.",
   overlap: "Un budget actif existe déjà pour cette catégorie sur une période qui se chevauche.",
   save: "Le budget n'a pas pu être enregistré. Réessayez.",
+  "not-active": "Ce budget est déjà archivé ou n'est plus disponible.",
+  archive: "Le budget n'a pas pu être archivé. Réessayez.",
 };
 
 function percent(actual: number, planned: number) {
@@ -72,6 +75,7 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
         actions={<Link href="/finances" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent">Finances <ArrowUpRight className="size-4"/></Link>}
       />
       {params.success === "created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le budget a été créé.</p> : null}
+      {params.success === "archived" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le budget a été archivé. Son historique et ses dépenses réelles sont conservés.</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -119,6 +123,7 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
                       <div className="text-left sm:text-right"><p className="font-semibold tabular-nums">{formatMoney(actual, item.currency as CurrencyCode)} / {formatMoney(planned, item.currency as CurrencyCode)}</p><p className="text-xs text-muted-foreground">{item.expense_count} dépense(s) · {ratio}% utilisé</p></div>
                     </div>
                     <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"><div className={over ? "h-full rounded-full bg-destructive" : "h-full rounded-full bg-primary"} style={{ width: Math.min(ratio, 100) + "%" }}/></div>
+                    {canManage && item.status === "active" ? <div className="mt-3 flex justify-end"><BudgetArchiveButton budgetId={item.budget_id} action={archiveBudget}/></div> : null}
                     {over ? <p className="mt-2 text-xs text-destructive">Dépassement : {formatMoney(actual-planned, item.currency as CurrencyCode)}.</p> : <p className="mt-2 text-xs text-muted-foreground">Reste disponible : {formatMoney(planned-actual, item.currency as CurrencyCode)}.</p>}
                   </div>
                 );
