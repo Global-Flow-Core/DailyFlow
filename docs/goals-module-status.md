@@ -32,6 +32,10 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Les responsables peuvent attribuer un objectif actif à un compte membre actif de l'entreprise ou à une équipe.
 - Les responsables peuvent retirer un membre d’une équipe ou archiver une équipe ; l’historique des affectations déjà réalisées est conservé.
 - Un classement des performances est disponible pour les responsables et propriétaires, par établissement, selon le nombre d’objectifs attribués et atteints. Les objectifs partagés par une équipe sont comptés une seule fois par membre, sans double comptage si le même objectif lui est aussi attribué individuellement.
+- Les classements par établissement et consolidé entreprise peuvent être filtrés sur les 7, 30 ou 90 derniers jours, ou depuis le début. La période se base sur la date d’attribution de l’objectif.
+- Pour les périodes limitées, les résultats affichent aussi la comparaison avec la période précédente de même durée : volume attribué, volume atteint et évolution du taux de réalisation en points.
+- L’historique des changements de progression, de statut et des objectifs est filtré par la même période. Les données financières détaillées ne sont jamais ajoutées au classement ; les permissions de chaque domaine restent appliquées.
+- Les classements utilisent les affectations créées pendant la période et l’état actuel des objectifs concernés ; ils ne constituent pas encore une photographie historique quotidienne du taux à la fin de chaque période.
 - Les objectifs communs multi-établissements créent un objectif enfant par établissement sélectionné ; la cible est exprimée par établissement et la progression reste distincte pour chaque site.
 - La vue consolidée affiche uniquement les objectifs enfants autorisés par les permissions et les accès de l’utilisateur ; les données des sites inaccessibles ne sont pas incluses.
 - Les équipes sont créées au niveau de l'organisation, puis composées de comptes membres actifs.
@@ -66,7 +70,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql` à `20261215460000_lock_team_assignment_snapshots.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
+- Migrations `20261215250000_company_goals_foundation.sql` à `20261215480000_fix_campaign_leaderboard_snapshot_join.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
 - Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
@@ -85,3 +89,12 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Vérifications SQL effectuées : RLS activé, lecture authentifiée autorisée, écritures directes refusées, RPC réservées aux utilisateurs authentifiés, fonctions SECURITY DEFINER avec `search_path` vide.
 - Aucune modification de Supabase production, aucun merge et aucun déploiement production.
 - Les tests CI et la recette manuelle sur Preview restent requis avant validation utilisateur.
+
+
+## Classements par période et comparaison
+
+- RPC `get_goal_leaderboard_period` et `get_organization_goal_leaderboard_period` : calcul côté base, période d’affectation bornée, contrôle `goals.manage`, accès aux établissements et permissions de domaine pour chaque membre.
+- Les RPC historiques tout-temps ont été corrigées pour utiliser la table d’instantanés d’équipe sans alias SQL invalide.
+- Les RPC de classement sont `SECURITY DEFINER`, `search_path` vide et non exécutables par `anon`.
+- Les filtres de période proposés dans l’interface sont 7, 30, 90 jours et depuis le début ; la comparaison porte sur la fenêtre précédente de même durée.
+- La progression historique détaillée reste consultable dans l’historique d’audit des objectifs ; les classements ne conservent pas encore de snapshots quotidiens des taux passés.
