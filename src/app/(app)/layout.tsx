@@ -30,19 +30,24 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
   const navigationModuleSlugs = allowedModuleSlugs.filter((slug) => !["permissions", "notifications", "expenses", "revenues"].includes(slug));
   const canOpenNotifications = allowedModuleSlugs.includes("notifications");
   let unreadNotificationCount = 0;
-  if (canOpenNotifications && permissionCodes.has("connect.read")) {
-    const notificationCountResult = await supabase.from("communication_notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", activeOrganization.id)
-      .eq("recipient_id", user.id)
-      .is("read_at", null);
-    // Keep the application shell available until the Connect migrations are rolled out.
-    unreadNotificationCount = notificationCountResult.error ? 0 : notificationCountResult.count ?? 0;
+  if (canOpenNotifications) {
+    const [connectCount, calendarCount] = await Promise.all([
+      permissionCodes.has("connect.read")
+        ? supabase.from("communication_notifications").select("id", { count: "exact", head: true })
+            .eq("organization_id", activeOrganization.id).eq("recipient_id", user.id).is("read_at", null)
+        : Promise.resolve({ count: 0, error: null }),
+      permissionCodes.has("calendar.read")
+        ? supabase.from("calendar_notifications").select("id", { count: "exact", head: true })
+            .eq("organization_id", activeOrganization.id).eq("recipient_id", user.id).is("read_at", null)
+        : Promise.resolve({ count: 0, error: null }),
+    ]);
+    unreadNotificationCount = (connectCount.error ? 0 : connectCount.count ?? 0)
+      + (calendarCount.error ? 0 : calendarCount.count ?? 0);
   }
 
   return (
     <UserAppearanceProvider preferences={appearance}>
-    {canOpenNotifications && permissionCodes.has("connect.read") ? (
+    {canOpenNotifications && (permissionCodes.has("connect.read") || permissionCodes.has("calendar.read")) ? (
       <NotificationRealtimeSync
         organizationId={activeOrganization.id}
         userId={user.id}
