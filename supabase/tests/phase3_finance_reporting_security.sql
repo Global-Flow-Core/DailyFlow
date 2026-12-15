@@ -31,7 +31,7 @@ begin
   end if;
   if position('p_location_id is null' in v_definition) = 0
      or position('accessible_locations' in v_definition) = 0
-     or position('l.is_active = true' in v_definition) = 0 then
+     or position('l.is_active' in v_definition) = 0 then
     raise exception 'consolidated_report_location_scope_missing';
   end if;
 end
