@@ -173,3 +173,5 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Migration complémentaire `20261215580000_explicit_deny_goal_team_reward_events.sql` ajoute une politique RLS de refus explicite sur la table des récompenses collectives, en défense en profondeur. La lecture des classements passe exclusivement par les RPC protégées.
 
 - Migration `20261215590000_preserve_team_reward_history.sql` retire les clés étrangères vers les lignes d'équipe et d'affectation pour que les points déjà gagnés restent dans l'historique si une équipe est archivée ou une affectation retirée. Les identifiants et le nom sont conservés comme instantané.
+
+- Migration `20261215600000_harden_goal_reward_leaderboard_rpcs.sql` place les implémentations sensibles dans le schéma privé et expose uniquement des wrappers `SECURITY INVOKER` avec `search_path` vide. Les helpers privés conservent les contrôles d'identité, de permission et d'accès aux établissements.
