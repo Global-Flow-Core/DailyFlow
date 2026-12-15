@@ -312,7 +312,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Les brouillons et ventes validées apparaîtront ici.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-border/70">
+            <div className="df-table-scroll overflow-x-auto rounded-xl border border-border/70" role="region" aria-label="Historique des ventes, tableau défilant" tabIndex={0}>
               <table className={`w-full ${canViewFinancials ? "min-w-[900px]" : "min-w-[680px]"} text-left text-sm`}>
                 <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground backdrop-blur-sm">
                   <tr>
