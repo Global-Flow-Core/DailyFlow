@@ -107,10 +107,10 @@ export default async function GoalsPage({ searchParams }: PageProps) {
 
       {canManage ? (
         <Card>
-          <CardHeader><CardTitle className="text-base">Créer un objectif</CardTitle><CardDescription>Choisissez une cible manuelle ou un objectif de nombre de ventes, calculé automatiquement à partir des ventes validées de l'établissement.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-base">Créer un objectif</CardTitle><CardDescription>Choisissez une cible manuelle ou un objectif de nombre de ventes, calculé automatiquement à partir des ventes validées de l&apos;établissement.</CardDescription></CardHeader>
           <CardContent>
             <form action={createGoal} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              <label className="grid gap-1.5 text-sm font-medium">Nom de l'objectif *<Input name="title" required minLength={2} maxLength={120} placeholder="Ex. Atteindre 300 ventes"/></label>
+              <label className="grid gap-1.5 text-sm font-medium">Nom de l&apos;objectif *<Input name="title" required minLength={2} maxLength={120} placeholder="Ex. Atteindre 300 ventes"/></label>
               <label className="grid gap-1.5 text-sm font-medium">Type *
                 <select name="goal_type" defaultValue="manual" className="h-10 rounded-md border border-input bg-card px-3 text-sm">
                   <option value="manual">Progression manuelle</option><option value="sales_count">Nombre de ventes validées</option>
@@ -121,7 +121,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
               <label className="grid gap-1.5 text-sm font-medium">Date de début *<Input name="starts_on" type="date" required/></label>
               <label className="grid gap-1.5 text-sm font-medium">Échéance *<Input name="due_on" type="date" required/></label>
               <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">Description<Input name="description" maxLength={1000} placeholder="Précisez le résultat attendu (facultatif)"/></label>
-              <div className="sm:col-span-2 xl:col-span-3"><Button type="submit">Créer l'objectif</Button></div>
+              <div className="sm:col-span-2 xl:col-span-3"><Button type="submit">Créer l&apos;objectif</Button></div>
             </form>
           </CardContent>
         </Card>
