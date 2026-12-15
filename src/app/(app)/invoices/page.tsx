@@ -89,7 +89,6 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
   const refundsByInvoice = new Map<string,typeof refundRows>();
   for (const refund of refundRows ?? []) refundsByInvoice.set(refund.invoice_id,[...(refundsByInvoice.get(refund.invoice_id) ?? []),refund]);
   const totalInvoiced = invoices.reduce((sum,item)=>sum+Number(item.total_minor),0);
-  const totalPaid = invoices.reduce((sum,item)=>sum+Number(item.paid_minor)-(refundsByInvoice.get(item.id)??[]).reduce((n,x)=>n+Number(x.amount_minor),0),0);
   const totalDue = invoices.reduce((sum,item)=>sum+Math.max(0,Number(item.total_minor)-(creditsByInvoice.get(item.id)??[]).reduce((n,x)=>n+Number(x.amount_minor),0)-Number(item.paid_minor)+(refundsByInvoice.get(item.id)??[]).reduce((n,x)=>n+Number(x.amount_minor),0)),0);
   const today = new Date().toISOString().slice(0,10);
 
@@ -140,7 +139,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
           const adjustedTotal=total-creditTotal;
           const balance=Math.max(0,adjustedTotal-paid);
           const refundable=Math.max(0,Number(invoice.paid_minor)-adjustedTotal-refundedTotal);
-          const overdue=invoice.status!=="paid"&&invoice.status!=="cancelled"&&invoice.due_date<today;
+          const overdue=invoice.status!=="paid"&&invoice.status!=="cancelled"&&invoice.status!=="credited"&&invoice.due_date<today;
           const invoiceItems=itemsByInvoice.get(invoice.id)??[];
           const payments=paymentsByInvoice.get(invoice.id)??[];
           const auditEvents=auditByInvoice.get(invoice.id)??[];
