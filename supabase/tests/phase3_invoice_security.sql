@@ -5,6 +5,7 @@ declare
   v_tables text[] := array['invoices','invoice_items','invoice_payments','invoice_credit_notes','invoice_refunds'];
   v_credit_definition text;
   v_refund_definition text;
+  v_payment_definition text;
 begin
   foreach v_table in array v_tables loop
     if not (select relrowsecurity from pg_class where oid=to_regclass('public.'||v_table)) then
@@ -93,10 +94,16 @@ begin
   end if;
   v_credit_definition:=pg_get_functiondef('private.create_invoice_credit_note_internal(uuid,uuid,uuid,bigint,text,date)'::regprocedure);
   v_refund_definition:=pg_get_functiondef('private.record_invoice_refund_internal(uuid,uuid,uuid,uuid,bigint,text,text,date)'::regprocedure);
+  v_payment_definition:=pg_get_functiondef('private.record_invoice_payment_internal(uuid,uuid,uuid,bigint,text,text,text,date)'::regprocedure);
   if position('p_issued_on<v_invoice.issue_date' in v_credit_definition)=0
      or position('p_refunded_at<v_note.issued_on' in v_refund_definition)=0
-     or position('p_payment_method is null' in v_refund_definition)=0 then
-    raise exception 'invoice_adjustment_chronology_validation_missing';
+     or position('p_payment_method is null' in v_refund_definition)=0
+     or position('received_at<=p_refunded_at' in v_refund_definition)=0
+     or position('issued_on<=p_refunded_at' in v_refund_definition)=0
+     or position('refunded_at>p_refunded_at' in v_refund_definition)=0
+     or position('refund_date_precedes_existing_refund' in v_refund_definition)=0
+     or position('p_received_at<v_invoice.issue_date' in v_payment_definition)=0 then
+    raise exception 'invoice_cash_chronology_validation_missing';
   end if;
   if position('invoice_credit_notes' in pg_get_functiondef('private.cancel_unpaid_invoice_internal(uuid,uuid,uuid)'::regprocedure))=0 then
     raise exception 'invoice_cancel_must_preserve_credit_note_history';
