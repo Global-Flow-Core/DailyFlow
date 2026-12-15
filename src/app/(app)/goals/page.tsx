@@ -114,7 +114,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     context.supabase.from("goal_teams").select("id,name,description").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name"),
     context.supabase.from("goal_team_members").select("team_id,user_id").eq("organization_id", context.activeOrganization.id),
     context.supabase.from("goal_team_assignments").select("goal_id,team_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
-    context.supabase.from("goal_audit_events").select("id,goal_id,event_type,old_values,new_values,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).order("created_at", { ascending: false }).limit(100),
+    context.supabase.from("goal_audit_events").select("id,goal_id,event_type,old_values,new_values,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).gte("created_at", periodFromDate + "T00:00:00.000Z").lte("created_at", periodToDate + "T23:59:59.999Z").order("created_at", { ascending: false }).limit(100),
     permissions.has("stock.read") ? context.supabase.from("products").select("id,name,unit_code").eq("organization_id", context.activeOrganization.id).eq("track_inventory", true).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
     canManage ? context.supabase.rpc("get_goal_leaderboard_period", { p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id, p_from_date: periodFromDate, p_to_date: periodToDate, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
     canManage ? context.supabase.rpc("get_organization_goal_leaderboard_period", { p_organization_id: context.activeOrganization.id, p_from_date: periodFromDate, p_to_date: periodToDate, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
@@ -122,7 +122,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     canManage && previousPeriodFromDate && previousPeriodToDate ? context.supabase.rpc("get_organization_goal_leaderboard_period", { p_organization_id: context.activeOrganization.id, p_from_date: previousPeriodFromDate, p_to_date: previousPeriodToDate, p_limit: 50 }) : Promise.resolve({ data: [], error: null }),
     canManage ? context.supabase.from("locations").select("id,name").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_campaign_locations").select("campaign_id,location_id,goal_id").eq("organization_id", context.activeOrganization.id),
-    canManage ? context.supabase.from("goal_assignment_events").select("id,goal_id,target_user_id,team_id,event_type,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [], error: null }),
+    canManage ? context.supabase.from("goal_assignment_events").select("id,goal_id,target_user_id,team_id,event_type,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).gte("created_at", periodFromDate + "T00:00:00.000Z").lte("created_at", periodToDate + "T23:59:59.999Z").order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [], error: null }),
   ]);
   if (assignmentsResult.error) throw new Error("Impossible de charger les affectations des objectifs.");
   if (membersResult.error) throw new Error("Impossible de charger les membres disponibles.");
@@ -392,14 +392,9 @@ export default async function GoalsPage({ searchParams }: PageProps) {
           {(assignmentEventsResult.data ?? []).length ? (assignmentEventsResult.data ?? []).map((event) => <div key={event.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><span>{event.event_type === "member_assigned" ? "Membre affecté" : event.event_type === "member_revoked" ? "Affectation individuelle retirée" : event.event_type === "team_assigned" ? "Équipe affectée" : "Affectation collective retirée"} · {goalTitles.get(event.goal_id) ?? "Objectif"} · {event.target_user_id ? memberLabels.get(event.target_user_id) ?? "Membre" : event.team_id ? teamLabels.get(event.team_id) ?? "Équipe" : ""}</span><time className="text-xs text-muted-foreground">{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.created_at))}</time></div>) : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucune affectation modifiée pour le moment.</p>}
         </CardContent>
       </Card> : null}
-      {canManage ? <Card>
-        <CardHeader><CardTitle className="text-base">Historique des affectations</CardTitle><CardDescription>Les attributions et révocations restent enregistrées après le retrait d’un membre ou d’une équipe.</CardDescription></CardHeader>
-        <CardContent className="space-y-2">
-          {(assignmentEventsResult.data ?? []).length ? (assignmentEventsResult.data ?? []).map((event) => <div key={event.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><span>{event.event_type === "member_assigned" ? "Membre affecté" : event.event_type === "member_revoked" ? "Affectation individuelle retirée" : event.event_type === "team_assigned" ? "Équipe affectée" : "Affectation collective retirée"} · {goalTitles.get(event.goal_id) ?? "Objectif"} · {event.target_user_id ? memberLabels.get(event.target_user_id) ?? "Membre" : event.team_id ? teamLabels.get(event.team_id) ?? "Équipe" : ""}</span><time className="text-xs text-muted-foreground">{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.created_at))}</time></div>) : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucune affectation modifiée pour le moment.</p>}
-        </CardContent>
-      </Card> : null}
+
       <Card>
-        <CardHeader><CardTitle className="text-base">Historique des objectifs</CardTitle><CardDescription>{auditEvents.length} événement(s) récent(s) · Les créations, progressions, changements de statut et suppressions sont conservés automatiquement.</CardDescription></CardHeader>
+        <CardHeader><CardTitle className="text-base">Historique des résultats et progressions</CardTitle><CardDescription>{auditEvents.length} événement(s) sur la période sélectionnée · Les créations, progressions, changements de statut et suppressions sont conservés automatiquement.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
           {auditEvents.length ? auditEvents.map((event) => {
             const oldValue = event.old_values as Record<string, unknown> | null;
