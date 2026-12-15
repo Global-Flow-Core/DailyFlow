@@ -33,6 +33,7 @@ begin
   if has_function_privilege('anon','public.create_invoice_credit_note(uuid,uuid,uuid,bigint,text,date)','EXECUTE')
      or has_function_privilege('anon','public.record_invoice_refund(uuid,uuid,uuid,uuid,bigint,text,text,date)','EXECUTE')
      or has_function_privilege('anon','public.create_invoice(uuid,uuid,uuid,date,date,jsonb,text)','EXECUTE')
+     or has_function_privilege('anon','private.create_invoice_internal(uuid,uuid,uuid,date,date,jsonb,text)','EXECUTE')
      or has_function_privilege('anon','public.record_invoice_payment(uuid,uuid,uuid,bigint,text,text,text,date)','EXECUTE')
      or has_function_privilege('anon','public.cancel_unpaid_invoice(uuid,uuid,uuid)','EXECUTE') then
     raise exception 'anon_invoice_rpc_execution_must_be_revoked';
@@ -40,6 +41,7 @@ begin
   if not has_function_privilege('authenticated','public.create_invoice_credit_note(uuid,uuid,uuid,bigint,text,date)','EXECUTE')
      or not has_function_privilege('authenticated','public.record_invoice_refund(uuid,uuid,uuid,uuid,bigint,text,text,date)','EXECUTE')
      or not has_function_privilege('authenticated','public.create_invoice(uuid,uuid,uuid,date,date,jsonb,text)','EXECUTE')
+     or not has_function_privilege('authenticated','private.create_invoice_internal(uuid,uuid,uuid,date,date,jsonb,text)','EXECUTE')
      or not has_function_privilege('authenticated','public.record_invoice_payment(uuid,uuid,uuid,bigint,text,text,text,date)','EXECUTE')
      or not has_function_privilege('authenticated','public.cancel_unpaid_invoice(uuid,uuid,uuid)','EXECUTE') then
     raise exception 'authenticated_invoice_rpc_grants_missing';
@@ -48,21 +50,27 @@ begin
     'public.create_invoice_credit_note(uuid,uuid,uuid,bigint,text,date)'::regprocedure,
     'public.record_invoice_refund(uuid,uuid,uuid,uuid,bigint,text,text,date)'::regprocedure,
     'public.record_invoice_payment(uuid,uuid,uuid,bigint,text,text,text,date)'::regprocedure,
-    'public.cancel_unpaid_invoice(uuid,uuid,uuid)'::regprocedure
-  ) and not p.prosecdef and p.proconfig @> array['search_path=""']) <> 4 then
+    'public.cancel_unpaid_invoice(uuid,uuid,uuid)'::regprocedure,
+    'public.create_invoice(uuid,uuid,uuid,date,date,jsonb,text)'::regprocedure
+  ) and not p.prosecdef and p.proconfig @> array['search_path=""']) <> 5 then
     raise exception 'invoice_public_wrappers_must_be_invoker_with_empty_search_path';
   end if;
   if (select count(*) from pg_proc p where p.oid in (
     'private.create_invoice_credit_note_internal(uuid,uuid,uuid,bigint,text,date)'::regprocedure,
     'private.record_invoice_refund_internal(uuid,uuid,uuid,uuid,bigint,text,text,date)'::regprocedure,
     'private.record_invoice_payment_internal(uuid,uuid,uuid,bigint,text,text,text,date)'::regprocedure,
-    'private.cancel_unpaid_invoice_internal(uuid,uuid,uuid)'::regprocedure
-  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 4 then
+    'private.cancel_unpaid_invoice_internal(uuid,uuid,uuid)'::regprocedure,
+    'private.create_invoice_internal(uuid,uuid,uuid,date,date,jsonb,text)'::regprocedure
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 5 then
     raise exception 'invoice_private_helpers_must_be_definer_with_empty_search_path';
   end if;
-  if not (select p.prosecdef and p.proconfig @> array['search_path=""']
+  if (select p.prosecdef or not (p.proconfig @> array['search_path=""'])
     from pg_proc p where p.oid='public.create_invoice(uuid,uuid,uuid,date,date,jsonb,text)'::regprocedure) then
-    raise exception 'create_invoice_security_configuration_invalid';
+    raise exception 'create_invoice_public_wrapper_security_configuration_invalid';
+  end if;
+  if not (select p.prosecdef and p.proconfig @> array['search_path=""']
+    from pg_proc p where p.oid='private.create_invoice_internal(uuid,uuid,uuid,date,date,jsonb,text)'::regprocedure) then
+    raise exception 'create_invoice_private_helper_security_configuration_invalid';
   end if;
   if has_table_privilege('authenticated','public.invoice_credit_notes','INSERT')
      or has_table_privilege('authenticated','public.invoice_refunds','INSERT') then
