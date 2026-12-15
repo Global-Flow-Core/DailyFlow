@@ -66,7 +66,28 @@ export default async function QuotesPage({ searchParams }: PageProps) {
   const itemsByQuote=new Map<string,typeof itemRows>();
   for(const item of itemRows??[]) itemsByQuote.set(item.quote_id,[...(itemsByQuote.get(item.quote_id)??[]),item]);
   const totalQuotes=quotes.reduce((sum,item)=>sum+Number(item.total_minor),0);
-  const today=new Date().toISOString().slice(0,10);
+  const quoteTodayParts = (() => {
+    const timeZone = context.activeOrganization.timezone || "Africa/Abidjan";
+    try {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(new Date());
+    } catch {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Africa/Abidjan",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(new Date());
+    }
+  })();
+  const quoteTodayValues = Object.fromEntries(
+    quoteTodayParts.map((part) => [part.type, part.value]),
+  );
+  const today = `${quoteTodayValues.year}-${quoteTodayValues.month}-${quoteTodayValues.day}`;
 
   return <div className="space-y-6">
     <PageHeader title="Devis" description={"Propositions commerciales — "+context.activeLocation.name} badge={<Badge variant="info">Données réelles</Badge>} actions={<Link href="/invoices" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent">Factures <ArrowUpRight className="size-4"/></Link>}/>
