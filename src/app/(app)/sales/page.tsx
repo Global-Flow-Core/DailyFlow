@@ -300,7 +300,9 @@ export default async function SalesPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
 
-      {params.success === "payment-recorded" ? (
+      {params.success === "sale-cancelled" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le brouillon a été annulé.</p>
+      ) : params.success === "payment-recorded" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le paiement a été enregistré.</p>
       ) : params.success === "sale-completed" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La vente est validée et le stock a été mis à jour. Aucun paiement n&apos;a été enregistré pour le moment.</p>
