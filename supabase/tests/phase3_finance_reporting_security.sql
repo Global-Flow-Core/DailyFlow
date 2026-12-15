@@ -3,6 +3,7 @@ do $$
 declare
   v_proc regprocedure := 'public.get_finance_report_summary(uuid,uuid,date,date)'::regprocedure;
   v_definition text;
+  v_result text;
 begin
   if has_function_privilege('anon',v_proc,'EXECUTE') then
     raise exception 'anon_must_not_execute_finance_report';
@@ -17,6 +18,13 @@ begin
     raise exception 'finance_report_search_path_not_hardened';
   end if;
   v_definition := pg_get_functiondef(v_proc);
+  v_result := pg_get_function_result(v_proc);
+  if position('invoice_refunds' in v_definition) = 0
+     or position('refunded_at' in v_definition) = 0
+     or position('invoice_refunds_minor' in v_result) = 0
+     or position('invoice_refund_count' in v_result) = 0 then
+    raise exception 'invoice_refunds_missing_from_finance_reporting';
+  end if;
   if position('private.has_permission' in v_definition) = 0
      or position('private.can_access_location' in v_definition) = 0 then
     raise exception 'finance_report_permission_checks_missing';
