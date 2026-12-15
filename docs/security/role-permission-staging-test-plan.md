@@ -184,3 +184,8 @@ Le portail public d'avis passe désormais par une limitation de débit côté se
 - Migration `customer_feedback_rate_limiting` appliquée uniquement à `DailyFlow-Staging` (`katjcbyrkredpfytafue`). Aucune migration n'a été appliquée à la production.
 
 **Limites restantes :** ce rate limit protège contre les rafales simples par IP, mais ne remplace pas un CAPTCHA/Turnstile ni une protection distribuée contre des réseaux de bots ou des adresses IP tournantes. La confiance dans les en-têtes IP dépend de la configuration du proxy d'hébergement et doit être validée sur le Preview Vercel avant ouverture publique.
+
+
+### Ajustement d'intégration PostgREST du rate limit — 15 décembre 2026
+
+La fonction de compteur reste dans le schéma privé. Un wrapper SQL `public.consume_customer_feedback_rate_limit(text)` a été ajouté pour permettre l'appel via Supabase RPC/PostgREST, tout en gardant les droits d'exécution exclusivement à `service_role`. Les rôles `anon` et `authenticated` ne peuvent pas exécuter le wrapper ni la fonction privée. Le wrapper a été créé dans le staging et sa migration correspondante est enregistrée dans le dépôt sous `20261215181000_expose_feedback_rate_limit_rpc.sql`.
