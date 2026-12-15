@@ -392,7 +392,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
 
-      <details className="fixed bottom-5 right-5 z-40">
+      <details className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 md:bottom-5 md:right-5">
         <summary aria-label="Ajouter une note ou un planning" className="flex size-14 cursor-pointer list-none items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/30 active:scale-95 [&::-webkit-details-marker]:hidden">
           <Plus className="size-6" />
         </summary>
