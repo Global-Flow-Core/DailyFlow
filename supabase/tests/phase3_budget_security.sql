@@ -40,6 +40,29 @@ begin
   if not ((select proconfig from pg_proc where oid='public.archive_budget(uuid,uuid,uuid)'::regprocedure) @> array['search_path=""']) then
     raise exception 'archive_budget_rpc_search_path_not_hardened';
   end if;
+  if not (select relrowsecurity from pg_class where oid='public.budget_audit_events'::regclass) then
+    raise exception 'budget_audit_rls_not_enabled';
+  end if;
+  if has_table_privilege('authenticated','public.budget_audit_events','INSERT')
+     or has_table_privilege('authenticated','public.budget_audit_events','UPDATE')
+     or has_table_privilege('authenticated','public.budget_audit_events','DELETE') then
+    raise exception 'budget_audit_direct_writes_must_be_revoked';
+  end if;
+  if not has_table_privilege('authenticated','public.budget_audit_events','SELECT') then
+    raise exception 'budget_audit_read_grant_missing';
+  end if;
+  if has_function_privilege('anon','public.update_budget_target(uuid,uuid,uuid,bigint,text)','EXECUTE') then
+    raise exception 'anon_must_not_execute_update_budget_target';
+  end if;
+  if not has_function_privilege('authenticated','public.update_budget_target(uuid,uuid,uuid,bigint,text)','EXECUTE') then
+    raise exception 'authenticated_update_budget_target_grant_missing';
+  end if;
+  if not (select prosecdef from pg_proc where oid='public.update_budget_target(uuid,uuid,uuid,bigint,text)'::regprocedure) then
+    raise exception 'update_budget_target_must_be_security_definer';
+  end if;
+  if not ((select proconfig from pg_proc where oid='public.update_budget_target(uuid,uuid,uuid,bigint,text)'::regprocedure) @> array['search_path=""']) then
+    raise exception 'update_budget_target_search_path_not_hardened';
+  end if;
 end
 $$;
-select 'Phase 3 budget RLS and archive RPC grants verified' as result;
+select 'Phase 3 budget RLS, archive and audited update RPC grants verified' as result;
