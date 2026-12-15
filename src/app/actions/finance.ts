@@ -208,7 +208,7 @@ function parseDocumentItems(raw: string, currency: CurrencyCode): DocumentItemIn
     const description = typeof item.description === "string" ? item.description.trim() : "";
     const quantityRaw = typeof item.quantity === "string" ? item.quantity : "";
     const priceRaw = typeof item.unit_price === "string" ? item.unit_price : "";
-    const discountRaw = typeof item.discount === "string" ? item.discount : "0";
+    const discountRaw = typeof item.discount === "string" && item.discount !== "" ? item.discount : "0";
     const taxRaw = typeof item.tax_rate === "string" && item.tax_rate !== "" ? item.tax_rate : "0";
     const quantity = Number(quantityRaw);
     const unitPrice = parseNonNegativeAmount(priceRaw, currency);
