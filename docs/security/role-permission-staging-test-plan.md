@@ -104,3 +104,38 @@ Aucune migration de ce lot ne doit être appliquée au projet Supabase actif, et
 - Vérifier les RPC avec et sans permissions et contrôler les journaux d'erreurs du Preview.
 
 Aucun résultat de test Auth ou de confidentialité PostgREST ne doit être déclaré réussi avant ces tests réels.
+
+
+## Contrôle complémentaire staging — 15 décembre 2026
+
+Contrôle en lecture seule du projet isolé `DailyFlow-Staging` (`katjcbyrkredpfytafue`). Aucune requête de modification et aucune migration n'ont été exécutées pendant cet audit.
+
+### État réel observé
+
+- Le staging contient désormais 4 utilisateurs Auth et 1 organisation.
+- Les adhésions actives observées couvrent seulement les rôles `owner` et `admin` ; aucun membre actif `manager`, `employee` ou `viewer` n'est disponible pour les scénarios multi-rôles.
+- Les migrations de protection financière `20261214171000_financial_column_access_hardening` et `20261214172000_sales_rpc_financial_output_guard` sont présentes dans l'historique staging.
+- Les quatre migrations du calendrier (calendriers, publication des rappels, livraison authentifiée, planification) sont également présentes.
+- 53 tables du schéma public ont RLS activé.
+- Vérification des privilèges SQL du rôle `authenticated` : aucun SELECT global sur `sales`, `products`, `sale_items` ou `sale_payments`. Les colonnes sensibles contrôlées (`sales.total_minor`, `sales.paid_minor`, `products.cost_minor`, `sale_items.unit_price_minor`, `sale_items.line_total_minor`, `sale_payments.amount_minor`) ne disposent pas de privilège SELECT direct.
+- Ce résultat confirme la restriction des privilèges de colonnes au niveau SQL sur le staging ; il ne remplace pas les tests de requêtes PostgREST avec les JWT de chaque rôle.
+
+### Security Advisors staging
+
+- 3 constats INFO `rls_enabled_no_policy` : `private.document_counters`, `public.dailyflow_product_feedback` et `public.invitation_locations`. Chaque cas doit être vérifié selon le modèle d'accès attendu ; l'absence de policy peut être intentionnelle si l'accès est exclusivement assuré par une fonction contrôlée.
+- 2 fonctions SECURITY DEFINER accessibles à `anon` : `get_public_feedback_form` et `submit_customer_feedback`. Elles correspondent au formulaire public d'avis ; la protection anti-abus et le rate limiting restent à vérifier.
+- 45 fonctions SECURITY DEFINER accessibles à `authenticated` sont signalées. L'audit SQL compte 48 fonctions SECURITY DEFINER dans le schéma public ; les 48 ont un `search_path` fixé. Quatre fonctions n'appellent pas directement `auth.uid()` : `current_platform_admin_level`, `get_public_feedback_form`, `process_calendar_reminders` et `submit_customer_feedback`. Ces cas ont des usages particuliers, mais leurs ACL et contrôles d'appel doivent être examinés individuellement.
+- La protection Auth contre les mots de passe compromis est désactivée sur le staging ; à activer avant une ouverture réelle.
+
+### Vérification HTTP de la Preview
+
+- La page publique d'accueil et la page de connexion répondent HTTP 200 et affichent leurs contenus attendus.
+- Les routes protégées contrôlées (`/dashboard`, `/calendar`, `/preferences`, `/notifications`, `/connect`) retournent le shell de chargement de l'espace privé sans session de test.
+- Aucun log runtime de niveau error/fatal n'a été retourné pour cette Preview sur la fenêtre de 30 minutes consultée.
+- Ces vérifications HTTP ne constituent pas un test navigateur interactif ni un test authentifié. La connexion navigateur n'était pas disponible pendant cet audit.
+
+### Conclusion et actions restantes
+
+La protection SQL des colonnes financières est maintenant confirmée sur le staging, contrairement au constat historique du 14 décembre. Le document conserve ce constat comme historique, mais les privilèges actuels observés sont corrigés sur l'environnement isolé.
+
+Restent bloquants avant validation complète : créer/activer des membres de test pour les rôles `manager`, `employee` et `viewer`, exécuter les scénarios PostgREST/RPC avec leurs vrais JWT, revoir les fonctions SECURITY DEFINER signalées, activer la protection des mots de passe compromis et effectuer les tests interactifs authentifiés. Ne pas appliquer ces changements au projet Supabase de production.
