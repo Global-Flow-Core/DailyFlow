@@ -509,3 +509,36 @@ describe("remises et taxes sur les lignes de vente", () => {
     expect(salesPage).toContain("canAdjustPricing={canViewFinancials}");
   });
 });
+
+
+describe("transferts de stock entre établissements", () => {
+  const transferMigration = readFileSync(
+    path.join(migrationDirectory, "20261215207000_secure_inter_location_stock_transfers.sql"),
+    "utf8",
+  );
+
+  it("effectue le retrait et l'entrée de stock dans une transaction unique", () => {
+    expect(transferMigration).toContain("private.has_permission(p_organization_id, 'stock.manage')");
+    expect(transferMigration).toContain("private.can_access_location(p_source_location_id)");
+    expect(transferMigration).toContain("private.can_access_location(p_destination_location_id)");
+    expect(transferMigration).toContain("'transfer_out'");
+    expect(transferMigration).toContain("'transfer_in'");
+    expect(transferMigration).toContain("insufficient_stock");
+    expect(transferMigration).toContain("inventory_transfers_distinct_locations");
+  });
+
+  it("propose les établissements accessibles et protège le transfert côté serveur", () => {
+    const inventoryAction = readFileSync(
+      path.join(process.cwd(), "src", "app", "actions", "inventory.ts"),
+      "utf8",
+    );
+    const stockPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "stock", "page.tsx"),
+      "utf8",
+    );
+    expect(inventoryAction).toContain('rpc("transfer_inventory_between_locations"');
+    expect(inventoryAction).toContain("context.locations.find");
+    expect(stockPage).toContain("Transférer du stock");
+    expect(stockPage).toContain('name="destination_location_id"');
+  });
+});
