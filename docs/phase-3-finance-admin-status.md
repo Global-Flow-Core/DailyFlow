@@ -100,6 +100,16 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - L'accès anonyme est révoqué ; l'exécution authentifiée est conservée pour l'application. Le schéma `private` n'est pas exposé par l'API Data.
 - Migration `20261216100000_private_finance_report_helper.sql` appliquée à Staging uniquement. Le test de sécurité vérifie séparément le wrapper public et le helper privé.
 
+### Calcul monétaire exact et conversion devis-factures — 16 décembre 2026
+
+- Les montants saisis dans les actions financières sont désormais convertis en unités mineures par arithmétique entière (`BigInt`), sans multiplication flottante ni arrondi implicite.
+- Les saisies sont refusées si elles dépassent la précision de la devise ou la plage entière sûre de JavaScript ; les remises à zéro restent autorisées.
+- L'aperçu des lignes de factures/devis applique les mêmes règles d'arrondi par ligne que PostgreSQL : quantité au millième, montant brut arrondi, remise, puis taxe en points de base.
+- La conversion d'un devis accepté en facture utilise maintenant la date locale de l'organisation pour l'expiration, la date d'émission et l'année de numérotation. Le fuseau invalide retombe sur `Africa/Abidjan`.
+- Migration `20261216200000_quote_conversion_organization_timezone.sql` appliquée à Staging uniquement.
+- Le test `phase3_invoice_reconciliation_scenarios.sql` vérifie les arrondis par ligne, les totaux des factures/devis, la conversion d'un devis valable jusqu'à la date locale courante, la date d'émission/d'échéance de la facture convertie et le refus d'une double conversion.
+- Les tests unitaires de `parseMajorToMinor` couvrent les devises sans décimales, les devises à deux décimales, les précisions excessives, les formats invalides et les dépassements de plage.
+
 ## Travaux restant à terminer avant la recette finale
 
 - [x] Éditeur multi-lignes pour les factures et devis (jusqu'à 100 lignes par document).
@@ -122,7 +132,7 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - [x] Indexer les clés étrangères des journaux d'audit financiers et des remboursements.
 - [x] Tests de sécurité SQL des tables d'avoirs/remboursements, des privilèges directs, des RPC et de la configuration \`SECURITY DEFINER\` / \`search_path\` vide.
 - [x] Refuser côté base l'acceptation d'un devis expiré, même par appel direct de la RPC ; conserver le refus et l'annulation possibles après expiration.
-- [ ] Renforcer les tests automatisés des calculs monétaires et conversions devis-facture ; les scénarios transactionnels de dates, permissions et rapprochement des factures/budgets sont couverts par les scripts Staging.
+- [x] Renforcer les tests automatisés des calculs monétaires et conversions devis-facture : tests unitaires de conversion décimale exacte et scénarios SQL transactionnels de calculs par ligne, conversion de devis, dates, permissions et rapprochement.
 - [x] Vérifier le rapprochement des encaissements et remboursements de factures sur deux établissements et le périmètre consolidé ; vérifier l'isolation des budgets et dépenses par établissement.
 - [ ] Recette manuelle sur iPhone et ordinateur.
 
