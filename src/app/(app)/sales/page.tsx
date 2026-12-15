@@ -324,7 +324,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
       ) : null}
 
       {canCreate ? (
-        <SaleComposer products={products} customers={customers} currency={currency} />
+        <SaleComposer products={products} customers={customers} currency={currency} canAdjustPricing={canViewFinancials} />
       ) : (
         <Card>
           <CardContent className="flex items-center gap-3 p-4">
