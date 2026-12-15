@@ -142,4 +142,6 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Le type `goal_team_risk` est dédupliqué par objectif et destinataire grâce à l'index unique déjà présent. Une même alerte ne se répète donc pas à chaque passage horaire.
 - Le traitement est planifié à la minute 15 de chaque heure UTC et les alertes apparaissent dans le centre de notifications existant avec les autres notifications d'objectifs.
 - La fonction est privée, `SECURITY DEFINER`, avec `search_path` vide ; son exécution est réservée à `service_role`.
-- Migration appliquée à DailyFlow-Staging uniquement ; production inchangée.
+- Migration `20261215550000_persist_team_goal_risk_notifications.sql` appliquée à DailyFlow-Staging uniquement ; production inchangée.
+- Vérification staging : contrainte de type, fonction privée `SECURITY DEFINER` avec `search_path` vide, droits `service_role` uniquement, planification horaire et index de déduplication confirmés ; suite SQL de sécurité complète réussie.
+- Au moment de la vérification, staging ne contenait aucune affectation collective ni destinataire capturé (0/0) : aucun envoi réel ne pouvait donc être observé. Le premier rappel apparaîtra après qu'un objectif soit affecté à une équipe et qu'un passage horaire détecte un risque.
