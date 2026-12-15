@@ -115,6 +115,7 @@ export async function assignGoalToMember(formData: FormData) {
   if (error) {
     if (error.code === "42501") redirect("/goals?error=forbidden");
     if (error.message.includes("member_not_active")) redirect("/goals?error=member");
+    if (error.message.includes("member_missing_goal_permissions")) redirect("/goals?error=member-permission");
     redirect("/goals?error=assign");
   }
   revalidatePath("/goals");
@@ -162,7 +163,7 @@ export async function addGoalTeamMember(formData: FormData) {
     p_team_id: teamId,
     p_user_id: userId,
   });
-  if (error) redirect(error.message.includes("member_not_active") ? "/goals?error=member" : "/goals?error=team-member");
+  if (error) redirect(error.message.includes("member_not_active") ? "/goals?error=member" : error.message.includes("member_missing_goal_permissions") ? "/goals?error=team-member-permission" : "/goals?error=team-member");
   revalidatePath("/goals");
   redirect("/goals?success=team-member");
 }
@@ -178,7 +179,7 @@ export async function assignGoalToTeam(formData: FormData) {
     p_goal_id: goalId,
     p_team_id: teamId,
   });
-  if (error) redirect("/goals?error=team-assign");
+  if (error) redirect(error.message.includes("team_member_missing_goal_permissions") ? "/goals?error=team-permission" : "/goals?error=team-assign");
   revalidatePath("/goals");
   redirect("/goals?success=team-assigned");
 }
