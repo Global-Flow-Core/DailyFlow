@@ -37,7 +37,7 @@ export function MobileNav({ allowedModuleSlugs }: { allowedModuleSlugs: string[]
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-medium transition-all duration-200",
+              "relative flex min-h-12 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-all duration-200 touch-manipulation focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
               active ? "text-primary" : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -53,7 +53,7 @@ export function MobileNav({ allowedModuleSlugs }: { allowedModuleSlugs: string[]
         <SheetTrigger asChild>
           <button
             type="button"
-            className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="flex min-h-12 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
           >
             <Menu className="size-5" aria-hidden="true" />
             Menu
