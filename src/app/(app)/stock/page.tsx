@@ -321,7 +321,7 @@ export default async function StockPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Activez le suivi de stock sur vos produits pour les afficher ici.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-border/70">
+            <div className="df-table-scroll overflow-x-auto rounded-xl border border-border/70" role="region" aria-label="Niveaux de stock, tableau défilant" tabIndex={0}>
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground backdrop-blur-sm">
                   <tr>
@@ -380,7 +380,7 @@ export default async function StockPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Les entrées et ajustements apparaîtront ici.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-border/70">
+            <div className="df-table-scroll overflow-x-auto rounded-xl border border-border/70" role="region" aria-label="Mouvements récents, tableau défilant" tabIndex={0}>
               <table className="w-full min-w-[680px] text-left text-sm">
                 <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground backdrop-blur-sm">
                   <tr>
