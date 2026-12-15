@@ -10,6 +10,8 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 type SaleItemInput = {
   productId: string;
   quantity: number;
+  discountPercent: number;
+  taxPercent: number;
 };
 
 function readText(formData: FormData, key: string): string {
@@ -17,7 +19,7 @@ function readText(formData: FormData, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function parseItems(raw: string): SaleItemInput[] | null {
+function parseItems(raw: string, canAdjustPricing: boolean): SaleItemInput[] | null {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 30) {
@@ -36,8 +38,14 @@ function parseItems(raw: string): SaleItemInput[] | null {
         return null;
       }
       const normalizedQuantity = Math.round(quantity * 1000) / 1000;
-      if (normalizedQuantity <= 0) return null;
-      items.push({ productId: record.productId, quantity: normalizedQuantity });
+      const discountPercent = Number(record.discountPercent ?? 0);
+      const taxPercent = Number(record.taxPercent ?? 0);
+      if (normalizedQuantity <= 0 || !Number.isFinite(discountPercent) || !Number.isFinite(taxPercent)
+          || discountPercent < 0 || discountPercent > 100 || taxPercent < 0 || taxPercent > 100
+          || Math.abs(discountPercent * 100 - Math.round(discountPercent * 100)) > 0.000001
+          || Math.abs(taxPercent * 100 - Math.round(taxPercent * 100)) > 0.000001
+          || (!canAdjustPricing && (discountPercent !== 0 || taxPercent !== 0))) return null;
+      items.push({ productId: record.productId, quantity: normalizedQuantity, discountPercent, taxPercent });
     }
     return items;
   } catch {
@@ -60,7 +68,8 @@ export async function createSale(formData: FormData) {
     redirect("/sales?error=forbidden");
   }
 
-  const items = parseItems(readText(formData, "items_json"));
+  const canAdjustPricing = permissions.has("finances.read");
+  const items = parseItems(readText(formData, "items_json"), canAdjustPricing);
   if (!items) {
     redirect("/sales?error=invalid-items");
   }
@@ -79,6 +88,8 @@ export async function createSale(formData: FormData) {
     p_items: items.map((item) => ({
       product_id: item.productId,
       quantity: item.quantity,
+      discount_percent: item.discountPercent,
+      tax_percent: item.taxPercent,
     })),
   });
 
