@@ -192,3 +192,18 @@ La fonction de compteur reste dans le schéma privé. Un wrapper SQL `public.con
 
 
 **Durcissement de l'en-tête IP :** le serveur n'utilise désormais que `x-real-ip`, l'en-tête normalisé fourni par la plateforme d'hébergement. Le fallback `x-forwarded-for` a été retiré pour éviter de se fier à une valeur potentiellement fournie par le client. Si `x-real-ip` est absent ou invalide, la soumission est refusée par défaut.
+
+
+### Durcissement des notifications du calendrier — 15 décembre 2026
+
+Les notifications d'événements collectifs doivent respecter les permissions effectives de chaque membre, y compris les personnalisations de rôles propres à une entreprise.
+
+- La fonction privée `private.user_has_permission(uuid, uuid, text)` vérifie le propriétaire, l'adhésion active, les permissions globales du rôle et les remplacements propres à l'organisation.
+- Le traitement planifié `public.process_calendar_reminders()` ne crée les rappels d'événements collectifs que pour les membres ayant effectivement `calendar.read`. Les rappels personnels et attribués conservent leurs règles de destinataire.
+- Les politiques RLS de `calendar_notifications` vérifient désormais également la visibilité de l'événement source et la permission correspondante avant de permettre la lecture ou le marquage comme lu.
+- Vérification staging : politiques SELECT/UPDATE mises à jour ; l'appel direct à la fonction privée est refusé à `anon`, `authenticated` et `service_role` ; l'exécution du traitement des rappels reste réservée à `service_role`.
+- Vérification logique staging : le propriétaire et le compte admin actif ont `calendar.read` effectif. Aucun compte manager/employé de test n'étant présent dans les adhésions actives, ces profils restent à valider avec des comptes de test dédiés.
+
+Migration `20261215182000_secure_calendar_notification_permissions.sql` appliquée uniquement à `DailyFlow-Staging` (`katjcbyrkredpfytafue`). Production non modifiée.
+
+**À terminer lors de la recette manuelle :** vérifier qu'un membre sans `calendar.read` ne voit pas les notifications d'événements collectifs, qu'un membre affecté reçoit son rappel attribué, et que le propriétaire conserve tous les rappels de l'entreprise.
