@@ -32,6 +32,8 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Les responsables peuvent attribuer un objectif actif à un compte membre actif de l'entreprise ou à une équipe.
 - Les responsables peuvent retirer un membre d’une équipe ou archiver une équipe ; l’historique des affectations déjà réalisées est conservé.
 - Un classement des performances est disponible pour les responsables et propriétaires, par établissement, selon le nombre d’objectifs attribués et atteints. Les objectifs partagés par une équipe sont comptés une seule fois par membre, sans double comptage si le même objectif lui est aussi attribué individuellement.
+- Les objectifs communs multi-établissements créent un objectif enfant par établissement sélectionné ; la cible est exprimée par établissement et la progression reste distincte pour chaque site.
+- La vue consolidée affiche uniquement les objectifs enfants autorisés par les permissions et les accès de l’utilisateur ; les données des sites inaccessibles ne sont pas incluses.
 - Les équipes sont créées au niveau de l'organisation, puis composées de comptes membres actifs.
 - Les objectifs attribués à une équipe déclenchent une notification personnelle pour chaque membre de cette équipe.
 - Les affectations sont liées à `organization_members.user_id`, et non aux fiches RH `employees`.
@@ -50,15 +52,15 @@ Branche de développement : `integration/phase-3-finance-admin`
 
 - Ajouter la gestion de plusieurs affectations, la révocation et la réattribution des objectifs.
 - Ajouter la modification et l'archivage des équipes, ainsi que le retrait sécurisé de leurs membres.
-- Décliner un objectif d'entreprise en objectifs par établissement et par membre.
+- Décliner un objectif commun en objectifs distincts par établissement, avec cible par établissement et suivi consolidé limité aux établissements autorisés.
 - Ajouter des objectifs de marge, de bénéfice net, de rotation de stock et de seuil de réapprovisionnement après définition des règles métier correspondantes.
 - Historique automatique et immuable des créations, modifications de progression, changements de statut, mises à jour et suppressions, avec anciennes/nouvelles valeurs et horodatage.
 - Développer les rappels d'échéance pour les objectifs déjà en cours de réalisation et les scénarios de réactivation/annulation.
-- Vue consolidée multi-établissements selon les droits et le forfait.
+- Étendre le classement aux périodes personnalisées et aux vues consolidées multi-établissements selon les droits et le forfait.
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql` à `20261215390000_fix_goal_leaderboard_email_type.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
+- Migrations `20261215250000_company_goals_foundation.sql` à `20261215400000_multi_location_goal_campaigns.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
 - Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
@@ -67,6 +69,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Vérification SQL des nouveaux objectifs automatiques : RPC sécurisée, accès `anon` refusé, droits authentifiés contrôlés, RLS des objectifs, affectations, notifications et historiques vérifié.
 - Test réel en staging : un administrateur ayant accès aux stocks voit les objectifs de stock, mais ne voit pas les objectifs financiers sans permission finance ; l’affectation d’un objectif stock à son équipe est acceptée et l’affectation d’un objectif financier est refusée.
 - Test réel en staging : création d’un objectif manuel, attribution individuelle et collective, classement sans double comptage, retrait d’un membre et archivage d’équipe vérifiés dans une transaction annulée.
+- Test réel en staging : campagne multi-établissements créée pour deux sites, liens enfant créés et lectures RLS du parent et des deux établissements vérifiées dans une transaction annulée.
 - Vérifications SQL effectuées : RLS activé, lecture authentifiée autorisée, écritures directes refusées, RPC réservées aux utilisateurs authentifiés, fonctions SECURITY DEFINER avec `search_path` vide.
 - Aucune modification de Supabase production, aucun merge et aucun déploiement production.
 - Les tests CI et la recette manuelle sur Preview restent requis avant validation utilisateur.
