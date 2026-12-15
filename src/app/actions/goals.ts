@@ -278,3 +278,46 @@ export async function createGoalCampaign(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/goals?success=campaign-created");
 }
+
+
+export async function revokeGoalAssignment(formData: FormData) {
+  const context = await getGoalContext();
+  const goalId = textValue(formData, "goal_id");
+  const userId = textValue(formData, "user_id");
+  if (!/^[0-9a-f-]{36}$/i.test(goalId) || !/^[0-9a-f-]{36}$/i.test(userId)) {
+    redirect("/goals?error=invalid");
+  }
+  const { error } = await context.supabase.rpc("revoke_goal_assignment", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation!.id,
+    p_goal_id: goalId,
+    p_user_id: userId,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/goals?error=forbidden");
+    redirect("/goals?error=assignment-revoke");
+  }
+  revalidatePath("/goals");
+  redirect("/goals?success=assignment-revoked");
+}
+
+export async function revokeGoalTeamAssignment(formData: FormData) {
+  const context = await getGoalContext();
+  const goalId = textValue(formData, "goal_id");
+  const teamId = textValue(formData, "team_id");
+  if (!/^[0-9a-f-]{36}$/i.test(goalId) || !/^[0-9a-f-]{36}$/i.test(teamId)) {
+    redirect("/goals?error=invalid");
+  }
+  const { error } = await context.supabase.rpc("revoke_goal_team_assignment", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation!.id,
+    p_goal_id: goalId,
+    p_team_id: teamId,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/goals?error=forbidden");
+    redirect("/goals?error=team-assignment-revoke");
+  }
+  revalidatePath("/goals");
+  redirect("/goals?success=team-assignment-revoked");
+}
