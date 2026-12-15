@@ -167,16 +167,16 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
             {canOpenPermissions ? (
-              <Link href="/permissions" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
+              <Link href="/permissions" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-sm font-medium shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <ShieldCheck className="size-4" aria-hidden="true" /> Gérer les permissions <ArrowUpRight className="size-4" aria-hidden="true" />
               </Link>
             ) : null}
             {canOpenNotifications ? (
-              <Link href="/notifications" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
+              <Link href="/notifications" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-sm font-medium shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <Bell className="size-4" aria-hidden="true" /> Centre de notifications <ArrowUpRight className="size-4" aria-hidden="true" />
               </Link>
             ) : null}
-            <Link href="/preferences" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
+            <Link href="/preferences" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-sm font-medium shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               <Bell className="size-4" aria-hidden="true" /> Sonneries et alertes personnelles <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
           </CardContent>
@@ -190,7 +190,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           <CardDescription>Choisissez vos couleurs, votre style, la densité et l&apos;apparence de votre menu. Ces choix ne modifient que votre compte.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Link href="/preferences" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
+          <Link href="/preferences" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-sm font-medium shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             Personnaliser mon DailyFlow <ArrowUpRight className="size-4" aria-hidden="true" />
           </Link>
         </CardContent>
@@ -209,7 +209,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         <CardContent>
           <Link
             href="/settings/dailyflow-feedback"
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-sm font-medium shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Donner mon avis <ArrowUpRight className="size-4" aria-hidden="true" />
           </Link>
@@ -229,7 +229,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         <CardContent>
           <Link
             href="/settings/promotions"
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-accent"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-sm font-medium shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Gérer les promotions <ArrowUpRight className="size-4" aria-hidden="true" />
           </Link>
