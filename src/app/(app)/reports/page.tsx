@@ -76,16 +76,21 @@ function countLabel(count: bigint): string {
 
 export default async function ReportsPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("reports");
-  const context = await getActiveBusinessContext();
-  const permissions = await getUserPermissionCodes(
-    context.supabase,
-    context.activeOrganization.id,
-    context.user.id,
-  );
-  const subscription = await getOrganizationSubscription(
-    context.supabase,
-    context.activeOrganization.id,
-  );
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
+  ]);
+  const [permissions, subscription] = await Promise.all([
+    getUserPermissionCodes(
+      context.supabase,
+      context.activeOrganization.id,
+      context.user.id,
+    ),
+    getOrganizationSubscription(
+      context.supabase,
+      context.activeOrganization.id,
+    ),
+  ]);
   const canCompareLocations = subscription.features["reports.multi_location"] === true;
 
   if (!permissions.has("finance.read") || !permissions.has("sales.read")) {
@@ -117,7 +122,6 @@ export default async function ReportsPage({ searchParams }: PageProps) {
     );
   }
 
-  const params = (await searchParams) ?? {};
   const defaultLocationId = context.activeLocation?.id ?? context.locations[0].id;
   const selectedLocationId =
     params.location === "all" && canCompareLocations
