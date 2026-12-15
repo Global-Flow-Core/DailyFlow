@@ -355,6 +355,40 @@ begin
     and schedule='15 * * * *') then
     raise exception 'goal_performance_snapshot_cron_missing_or_invalid';
   end if;
+  if (select count(*) from pg_proc p where p.oid='public.get_goal_team_performance_period(uuid,uuid,date,date,integer)'::regprocedure
+    and not p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'team_performance_public_wrapper_must_be_invoker';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='private.get_goal_team_performance_period_internal(uuid,uuid,date,date,integer)'::regprocedure
+    and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'team_performance_private_helper_security_invalid';
+  end if;
+  if has_function_privilege('anon','public.get_goal_team_performance_period(uuid,uuid,date,date,integer)','EXECUTE')
+     or not has_function_privilege('authenticated','public.get_goal_team_performance_period(uuid,uuid,date,date,integer)','EXECUTE')
+     or has_function_privilege('anon','private.get_goal_team_performance_period_internal(uuid,uuid,date,date,integer)','EXECUTE') then
+    raise exception 'team_performance_rpc_grants_invalid';
+  end if;
+  if position('ta.created_at' in pg_get_functiondef('private.get_goal_team_performance_period_internal(uuid,uuid,date,date,integer)'::regprocedure))=0
+     or position('goal_team_assignment_members' in pg_get_functiondef('private.get_goal_team_performance_period_internal(uuid,uuid,date,date,integer)'::regprocedure))=0 then
+    raise exception 'team_performance_period_or_roster_snapshot_filter_missing';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='public.get_goal_location_comparison_period(uuid,date,date)'::regprocedure
+    and not p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'location_comparison_public_wrapper_must_be_invoker';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='private.get_goal_location_comparison_period_internal(uuid,date,date)'::regprocedure
+    and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'location_comparison_private_helper_security_invalid';
+  end if;
+  if has_function_privilege('anon','public.get_goal_location_comparison_period(uuid,date,date)','EXECUTE')
+     or not has_function_privilege('authenticated','public.get_goal_location_comparison_period(uuid,date,date)','EXECUTE')
+     or has_function_privilege('anon','private.get_goal_location_comparison_period_internal(uuid,date,date)','EXECUTE') then
+    raise exception 'location_comparison_rpc_grants_invalid';
+  end if;
+  if position('private.can_access_location' in pg_get_functiondef('private.get_goal_location_comparison_period_internal(uuid,date,date)'::regprocedure))=0
+     or position('member_has_permission' in pg_get_functiondef('private.get_goal_location_comparison_period_internal(uuid,date,date)'::regprocedure))=0 then
+    raise exception 'location_comparison_access_or_domain_permission_filters_missing';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
