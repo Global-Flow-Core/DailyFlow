@@ -201,7 +201,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
       ) : null}
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Historique des objectifs</CardTitle><CardDescription>Les changements de progression, de statut et les créations sont conservés automatiquement. 100 derniers événements.</CardDescription></CardHeader>
+        <CardHeader><CardTitle className="text-base">Historique des objectifs</CardTitle><CardDescription>{auditEvents.length} événement(s) récent(s) · Les créations, progressions, changements de statut et suppressions sont conservés automatiquement.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
           {auditEvents.length ? auditEvents.map((event) => {
             const oldValue = event.old_values as Record<string, unknown> | null;
@@ -209,7 +209,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
             const previous = oldValue?.current_value;
             const next = newValue?.current_value;
             return <div key={event.id} className="flex flex-col gap-1 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0"><p className="text-sm font-medium">{eventLabels[event.event_type] ?? "Modification"} · {goalTitles.get(event.goal_id) ?? "Objectif"}</p>
+              <div className="min-w-0"><p className="text-sm font-medium">{eventLabels[event.event_type] ?? "Modification"} · {goalTitles.get(event.goal_id) ?? String(newValue?.title ?? oldValue?.title ?? "Objectif")}</p>
                 {event.event_type === "progress_updated" ? <p className="text-xs text-muted-foreground">Progression : {String(previous ?? "—")} → {String(next ?? "—")}</p> : null}
                 {event.event_type === "status_changed" ? <p className="text-xs text-muted-foreground">Statut : {String(oldValue?.status ?? "—")} → {String(newValue?.status ?? "—")}</p> : null}
                 {event.event_type === "goal_updated" ? <p className="text-xs text-muted-foreground">Cible : {String(oldValue?.target_value ?? "—")} → {String(newValue?.target_value ?? "—")}</p> : null}
