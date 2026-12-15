@@ -70,7 +70,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql` à `20261215530000_harden_goal_history_rpc.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
+- Migrations `20261215250000_company_goals_foundation.sql` à `20261215540000_team_location_performance_comparisons.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
 - Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
@@ -112,3 +112,14 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Les relevés ne contiennent pas de détail transactionnel ; la RPC renvoie seulement des totaux quotidiens. Un objectif de plafond de dépenses est considéré atteint dans l’historique après son échéance si le plafond n’a pas été dépassé. La table est sous RLS, sans privilèges directs pour `anon` ou `authenticated`.
 - La référence d’objectif n’a volontairement pas de clé étrangère avec suppression en cascade : les points historiques restent conservés après suppression de l’objectif.
 - Vérification staging : création d’un objectif, affectation, capture d’un point et lecture via la RPC effectuées dans une transaction annulée. Le test confirme également l’absence de lecture directe de la table.
+
+
+## Comparaisons des équipes et établissements
+
+- RPC `get_goal_team_performance_period` : classement des équipes d’un établissement, avec membres éligibles, objectifs collectifs attribués et atteints, et taux de réussite.
+- RPC `get_goal_location_comparison_period` : comparaison des établissements actifs auxquels le responsable a accès, avec objectifs attribués/atteints, taux de réussite et nombre d’équipes impliquées.
+- Les périodes sont filtrées selon la date d’affectation des objectifs ; le statut affiché est le statut actuel de l’objectif au moment de la consultation. La période précédente est affichée en comparaison lorsque la fenêtre choisie est de 7, 30 ou 90 jours.
+- Les objectifs individuels et collectifs sont dédupliqués par objectif pour les statistiques d’établissement. Les statistiques d’équipe sont calculées par équipe, sans multiplier un objectif par le nombre de membres.
+- Les fonctions publiques sont des wrappers `SECURITY INVOKER`. Les agrégations privilégiées résident dans le schéma privé, avec authentification, permission `goals.manage`, contrôle d’accès à l’établissement et vérification des permissions de domaine de chaque membre.
+- Aucun montant, chiffre d’affaires, détail de dépense ou quantité de stock n’est renvoyé : les rapports exposent uniquement des volumes d’objectifs et des taux d’atteinte. Les objectifs financiers, ventes et stock sont exclus lorsque les permissions correspondantes ne sont pas présentes.
+- Vérification staging : les deux RPC ont été appelées avec une identité de responsable dans une transaction annulée ; les établissements accessibles sont retournés et aucun établissement inaccessible n’est inclus. La suite SQL de sécurité confirme les droits d’exécution, le mode invoker des wrappers et la sécurité des fonctions privées.
