@@ -64,7 +64,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("finances");
   const [context, params] = await Promise.all([
     getActiveBusinessContext(),
-    searchParams ?? Promise.resolve({}),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
   ]);
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
   if (!permissions.has("finance.read") || !permissions.has("sales.read")) {
