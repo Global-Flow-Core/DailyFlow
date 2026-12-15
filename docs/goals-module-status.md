@@ -169,3 +169,5 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Table `goal_team_reward_events` : RLS activée, aucun accès direct client, unicité par affectation collective. Les récompenses sont créées par le trigger privé lors de la transition d'un objectif vers « completed ».
 - RPC `get_goal_reward_leaderboard` et `get_goal_team_reward_leaderboard` : `SECURITY DEFINER`, `search_path` vide, exécution réservée aux utilisateurs authentifiés ayant `goals.manage`.
 - Migration `20261215570000_goal_reward_leaderboards.sql` appliquée à DailyFlow-Staging uniquement. Production inchangée.
+
+- Migration complémentaire `20261215580000_explicit_deny_goal_team_reward_events.sql` ajoute une politique RLS de refus explicite sur la table des récompenses collectives, en défense en profondeur. La lecture des classements passe exclusivement par les RPC protégées.
