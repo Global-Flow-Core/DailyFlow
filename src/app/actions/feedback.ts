@@ -1,6 +1,9 @@
 "use server";
 
+import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -11,6 +14,37 @@ import { createClient } from "@/lib/supabase/server";
 function field(formData: FormData, key: string, max: number): string {
   const value = formData.get(key);
   return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+async function consumePublicFeedbackRateLimit(): Promise<boolean> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) return false;
+
+  const requestHeaders = await headers();
+  const realIp = requestHeaders.get("x-real-ip")?.trim();
+  const forwardedIps = requestHeaders.get("x-forwarded-for")
+    ?.split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const candidate = realIp || forwardedIps?.at(-1) || "";
+  const normalizedIp = candidate.replace(/^\[([^\]]+)\](?::\d+)?$/, "$1");
+
+  // Fail closed if the hosting proxy does not provide a valid client IP.
+  if (!isIP(normalizedIp)) return false;
+
+  const fingerprint = createHash("sha256")
+    .update(`${serviceKey}:${normalizedIp}`)
+    .digest("hex");
+
+  const admin = createSupabaseClient(supabaseUrl, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data, error } = await admin.rpc("consume_customer_feedback_rate_limit", {
+    p_ip_fingerprint: fingerprint,
+  });
+
+  return !error && data === true;
 }
 
 function escapeHtml(value: string): string {
@@ -176,6 +210,10 @@ export async function submitCustomerFeedback(formData: FormData) {
     website
   ) {
     redirect(`/feedback/${organizationId}?error=invalid`);
+  }
+
+  if (!(await consumePublicFeedbackRateLimit())) {
+    redirect(`/feedback/${organizationId}?error=rate_limit`);
   }
 
   const supabase = await createClient();
