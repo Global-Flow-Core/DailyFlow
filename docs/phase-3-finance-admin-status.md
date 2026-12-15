@@ -7,7 +7,7 @@ Branche : `integration/phase-3-finance-admin`
 
 **Phase 3 en cours — audit et consolidation.** La branche contenait déjà une première implémentation financière lors de son ouverture. Le travail continue à partir de ce code existant : aucune réécriture globale.
 
-Un défaut a été corrigé pendant l'audit : la validation des dates personnalisées de la page Finances utilisait une expression régulière incorrectement échappée, ce qui rejetait les dates valides. La validation utilise maintenant le motif ISO correct.
+Un défaut a été corrigé pendant l'audit : la validation des dates personnalisées de la page Finances utilisait une expression régulière incorrectement échappée, ce qui rejetait les dates valides. La validation utilise maintenant le motif ISO correct. Les formulaires de factures et devis ont été étendus aux lignes multiples avec remises et taxes ; des vues A4 imprimables permettent l'enregistrement PDF depuis le navigateur.
 
 Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Aucun changement de production, merge vers `main` ou déploiement manuel.
 
@@ -61,9 +61,9 @@ Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Au
 
 ## Travaux restant à terminer avant la recette finale
 
-- [ ] Éditeur multi-lignes pour les factures et devis.
-- [ ] Gestion détaillée des remises et taxes par ligne, avec calculs et arrondis côté serveur.
-- [ ] Génération et export PDF des factures et devis.
+- [x] Éditeur multi-lignes pour les factures et devis (jusqu'à 100 lignes par document).
+- [x] Remises et taxes par ligne, recalculées et validées côté serveur avec arrondis en unités monétaires mineures.
+- [x] Vue imprimable A4 des factures et devis, avec action « Imprimer / Enregistrer en PDF » du navigateur. Le PDF est produit par la fonction d'impression du navigateur, pas par un moteur PDF serveur.
 - [ ] Modification et annulation contrôlées des factures, avec historique/audit.
 - [ ] Modification, archivage et suivi des budgets.
 - [ ] Filtres de recherche, statuts et périodes dans les historiques.
@@ -80,7 +80,7 @@ Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Au
 - [ ] Créer un budget, enregistrer des dépenses et vérifier le réalisé et les dépassements.
 - [ ] Créer une facture avec plusieurs lignes, remises et taxes ; vérifier les arrondis.
 - [ ] Enregistrer plusieurs paiements partiels et vérifier le solde.
-- [ ] Générer et ouvrir les PDF de facture et de devis.
+- [ ] Imprimer une facture et un devis en PDF depuis iPhone et ordinateur, puis vérifier la mise en page A4.
 - [ ] Créer un devis, changer son statut, le convertir et vérifier qu'une seule facture est créée.
 - [ ] Vérifier les accès du propriétaire, d'un gestionnaire autorisé et d'un employé sans permission financière.
 - [ ] Vérifier les URL directes, l'isolation entre entreprises et l'isolation entre établissements.
