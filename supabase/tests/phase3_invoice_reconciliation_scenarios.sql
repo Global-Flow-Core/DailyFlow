@@ -222,3 +222,5 @@ end
 $test$;
 
 rollback;
+
+select 'Phase 3 transactional invoice reconciliation scenarios passed; all fixtures rolled back' as result;
