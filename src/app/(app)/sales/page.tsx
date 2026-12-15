@@ -4,7 +4,7 @@ import { ArrowUpRight, ReceiptText } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { SaleComposer } from "@/components/sales/sale-composer";
-import { completeSale, recordSalePayment } from "@/app/actions/sales";
+import { completeSale, recordSalePayment, voidSaleDraft } from "@/app/actions/sales";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
@@ -75,6 +75,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
     stock: "Stock insuffisant : le brouillon est conservé. Ajoutez du stock puis réessayez.",
     complete: "La vente n'a pas pu être finalisée. Le brouillon est conservé.",
     "already-completed": "Cette vente a déjà été finalisée.",
+    cancel: "Le brouillon n’a pas pu être annulé.",
     "invalid-payment": "Vérifiez le montant : il doit être positif et ne pas dépasser le solde restant.",
     payment: "Le paiement n'a pas pu être enregistré. Réessayez.",
   };
@@ -383,12 +384,20 @@ export default async function SalesPage({ searchParams }: PageProps) {
                       </td>
                       <td className="px-4 py-3">
                         {sale.status === "draft" && canUpdate ? (
-                          <form action={completeSale}>
-                            <input type="hidden" name="sale_id" value={sale.id} />
-                            <button type="submit" className="text-xs font-medium text-primary hover:underline">
-                              Finaliser
-                            </button>
-                          </form>
+                          <div className="flex flex-col gap-2">
+                            <form action={completeSale}>
+                              <input type="hidden" name="sale_id" value={sale.id} />
+                              <button type="submit" className="text-xs font-medium text-primary hover:underline">
+                                Finaliser
+                              </button>
+                            </form>
+                            <form action={voidSaleDraft}>
+                              <input type="hidden" name="sale_id" value={sale.id} />
+                              <button type="submit" className="text-xs font-medium text-destructive hover:underline">
+                                Annuler le brouillon
+                              </button>
+                            </form>
+                          </div>
                         ) : sale.status === "completed" && Number(sale.paid_minor) < Number(sale.total_minor) && canUpdate && canViewFinancials ? (
                           <form action={recordSalePayment} className="flex min-w-[250px] flex-col gap-2">
                             <input type="hidden" name="sale_id" value={sale.id} />
@@ -424,7 +433,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
       <p className="text-xs text-muted-foreground">
-        Les brouillons peuvent être finalisés depuis l’historique. La finalisation vérifie le stock et enregistre automatiquement sa sortie ; l’encaissement sera ajouté dans une prochaine étape.
+        Les brouillons peuvent être finalisés ou annulés. La finalisation vérifie le stock et enregistre sa sortie ; les paiements partiels sont suivis séparément.
       </p>
     </div>
   );
