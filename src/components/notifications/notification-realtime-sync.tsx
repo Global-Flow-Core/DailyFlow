@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { MessageSquare, X } from "lucide-react";
+import { CalendarDays, MessageSquare, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
@@ -27,6 +27,7 @@ export function NotificationRealtimeSync({
 }) {
   const router = useRouter();
   const [messageAlert, setMessageAlert] = useState(false);
+  const [calendarAlert, setCalendarAlert] = useState<string | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -85,6 +86,29 @@ export function NotificationRealtimeSync({
           }
         },
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "calendar_notifications",
+          filter: `recipient_id=eq.${userId}`,
+        },
+        (payload) => {
+          const notification = payload.new as {
+            organization_id?: string;
+            recipient_id?: string;
+            title?: string;
+          };
+          if (notification.organization_id === organizationId && notification.recipient_id === userId) {
+            setCalendarAlert(notification.title ?? "Un événement approche");
+            if (alertTimeout) clearTimeout(alertTimeout);
+            alertTimeout = setTimeout(() => setCalendarAlert(null), 8000);
+            if (soundEnabled) playMessageSound(sound, volume);
+            router.refresh();
+          }
+        },
+      )
       .subscribe();
 
     return () => {
@@ -95,15 +119,15 @@ export function NotificationRealtimeSync({
     };
   }, [organizationId, router, userId, soundEnabled, sound, volume]);
 
-  return messageAlert ? (
+  return messageAlert || calendarAlert ? (
     <div className="fixed right-4 top-20 z-50 flex max-w-sm items-start gap-3 rounded-xl border border-primary/30 bg-card p-4 shadow-xl" role="status" aria-live="polite">
-      <span className="rounded-lg bg-primary/10 p-2 text-primary"><MessageSquare className="size-5" /></span>
+      <span className="rounded-lg bg-primary/10 p-2 text-primary">{calendarAlert ? <CalendarDays className="size-5" /> : <MessageSquare className="size-5" />}</span>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">Nouveau message reçu</p>
-        <p className="text-sm text-muted-foreground">Vous avez reçu un message dans DailyFlow Connect.</p>
-        <Link href="/notifications?priority=messages&view=unread" className="mt-2 inline-block text-sm font-medium text-primary underline underline-offset-4">Consulter le message</Link>
+        <p className="font-semibold">{calendarAlert ? "Rappel du calendrier" : "Nouveau message reçu"}</p>
+        <p className="text-sm text-muted-foreground">{calendarAlert ?? "Vous avez reçu un message dans DailyFlow Connect."}</p>
+        <Link href={calendarAlert ? "/notifications" : "/notifications?priority=messages&view=unread"} className="mt-2 inline-block text-sm font-medium text-primary underline underline-offset-4">Consulter la notification</Link>
       </div>
-      <button type="button" onClick={() => setMessageAlert(false)} className="rounded-md p-1 text-muted-foreground hover:bg-muted" aria-label="Fermer l’alerte"><X className="size-4" /></button>
+      <button type="button" onClick={() => { setMessageAlert(false); setCalendarAlert(null); }} className="rounded-md p-1 text-muted-foreground hover:bg-muted" aria-label="Fermer l’alerte"><X className="size-4" /></button>
     </div>
   ) : null;
 }
