@@ -25,6 +25,7 @@ export function UserAppearanceProvider({
     root.style.setProperty("--ring", palette.primary);
     root.style.setProperty("--accent", palette.soft);
     root.style.setProperty("--sidebar-primary", palette.primaryDark);
+    palette.charts.forEach((color, index) => root.style.setProperty(`--chart-${index + 1}`, color));
 
     if (preferences.sidebar_style === "light") {
       root.style.setProperty("--sidebar", "oklch(0.97 0.012 285)");
