@@ -30,6 +30,8 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Les objectifs financiers utilisent la devise de référence de l’entreprise et respectent les devises sans décimales (XOF/XAF).
 - Les objectifs de stock sont rattachés à un produit suivi et utilisent automatiquement son unité.
 - Les responsables peuvent attribuer un objectif actif à un compte membre actif de l'entreprise ou à une équipe.
+- Les responsables peuvent retirer un membre d’une équipe ou archiver une équipe ; l’historique des affectations déjà réalisées est conservé.
+- Un classement des performances est disponible pour les responsables et propriétaires, par établissement, selon le nombre d’objectifs attribués et atteints. Les objectifs partagés par une équipe sont comptés une seule fois par membre, sans double comptage si le même objectif lui est aussi attribué individuellement.
 - Les équipes sont créées au niveau de l'organisation, puis composées de comptes membres actifs.
 - Les objectifs attribués à une équipe déclenchent une notification personnelle pour chaque membre de cette équipe.
 - Les affectations sont liées à `organization_members.user_id`, et non aux fiches RH `employees`.
@@ -56,7 +58,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql` à `20261215370000_goal_finance_stock_automation.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
+- Migrations `20261215250000_company_goals_foundation.sql` à `20261215390000_fix_goal_leaderboard_email_type.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
 - Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
@@ -64,6 +66,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Vérification SQL de l’historique : RLS activé, lecture autorisée, insertions/modifications directes refusées, triggers installés et fonction privée non exécutable par les clients.
 - Vérification SQL des nouveaux objectifs automatiques : RPC sécurisée, accès `anon` refusé, droits authentifiés contrôlés, RLS des objectifs, affectations, notifications et historiques vérifié.
 - Test réel en staging : un administrateur ayant accès aux stocks voit les objectifs de stock, mais ne voit pas les objectifs financiers sans permission finance ; l’affectation d’un objectif stock à son équipe est acceptée et l’affectation d’un objectif financier est refusée.
+- Test réel en staging : création d’un objectif manuel, attribution individuelle et collective, classement sans double comptage, retrait d’un membre et archivage d’équipe vérifiés dans une transaction annulée.
 - Vérifications SQL effectuées : RLS activé, lecture authentifiée autorisée, écritures directes refusées, RPC réservées aux utilisateurs authentifiés, fonctions SECURITY DEFINER avec `search_path` vide.
 - Aucune modification de Supabase production, aucun merge et aucun déploiement production.
 - Les tests CI et la recette manuelle sur Preview restent requis avant validation utilisateur.
