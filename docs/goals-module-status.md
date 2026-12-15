@@ -128,7 +128,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 
 - La page Objectifs calcule à chaque consultation les alertes associées aux objectifs attribués aux équipes de l'établissement actif.
 - Un objectif actif dont l'échéance est passée est signalé « En retard ».
-- Pour un objectif actif avant échéance, le rythme attendu est calculé selon le temps écoulé entre les dates de début et de fin. Une alerte « À surveiller » apparaît lorsque la progression est inférieure d'au moins 15 points au rythme attendu.
+- Pour un objectif actif avant échéance, le rythme attendu est calculé selon le temps écoulé entre les dates de début et de fin. Une alerte « À surveiller » apparaît lorsque la progression est inférieure d'au moins 15 points au rythme attendu. Pour un plafond de dépenses, la logique est inversée : une consommation budgétaire supérieure d'au moins 15 points au rythme attendu déclenche l'alerte.
 - Les alertes indiquent l'équipe, l'objectif, la progression, le rythme attendu et l'échéance. Elles sont limitées aux équipes et objectifs visibles dans l'établissement courant.
 - Les alertes sont recalculées côté serveur à chaque consultation et ne créent pas de notification persistante ni de tâche planifiée. Elles ne remplacent donc pas les notifications d'échéance automatisées déjà présentes.
 - Les objectifs futurs, terminés ou annulés ne génèrent pas d'alerte de risque.
