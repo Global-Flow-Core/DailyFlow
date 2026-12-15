@@ -1,0 +1,35 @@
+-- Read-only security assertions for DailyFlow company goals.
+do $$
+begin
+  if not (select relrowsecurity from pg_class where oid='public.goals'::regclass) then
+    raise exception 'goals_rls_not_enabled';
+  end if;
+  if has_table_privilege('authenticated','public.goals','INSERT')
+     or has_table_privilege('authenticated','public.goals','UPDATE')
+     or has_table_privilege('authenticated','public.goals','DELETE') then
+    raise exception 'direct_goal_writes_must_be_revoked';
+  end if;
+  if not has_table_privilege('authenticated','public.goals','SELECT') then
+    raise exception 'goal_read_grant_missing';
+  end if;
+  if has_function_privilege('anon','public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date)','EXECUTE')
+     or has_function_privilege('anon','public.update_manual_goal_progress(uuid,uuid,uuid,numeric)','EXECUTE') then
+    raise exception 'anon_goal_rpc_execution_must_be_revoked';
+  end if;
+  if not has_function_privilege('authenticated','public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date)','EXECUTE')
+     or not has_function_privilege('authenticated','public.update_manual_goal_progress(uuid,uuid,uuid,numeric)','EXECUTE') then
+    raise exception 'authenticated_goal_rpc_grants_missing';
+  end if;
+  if (select count(*) from pg_proc p where p.oid in (
+    'public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date)'::regprocedure,
+    'public.update_manual_goal_progress(uuid,uuid,uuid,numeric)'::regprocedure
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 2 then
+    raise exception 'goal_rpc_security_configuration_invalid';
+  end if;
+  if not exists(select 1 from public.permissions where code='goals.read')
+     or not exists(select 1 from public.permissions where code='goals.manage') then
+    raise exception 'goal_permissions_missing';
+  end if;
+end
+$$;
+select 'Phase 4 goals RLS and RPC grants verified' as result;
