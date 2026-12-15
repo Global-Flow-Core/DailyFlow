@@ -36,7 +36,10 @@ function saleStatusVariant(status: string): "info" | "success" | "secondary" | "
 
 export default async function SalesPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("sales");
-  const context = await getActiveBusinessContext();
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({}),
+  ]);
   const permissions = await getUserPermissionCodes(
     context.supabase,
     context.activeOrganization.id,
@@ -48,8 +51,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
   const canUpdate = permissions.has("sales.update");
   const canReadCatalog = permissions.has("products.read");
   const canReadCustomers = permissions.has("customers.read");
-  const params = searchParams ? await searchParams : {};
-
+  
   if (!canRead) {
     return (
       <Card>
@@ -95,39 +97,54 @@ export default async function SalesPage({ searchParams }: PageProps) {
   const organizationId = context.activeOrganization.id;
   const locationId = context.activeLocation.id;
   type SaleRow = { id: string; sale_number: string; customer_id: string | null; status: string; currency: string; total_minor: number | null; paid_minor: number | null; sold_at: string | null; created_at: string; item_count: number | null };
-  let saleList: SaleRow[] = [];
-  if (canViewFinancials) {
-    const { data, error } = await context.supabase.rpc("get_sales_financial_rows", {
-      p_organization_id: organizationId,
-      p_location_id: locationId,
-    });
-    if (error) throw new Error("Impossible de charger les ventes.");
-    const financialRows = (data ?? []) as Array<{
-      id: string;
-      sale_number: string;
-      customer_id: string | null;
-      status: string;
-      currency: string;
-      total_minor: number | string;
-      paid_minor: number | string;
-      sold_at: string | null;
-      created_at: string;
-      item_count: number | string;
-    }>;
-    saleList = financialRows.map((sale) => ({
-      ...sale,
-      total_minor: Number(sale.total_minor),
-      paid_minor: Number(sale.paid_minor),
-      item_count: Number(sale.item_count),
-    }));
-  } else {
-    const { data, error } = await context.supabase.from("sales").select("id, sale_number, customer_id, status, sold_at, created_at").eq("organization_id", organizationId).eq("location_id", locationId).order("sold_at", { ascending: false }).limit(50);
-    if (error) throw new Error("Impossible de charger les ventes.");
-    saleList = (data ?? []).map((sale) => ({ ...sale, currency: context.activeOrganization.base_currency, total_minor: null, paid_minor: null, item_count: null }));
-  }
+  const saleListPromise = (async (): Promise<SaleRow[]> => {
+    if (canViewFinancials) {
+      const { data, error } = await context.supabase.rpc("get_sales_financial_rows", {
+        p_organization_id: organizationId,
+        p_location_id: locationId,
+      });
+      if (error) throw new Error("Impossible de charger les ventes.");
+      const financialRows = (data ?? []) as Array<{
+        id: string;
+        sale_number: string;
+        customer_id: string | null;
+        status: string;
+        currency: string;
+        total_minor: number | string;
+        paid_minor: number | string;
+        sold_at: string | null;
+        created_at: string;
+        item_count: number | string;
+      }>;
+      return financialRows.map((sale) => ({
+        ...sale,
+        total_minor: Number(sale.total_minor),
+        paid_minor: Number(sale.paid_minor),
+        item_count: Number(sale.item_count),
+      }));
+    }
 
-  let products: Array<{ id: string; name: string; sku: string | null; price_minor: number; unit_code: string }> = [];
-  if (canCreate && canReadCatalog) {
+    const { data, error } = await context.supabase
+      .from("sales")
+      .select("id, sale_number, customer_id, status, sold_at, created_at")
+      .eq("organization_id", organizationId)
+      .eq("location_id", locationId)
+      .order("sold_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error("Impossible de charger les ventes.");
+    return (data ?? []).map((sale) => ({
+      ...sale,
+      currency: context.activeOrganization.base_currency,
+      total_minor: null,
+      paid_minor: null,
+      item_count: null,
+    }));
+  })();
+
+  const productsPromise = (async () => {
+    if (!canCreate || !canReadCatalog) return [] as Array<{
+      id: string; name: string; sku: string | null; price_minor: number; unit_code: string;
+    }>;
     const { data, error } = await context.supabase
       .from("products")
       .select("id, name, sku, price_minor, unit_code")
@@ -135,11 +152,14 @@ export default async function SalesPage({ searchParams }: PageProps) {
       .eq("is_active", true)
       .order("name");
     if (error) throw new Error("Impossible de charger les produits.");
-    products = (data ?? []).map((product) => ({ ...product, price_minor: Number(product.price_minor) }));
-  }
+    return (data ?? []).map((product) => ({
+      ...product,
+      price_minor: Number(product.price_minor),
+    }));
+  })();
 
-  let customers: Array<{ id: string; name: string }> = [];
-  if (canReadCustomers) {
+  const customersPromise = (async () => {
+    if (!canReadCustomers) return [] as Array<{ id: string; name: string }>;
     const { data, error } = await context.supabase
       .from("customers")
       .select("id, name")
@@ -147,8 +167,14 @@ export default async function SalesPage({ searchParams }: PageProps) {
       .eq("is_active", true)
       .order("name");
     if (error) throw new Error("Impossible de charger les clients.");
-    customers = data ?? [];
-  }
+    return data ?? [];
+  })();
+
+  const [saleList, products, customers] = await Promise.all([
+    saleListPromise,
+    productsPromise,
+    customersPromise,
+  ]);
 
   const customerNames = new Map(customers.map((customer) => [customer.id, customer.name]));
   const currency = context.activeOrganization.base_currency as CurrencyCode;
