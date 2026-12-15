@@ -242,6 +242,31 @@ begin
       and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
     raise exception 'organization_goal_leaderboard_rpc_security_configuration_invalid';
   end if;
+  if not (select relrowsecurity from pg_class where oid='public.goal_team_assignment_members'::regclass) then
+    raise exception 'goal_team_assignment_members_rls_not_enabled';
+  end if;
+  if has_table_privilege('authenticated','public.goal_team_assignment_members','SELECT')
+     or has_table_privilege('authenticated','public.goal_team_assignment_members','INSERT')
+     or has_table_privilege('authenticated','public.goal_team_assignment_members','UPDATE')
+     or has_table_privilege('authenticated','public.goal_team_assignment_members','DELETE')
+     or has_table_privilege('anon','public.goal_team_assignment_members','SELECT') then
+    raise exception 'goal_team_assignment_members_direct_access_must_be_revoked';
+  end if;
+  if has_function_privilege('anon','private.snapshot_goal_team_assignment_members()','EXECUTE')
+     or has_function_privilege('authenticated','private.snapshot_goal_team_assignment_members()','EXECUTE') then
+    raise exception 'goal_team_assignment_snapshot_trigger_function_must_not_be_callable';
+  end if;
+  if (select count(*) from pg_trigger where tgrelid='public.goal_team_assignments'::regclass
+      and tgname='goal_team_assignment_members_snapshot' and not tgisinternal) <> 1 then
+    raise exception 'goal_team_assignment_snapshot_trigger_missing';
+  end if;
+  if (select count(*) from pg_proc p where p.oid in (
+    'public.get_goal_leaderboard(uuid,uuid,integer)'::regprocedure,
+    'public.get_goal_campaign_leaderboard(uuid,uuid,integer)'::regprocedure,
+    'public.get_organization_goal_leaderboard(uuid,integer)'::regprocedure
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 3 then
+    raise exception 'historical_goal_leaderboard_security_configuration_invalid';
+  end if;
   if has_function_privilege('anon','private.member_can_access_location(uuid,uuid,uuid)','EXECUTE')
      or has_function_privilege('authenticated','private.member_can_access_location(uuid,uuid,uuid)','EXECUTE') then
     raise exception 'private_member_location_helper_must_not_be_callable';
