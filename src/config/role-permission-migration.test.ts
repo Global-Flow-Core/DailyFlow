@@ -203,3 +203,34 @@ describe("droits complets du créateur de l'entreprise", () => {
     expect(organizationPermissionMigration).toMatch(/if v_role_code = 'owner' then[\s\S]*The owner role cannot be customized/);
   });
 });
+
+
+describe("calendrier partagé et agenda personnel", () => {
+  const calendarMigration = readFileSync(
+    path.join(migrationDirectory, "20261215170000_company_and_personal_calendars.sql"),
+    "utf8",
+  );
+
+  it("accorde la lecture du calendrier aux profils actifs et la gestion collective à l'admin", () => {
+    expect(calendarMigration).toContain("('calendar.read'");
+    expect(calendarMigration).toContain("('calendar.manage'");
+    expect(calendarMigration).toMatch(/r\.code = 'admin'[\s\S]*'calendar.read','calendar.manage'/);
+    expect(calendarMigration).toMatch(/r\.code in \('manager','employee','viewer'\)[\s\S]*'calendar.read'/);
+  });
+
+  it("sépare les événements collectifs, assignés et personnels dans les règles RLS", () => {
+    expect(calendarMigration).toMatch(/visibility = 'company'[\s\S]*private\.has_permission\(organization_id,'calendar\.read'\)/);
+    expect(calendarMigration).toMatch(/visibility = 'assigned'[\s\S]*assigned_user_id = \(select auth\.uid\(\)\)/);
+    expect(calendarMigration).toMatch(/visibility = 'personal'[\s\S]*created_by = \(select auth\.uid\(\)\)/);
+  });
+
+  it("réserve la création d'événements collectifs ou assignés à calendar.manage", () => {
+    expect(calendarMigration).toMatch(/visibility in \('company','assigned'\)[\s\S]*private\.has_permission\(organization_id,'calendar\.manage'\)/);
+    expect(calendarMigration).toMatch(/visibility = 'personal'[\s\S]*private\.has_permission\(organization_id,'calendar\.read'\)/);
+  });
+
+  it("ne permet de consulter les notifications que par leur destinataire", () => {
+    expect(calendarMigration).toContain("using (recipient_id = (select auth.uid()))");
+    expect(calendarMigration).toContain("with check (recipient_id = (select auth.uid()))");
+  });
+});
