@@ -95,3 +95,25 @@ export async function cancelCalendarEvent(formData: FormData) {
   revalidatePath("/calendar");
   redirect("/calendar?success=cancelled");
 }
+
+
+export async function markCalendarNotificationRead(formData: FormData) {
+  const notificationId = String(formData.get("notificationId") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(notificationId)) redirect("/notifications?error=invalid");
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  if (!permissions.has("calendar.read")) redirect("/notifications?error=forbidden");
+  const { error } = await context.supabase
+    .from("calendar_notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("id", notificationId)
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("recipient_id", context.user.id);
+  if (error) redirect("/notifications?error=save");
+  revalidatePath("/notifications");
+  redirect("/notifications");
+}
