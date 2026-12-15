@@ -66,6 +66,17 @@ begin
   ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 2 then
     raise exception 'goal_notification_rpc_security_configuration_invalid';
   end if;
+  if has_function_privilege('anon','public.process_goal_automated_notifications()','EXECUTE')
+     or has_function_privilege('authenticated','public.process_goal_automated_notifications()','EXECUTE')
+     or not has_function_privilege('service_role','public.process_goal_automated_notifications()','EXECUTE') then
+    raise exception 'goal_automation_rpc_grants_invalid';
+  end if;
+  if not exists(select 1 from cron.job where jobname='dailyflow-goal-automated-notifications' and active) then
+    raise exception 'goal_automation_schedule_missing';
+  end if;
+  if not exists(select 1 from pg_indexes where schemaname='public' and indexname='goal_notifications_once_per_type') then
+    raise exception 'goal_notification_deduplication_index_missing';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
