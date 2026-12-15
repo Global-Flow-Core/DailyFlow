@@ -38,7 +38,7 @@ export default async function StockPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("stock");
   const [context, params] = await Promise.all([
     getActiveBusinessContext(),
-    searchParams ?? Promise.resolve({}),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
   ]);
   const permissions = await getUserPermissionCodes(
     context.supabase,
