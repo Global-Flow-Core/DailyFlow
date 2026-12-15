@@ -233,7 +233,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
       <form method="get" className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="month" value={month} /><input type="hidden" name="date" value={selectedDate} />
         <input type="hidden" name="view" value={view} /><input type="hidden" name="mode" value={mode} />
-        <input name="q" defaultValue={searchTerm} placeholder="Rechercher un événement ou une note…" className={inputClass + " min-w-0 flex-1"} />
+        <input name="q" defaultValue={searchTerm} placeholder="Rechercher un événement ou une note…" className={inputClass + " min-h-11 min-w-0 flex-1"} />
         <Button type="submit" size="sm" variant="outline">Rechercher</Button>
         {searchTerm ? <Button asChild size="sm" variant="ghost"><Link href={`/calendar?month=${month}&date=${selectedDate}&view=${view}&mode=${mode}`}>Effacer</Link></Button> : null}
       </form>
@@ -262,7 +262,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
           <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-muted-foreground sm:text-xs">
             {weekdayLabels.map((day) => <div key={day} className="py-1">{day}</div>)}
           </div>
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {Array.from({ length: firstWeekdayOffset }, (_, index) => (
               <div key={"empty-" + index} className="min-h-16 rounded-lg border border-transparent sm:min-h-24" />
             ))}
@@ -271,7 +271,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
               const dayKey = month + "-" + String(day).padStart(2, "0");
               const dayEvents = eventsByDay.get(dayKey) ?? [];
               return (
-                <Link key={dayKey} href={`/calendar?month=${month}&date=${dayKey}&view=${view}&mode=day${searchTerm ? "&q=" + encodeURIComponent(searchTerm) : ""}`} aria-label={`Afficher le ${day} ${monthLabel}`} className={`min-h-16 min-w-0 rounded-lg border p-1 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-24 sm:p-2 ${dayKey === selectedDate ? "border-primary ring-1 ring-primary/30" : dayKey === today ? "border-primary/60 bg-primary/5" : "bg-card"}`}>
+                <Link key={dayKey} href={`/calendar?month=${month}&date=${dayKey}&view=${view}&mode=day${searchTerm ? "&q=" + encodeURIComponent(searchTerm) : ""}`} aria-label={`Afficher le ${day} ${monthLabel}`} className={`min-h-[4.5rem] min-w-0 touch-manipulation rounded-lg border p-1 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-24 sm:p-2 ${dayKey === selectedDate ? "border-primary ring-1 ring-primary/30" : dayKey === today ? "border-primary/60 bg-primary/5" : "bg-card"}`}>
                   <span className={`text-[11px] font-semibold sm:text-xs ${dayKey === today ? "text-primary" : "text-muted-foreground"}`}>{day}</span>
                   <div className="mt-1 space-y-1">
                     {dayEvents.slice(0, 2).map((event) => (
