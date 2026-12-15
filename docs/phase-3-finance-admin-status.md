@@ -137,6 +137,13 @@ La Phase 3 ne sera clôturée qu'après implémentation des éléments restants,
 - Aucun changement de production, aucun merge et aucun déploiement.
 
 
+## Correctif des permissions du rapport financier — 16 décembre 2026
+
+- L'audit a détecté une faute de frappe dans la RPC `get_finance_report_summary` : elle vérifiait `finances.read` au lieu du droit existant `finance.read`, ce qui bloquait l'accès même aux utilisateurs autorisés.
+- Migration `20261216090000_fix_finance_report_permission_code.sql` appliquée à DailyFlow-Staging uniquement. Le contrôle conserve aussi `sales.read`, l'accès limité aux établissements autorisés, les dates bornées et les remboursements dans les sorties.
+- Le test de sécurité du rapport vérifie maintenant explicitement le nom exact du droit et rejette l'ancien nom erroné.
+- Production inchangée ; aucun merge ni déploiement.
+
 ## Avoirs et remboursements — 16 décembre 2026
 
 - Migration \`20261216010000_invoice_credit_notes_and_refunds.sql\` appliquée à DailyFlow-Staging uniquement.
