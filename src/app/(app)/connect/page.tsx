@@ -110,18 +110,25 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   const readMessageIds = new Set((receiptsResult.data ?? []).map((receipt) => receipt.message_id));
 
   const polls = pollsResult.data ?? [];
-  const pollResults = await Promise.all(polls.map(async (poll) => {
+  const pollIds = polls.map((poll) => poll.id);
+  const [votesResult, pollResults] = await Promise.all([
+    pollIds.length
+      ? context.supabase.from("communication_poll_votes")
+          .select("poll_id").eq("user_id", context.user.id).in("poll_id", pollIds)
+      : Promise.resolve({ data: [], error: null }),
+    Promise.resolve([]),
+  ]);
+  if (votesResult.error) throw new Error("Impossible de vérifier vos participations aux sondages.");
+  const votedPollIds = new Set((votesResult.data ?? []).map((vote) => vote.poll_id));
+  const visiblePolls = polls.filter((poll) =>
+    votedPollIds.has(poll.id) || isPollClosed(poll.closes_at) || poll.results_visibility === "always",
+  );
+  const pollResultsResolved = await Promise.all(visiblePolls.map(async (poll) => {
     const { data, error } = await context.supabase.rpc("get_communication_poll_results", { p_poll_id: poll.id });
     if (error) return { pollId: poll.id, available: false, results: [] as { option_id: string; option_label: string; vote_count: number }[] };
     return { pollId: poll.id, available: true, results: (data ?? []) as { option_id: string; option_label: string; vote_count: number }[] };
   }));
-  const resultsByPoll = new Map(pollResults.map((item) => [item.pollId, item]));
-  const votedPollIds = new Set<string>();
-  for (const poll of polls) {
-    const { data } = await context.supabase.from("communication_poll_votes")
-      .select("poll_id").eq("poll_id", poll.id).eq("user_id", context.user.id).maybeSingle();
-    if (data) votedPollIds.add(poll.id);
-  }
+  const resultsByPoll = new Map(pollResultsResolved.map((item) => [item.pollId, item]));
 
   const memberLabels = new Map<string, string>([
     ...(membersResult.data ?? []).map((member) => [member.user_id, `Membre · ${member.user_id.slice(0, 8)}…`] as [string, string]),
