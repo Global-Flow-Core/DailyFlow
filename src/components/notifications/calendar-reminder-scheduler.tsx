@@ -56,7 +56,7 @@ export function CalendarReminderScheduler({ organizationId }: { organizationId: 
   }
   if (permission === "granted") return null;
   return (
-    <div className="fixed bottom-20 right-4 z-40 max-w-xs rounded-xl border bg-card p-3 shadow-lg md:bottom-5">
+    <div className="fixed bottom-[calc(10rem+env(safe-area-inset-bottom))] right-4 z-40 max-w-xs rounded-xl border bg-card p-3 shadow-lg md:bottom-5">
       <p className="text-sm font-medium">Recevoir les alertes du calendrier</p>
       <p className="mt-1 text-xs text-muted-foreground">Autorisez les notifications du navigateur pour voir les rappels lorsque DailyFlow est ouvert en arrière-plan.</p>
       <button type="button" onClick={enableNotifications} className="mt-2 inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90">
