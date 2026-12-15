@@ -130,6 +130,29 @@ export async function createOtherRevenue(formData: FormData) {
 }
 
 
+export async function archiveBudget(formData: FormData) {
+  const context = await getFinanceWriteContext("/budgets");
+  const budgetId = readText(formData, "budget_id");
+  if (!/^[0-9a-f-]{36}$/i.test(budgetId)) redirect("/budgets?error=invalid");
+
+  const { error } = await context.supabase.rpc("archive_budget", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_budget_id: budgetId,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/budgets?error=forbidden");
+    if (error.code === "22023") redirect("/budgets?error=not-active");
+    redirect("/budgets?error=archive");
+  }
+
+  revalidatePath("/budgets");
+  revalidatePath("/finances");
+  revalidatePath("/dashboard");
+  redirect("/budgets?success=archived");
+}
+
 export async function createBudget(formData: FormData) {
   const context = await getFinanceWriteContext("/budgets");
   const category = readText(formData, "category");
