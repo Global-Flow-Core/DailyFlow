@@ -218,9 +218,9 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
                   <p className="mt-1 text-xs text-muted-foreground">{totals.expensesCount.toString()} dépense(s)</p>
                 </CardContent></Card>
                 <Card><CardContent className="p-4">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground"><Wallet className="size-4" /> Solde net des flux</div>
-                  <p className="mt-2 text-xl font-semibold tabular-nums">{formatMoney(totals.net, currency)}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Revenus encaissés moins dépenses</p>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground"><Wallet className="size-4" /> {totals.net < BigInt(0) ? "Perte nette estimée" : "Excédent net des flux"}</div>
+                  <p className="mt-2 text-xl font-semibold tabular-nums">{formatMoney(totals.net < BigInt(0) ? -totals.net : totals.net, currency)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Écart entre encaissements et dépenses enregistrées</p>
                 </CardContent></Card>
                 <Card><CardContent className="p-4">
                   <p className="text-sm text-muted-foreground">Établissements analysés</p>
@@ -263,8 +263,8 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
                         <div><p className="text-xs text-muted-foreground">Dépenses</p><p className="mt-1 text-sm font-semibold tabular-nums">{formatMoney(item.expenses, currency)}</p></div>
                       </div>
                       <div className="mt-3 flex items-center justify-between border-t pt-3 text-sm">
-                        <span className="text-muted-foreground">Solde net des flux</span>
-                        <span className="font-semibold tabular-nums">{formatMoney(item.net, currency)}</span>
+                        <span className="text-muted-foreground">{item.net < BigInt(0) ? "Perte nette estimée" : "Excédent net des flux"}</span>
+                        <span className="font-semibold tabular-nums">{formatMoney(item.net < BigInt(0) ? -item.net : item.net, currency)}</span>
                       </div>
                     </div>
                   ))}
