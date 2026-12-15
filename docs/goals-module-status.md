@@ -145,3 +145,15 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Migration `20261215550000_persist_team_goal_risk_notifications.sql` appliquée à DailyFlow-Staging uniquement ; production inchangée.
 - Vérification staging : contrainte de type, fonction privée `SECURITY DEFINER` avec `search_path` vide, droits `service_role` uniquement, planification horaire et index de déduplication confirmés ; suite SQL de sécurité complète réussie.
 - Au moment de la vérification, staging ne contenait aucune affectation collective ni destinataire capturé (0/0) : aucun envoi réel ne pouvait donc être observé. Le premier rappel apparaîtra après qu'un objectif soit affecté à une équipe et qu'un passage horaire détecte un risque.
+
+
+## Récompenses et motivation des collaborateurs
+
+- À la première transition d'un objectif attribué vers le statut « completed », chaque membre actif éligible reçoit 10 points de reconnaissance. Les affectations individuelles et les membres capturés au moment de l'affectation d'équipe sont regroupés sans doublon.
+- Les points sont non monétaires : ils ne constituent ni une prime, ni un paiement, ni un solde convertible. Le système sert à reconnaître les accomplissements.
+- Les niveaux affichés sont calculés à partir du total des points : Débutant, Motivé (50), Engagé (100), Performant (250), Expert (500), Champion (1000).
+- La page Objectifs affiche le total personnel, le niveau atteint, la distance jusqu'au prochain palier et les cinq dernières récompenses.
+- Une notification personnelle « Récompense » est créée lors de l'attribution des points.
+- Table `goal_reward_events` protégée par RLS : chaque collaborateur ne lit que ses propres récompenses dans les établissements auxquels il a accès. Les écritures directes sont interdites.
+- Fonction de trigger privée `private.award_goal_completion_rewards()`, `SECURITY DEFINER`, `search_path` vide ; elle revérifie le statut de membre, l'accès à l'établissement et les permissions du domaine. Une contrainte unique empêche de réattribuer les points pour le même objectif.
+- Migration `20261215560000_goal_completion_rewards.sql` appliquée à DailyFlow-Staging uniquement. Production inchangée.
