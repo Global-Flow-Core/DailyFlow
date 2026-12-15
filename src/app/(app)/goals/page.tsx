@@ -91,7 +91,9 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   ]);
   if (assignmentsResult.error) throw new Error("Impossible de charger les affectations des objectifs.");
   if (membersResult.error) throw new Error("Impossible de charger les membres disponibles.");
-  const memberLabels = new Map((membersResult.data ?? []).map((member) => [member.user_id, member.email + " · " + member.role_name]));
+  type GoalMember = { user_id: string; email: string; role_name: string };
+  const goalMembers = (membersResult.data ?? []) as GoalMember[];
+  const memberLabels = new Map(goalMembers.map((member) => [member.user_id, member.email + " · " + member.role_name]));
   const assignmentsByGoal = new Map<string, string[]>();
   for (const assignment of assignmentsResult.data ?? []) {
     const current = assignmentsByGoal.get(assignment.goal_id) ?? [];
@@ -161,7 +163,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
                     <div className="shrink-0 sm:text-right"><p className="text-lg font-semibold tabular-nums">{current.toLocaleString("fr-FR")} / {target.toLocaleString("fr-FR")} {goal.unit_label}</p><p className="text-xs text-muted-foreground">{percent}% réalisé</p></div>
                   </div>
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"><div className={reached ? "h-full rounded-full bg-emerald-500" : overdue ? "h-full rounded-full bg-destructive" : "h-full rounded-full bg-primary"} style={{ width: percent + "%" }}/></div>
-                  {canManage && goal.status === "active" ? <form action={assignGoalToMember} className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"><input type="hidden" name="goal_id" value={goal.id}/><label className="grid flex-1 gap-1 text-xs font-medium">Attribuer à un membre actif<select name="user_id" required defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="" disabled>Choisir un membre…</option>{(membersResult.data ?? []).map((member) => <option key={member.user_id} value={member.user_id}>{member.email} · {member.role_name}</option>)}</select></label><Button type="submit" size="sm" variant="outline">Attribuer</Button></form> : null}
+                  {canManage && goal.status === "active" ? <form action={assignGoalToMember} className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"><input type="hidden" name="goal_id" value={goal.id}/><label className="grid flex-1 gap-1 text-xs font-medium">Attribuer à un membre actif<select name="user_id" required defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="" disabled>Choisir un membre…</option>{goalMembers.map((member) => <option key={member.user_id} value={member.user_id}>{member.email} · {member.role_name}</option>)}</select></label><Button type="submit" size="sm" variant="outline">Attribuer</Button></form> : null}
                   {canManage && goal.goal_type === "manual" && goal.status === "active" ? <form action={updateGoalProgress} className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"><input type="hidden" name="goal_id" value={goal.id}/><label className="grid flex-1 gap-1 text-xs font-medium">Progression actuelle ({goal.unit_label})<Input name="current_value" type="number" min="0" step="0.01" required defaultValue={String(goal.current_value)}/></label><Button type="submit" size="sm" variant="outline">Mettre à jour</Button></form> : null}
                 </div>;
               })}
