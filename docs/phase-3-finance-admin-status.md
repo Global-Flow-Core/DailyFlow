@@ -91,8 +91,9 @@ Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Au
 
 - Code : `integration/phase-3-finance-admin`.
 - Supabase de staging : `DailyFlow-Staging` (`katjcbyrkredpfytafue`).
-- Aucun changement de schéma ou migration Supabase nouvelle appliqué pendant l'audit initial.
-- Production Supabase non modifiée.
+- Les migrations financières existantes sont présentes dans DailyFlow-Staging ; aucune migration nouvelle n'a été nécessaire pour l'éditeur multi-lignes et les vues imprimables.
+- Variables Vercel `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` configurées uniquement pour la Preview de `integration/phase-3-finance-admin`, pointant vers DailyFlow-Staging.
+- Variables de production et projet Supabase de production non modifiés.
 - Aucun déploiement manuel Vercel, aucun merge vers `main`, aucun déploiement de production.
 
 ## Critère de clôture
