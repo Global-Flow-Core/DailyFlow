@@ -93,7 +93,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
           const overdue=invoice.status!=="paid"&&invoice.status!=="cancelled"&&invoice.due_date<today;
           const invoiceItems=itemsByInvoice.get(invoice.id)??[];
           const payments=paymentsByInvoice.get(invoice.id)??[];
-          return <div key={invoice.id} className="rounded-lg border p-4">
+          return <div key={invoice.id} className="rounded-xl border bg-gradient-to-br from-card to-muted/20 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{invoice.invoice_number}</p><Badge variant={invoice.status==="paid"?"default":overdue?"destructive":"outline"}>{overdue?"En retard":statusLabels[invoice.status]??invoice.status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{invoice.customer_id?customerNames.get(invoice.customer_id)??"Client":"Client non renseigné"}</p><p className="mt-1 text-xs text-muted-foreground">Émise le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.issue_date+"T12:00:00"))} · Échéance {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.due_date+"T12:00:00"))}</p></div>
               <div className="sm:text-right"><p className="text-lg font-semibold tabular-nums">{formatMoney(total,invoice.currency as CurrencyCode)}</p><p className="text-xs text-muted-foreground">Payé : {formatMoney(paid,invoice.currency as CurrencyCode)}</p><p className="text-xs text-muted-foreground">Reste : {formatMoney(balance,invoice.currency as CurrencyCode)}</p></div>
