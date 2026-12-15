@@ -4,6 +4,7 @@ import { ArrowUpRight, FileText } from "lucide-react";
 
 import { createInvoice, recordInvoicePayment } from "@/app/actions/finance";
 import { DocumentItemsEditor } from "@/components/finance/document-items-editor";
+import { CancelInvoiceButton } from "@/components/finance/cancel-invoice-button";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,8 @@ const errors: Record<string,string> = {
   save:"La facture n'a pas pu être créée. Réessayez.",
   "invalid-payment":"Vérifiez le montant et les informations du paiement.",
   "payment-save":"Le paiement n'a pas pu être enregistré.",
+  "not-cancellable":"Seules les factures non réglées peuvent être annulées.",
+  "cancel-save":"La facture n'a pas pu être annulée. Réessayez.",
 };
 const paymentLabels: Record<string,string> = { cash:"Espèces", mobile_money:"Mobile Money", bank_transfer:"Virement", card:"Carte", other:"Autre" };
 const statusLabels: Record<string,string> = { sent:"Envoyée", partially_paid:"Partiellement payée", paid:"Payée", cancelled:"Annulée" };
@@ -68,6 +71,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
     <PageHeader title="Factures" description={"Facturation et paiements clients — "+context.activeLocation.name} badge={<Badge variant="info">Données réelles</Badge>} actions={<Link href="/finances" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent">Finances <ArrowUpRight className="size-4"/></Link>}/>
     {params.success==="created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La facture a été créée et numérotée.</p> : null}
     {params.success==="payment" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le paiement a été enregistré.</p> : null}
+    {params.success==="cancelled" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La facture non réglée a été annulée et l'opération inscrite dans l'historique d'audit.</p> : null}
     {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
     <div className="grid gap-4 sm:grid-cols-3">
       <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Factures affichées</p><p className="mt-1 text-2xl font-semibold tabular-nums">{invoices.length}</p></CardContent></Card>
@@ -101,6 +105,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
             </div>
             {invoiceItems.length ? <div className="mt-3 space-y-1 border-t pt-3">{invoiceItems.map(item=><div key={item.id} className="flex justify-between gap-3 text-sm"><span className="min-w-0"><span className="block">{item.description} × {item.quantity}</span><span className="block text-xs text-muted-foreground">PU {formatMoney(Number(item.unit_price_minor),invoice.currency as CurrencyCode)} · Remise {formatMoney(Number(item.discount_minor),invoice.currency as CurrencyCode)} · Taxe {Number(item.tax_rate_bps)/100}% ({formatMoney(Number(item.tax_minor),invoice.currency as CurrencyCode)})</span></span><span className="shrink-0 font-medium tabular-nums">{formatMoney(Number(item.line_total_minor),invoice.currency as CurrencyCode)}</span></div>)}</div> : null}
             {payments.length ? <div className="mt-3 border-t pt-3"><p className="mb-2 text-xs font-medium text-muted-foreground">Paiements enregistrés</p>{payments.map(payment=><div key={payment.id} className="flex flex-wrap justify-between gap-2 py-1 text-xs"><span>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(payment.received_at+"T12:00:00"))} · {paymentLabels[payment.payment_method]??payment.payment_method}{payment.reference?" · "+payment.reference:""}</span><span className="font-medium tabular-nums">{formatMoney(Number(payment.amount_minor),payment.currency as CurrencyCode)}</span></div>)}</div>:null}
+            {canManage&&invoice.status==="sent"&&paid===0 ? <div className="mt-3 flex justify-end border-t pt-3"><CancelInvoiceButton invoiceId={invoice.id}/></div> : null}
             {canManage&&balance>0&&invoice.status!=="cancelled" ? <form action={recordInvoicePayment} className="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-2 xl:grid-cols-4">
               <input type="hidden" name="invoice_id" value={invoice.id}/>
               <label className="grid gap-1 text-xs font-medium">Montant reçu ({invoice.currency})<Input name="amount" type="number" min="0.01" max={balance/(invoice.currency==="XOF"||invoice.currency==="XAF"?1:100)} step={invoice.currency==="XOF"||invoice.currency==="XAF"?"1":"0.01"} required/></label>
