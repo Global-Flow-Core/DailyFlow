@@ -1,0 +1,257 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, Plus, Users } from "lucide-react";
+
+import { cancelCalendarEvent, createCalendarEvent } from "@/app/actions/calendar";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+
+export const metadata: Metadata = { title: "Calendrier" };
+
+type PageProps = {
+  searchParams: Promise<{ month?: string; view?: string; success?: string; error?: string }>;
+};
+
+const eventTypes: Record<string, string> = {
+  meeting: "Réunion",
+  appointment: "Rendez-vous",
+  task: "Tâche",
+  deadline: "Échéance",
+  training: "Formation",
+  conference: "Conférence",
+  workday: "Journée de travail",
+  other: "Autre",
+};
+
+const inputClass = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm";
+
+function validMonth(value: string | undefined, fallback: string) {
+  return value && /^\d{4}-\d{2}$/.test(value) ? value : fallback;
+}
+
+function shiftMonth(value: string, amount: number) {
+  const [year, month] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1 + amount, 1));
+  return date.toISOString().slice(0, 7);
+}
+
+function localDate(value: string, timezone: string) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: timezone,
+  }).format(new Date(value));
+}
+
+function localTime(value: string, timezone: string) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: timezone,
+  }).format(new Date(value));
+}
+
+export default async function CalendarPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("calendar");
+  const [context, params] = await Promise.all([getActiveBusinessContext(), searchParams]);
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  const canManage = permissions.has("calendar.manage");
+  const timezone = context.activeOrganization.timezone || "Africa/Abidjan";
+  const today = new Intl.DateTimeFormat("fr-CA", { timeZone: timezone }).format(new Date());
+  const month = validMonth(params.month, today.slice(0, 7));
+  const view = ["company", "personal", "team"].includes(params.view ?? "") ? params.view! : "company";
+  const [year, monthNumber] = month.split("-").map(Number);
+  const start = new Date(Date.UTC(year, monthNumber - 1, 1));
+  const end = new Date(Date.UTC(year, monthNumber, 1));
+  const monthStart = start.toISOString();
+  const monthEnd = end.toISOString();
+
+  let eventsQuery = context.supabase
+    .from("calendar_events")
+    .select("id,title,description,event_type,visibility,assigned_user_id,created_by,starts_at,ends_at,reminder_minutes,status,location_id")
+    .eq("organization_id", context.activeOrganization.id)
+    .gte("starts_at", monthStart)
+    .lt("starts_at", monthEnd)
+    .order("starts_at", { ascending: true });
+
+  if (view === "company") eventsQuery = eventsQuery.eq("visibility", "company");
+  if (view === "personal") {
+    eventsQuery = eventsQuery.or("created_by.eq." + context.user.id + ",assigned_user_id.eq." + context.user.id);
+  }
+  if (view === "team" && !canManage) eventsQuery = eventsQuery.eq("visibility", "company");
+
+  const [eventsResult, membersResult] = await Promise.all([
+    eventsQuery,
+    canManage
+      ? context.supabase.from("organization_members")
+          .select("user_id")
+          .eq("organization_id", context.activeOrganization.id)
+          .eq("status", "active")
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (eventsResult.error) throw new Error("Impossible de charger le calendrier.");
+  const events = eventsResult.data ?? [];
+  const members = membersResult.data ?? [];
+  const monthLabel = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" })
+    .format(start);
+  const successMessage = params.success === "created"
+    ? "L’événement a été ajouté au calendrier."
+    : params.success === "cancelled" ? "L’événement a été annulé." : null;
+  const errorMessage = params.error === "forbidden"
+    ? "Votre rôle ne permet pas cette opération."
+    : params.error === "invalid" ? "Vérifiez les informations et les dates saisies."
+      : params.error ? "L’événement n’a pas pu être enregistré." : null;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Calendrier"
+        description="Organisez les événements de l’entreprise et votre agenda personnel au même endroit."
+        badge={<Badge variant="outline">{timezone}</Badge>}
+      />
+
+      {successMessage ? <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">{successMessage}</p> : null}
+      {errorMessage ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{errorMessage}</p> : null}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button asChild size="sm" variant={view === "company" ? "default" : "outline"}>
+          <Link href={"/calendar?month=" + month + "&view=company"}>Entreprise</Link>
+        </Button>
+        <Button asChild size="sm" variant={view === "personal" ? "default" : "outline"}>
+          <Link href={"/calendar?month=" + month + "&view=personal"}>Mon calendrier</Link>
+        </Button>
+        {canManage ? (
+          <Button asChild size="sm" variant={view === "team" ? "default" : "outline"}>
+            <Link href={"/calendar?month=" + month + "&view=team"}><Users className="mr-2 size-4" />Équipe</Link>
+          </Button>
+        ) : null}
+      </div>
+
+      <Card>
+        <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <CalendarDays className="size-5 text-primary" />
+            <div>
+              <CardTitle className="text-base capitalize">{monthLabel}</CardTitle>
+              <CardDescription>{events.length} événement{events.length > 1 ? "s" : ""} sur ce mois</CardDescription>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button asChild size="icon" variant="outline">
+              <Link href={"/calendar?month=" + shiftMonth(month, -1) + "&view=" + view} aria-label="Mois précédent"><ChevronLeft className="size-4" /></Link>
+            </Button>
+            <Button asChild size="sm" variant="outline"><Link href={"/calendar?month=" + today.slice(0, 7) + "&view=" + view}>Aujourd’hui</Link></Button>
+            <Button asChild size="icon" variant="outline">
+              <Link href={"/calendar?month=" + shiftMonth(month, 1) + "&view=" + view} aria-label="Mois suivant"><ChevronRight className="size-4" /></Link>
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {events.length === 0 ? (
+            <div className="rounded-xl border border-dashed px-4 py-10 text-center">
+              <CalendarDays className="mx-auto mb-3 size-8 text-muted-foreground" />
+              <p className="font-medium">Aucun événement ce mois-ci</p>
+              <p className="mt-1 text-sm text-muted-foreground">Ajoutez une réunion, une tâche ou un rappel pour commencer.</p>
+            </div>
+          ) : events.map((event) => (
+            <div key={event.id} className="flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium">{event.title}</p>
+                  <Badge variant={event.visibility === "company" ? "info" : "secondary"}>
+                    {event.visibility === "company" ? "Entreprise" : event.visibility === "assigned" ? "Attribué" : "Personnel"}
+                  </Badge>
+                  <Badge variant="outline">{eventTypes[event.event_type] ?? "Autre"}</Badge>
+                  {event.status === "cancelled" ? <Badge variant="destructive">Annulé</Badge> : null}
+                </div>
+                <p className="text-sm text-muted-foreground">{localDate(event.starts_at, timezone)} · {localTime(event.starts_at, timezone)} – {localTime(event.ends_at, timezone)}</p>
+                {event.description ? <p className="text-sm text-muted-foreground">{event.description}</p> : null}
+                <p className="flex items-center gap-1 text-xs text-muted-foreground"><Clock3 className="size-3.5" />Rappel : {event.reminder_minutes === 0 ? "Désactivé" : event.reminder_minutes === 1440 ? "24 heures avant" : event.reminder_minutes + " min avant"}</p>
+              </div>
+              {event.status === "scheduled" && (canManage || (event.visibility === "personal" && event.created_by === context.user.id)) ? (
+                <form action={cancelCalendarEvent}>
+                  <input type="hidden" name="eventId" value={event.id} />
+                  <Button type="submit" size="sm" variant="outline">Annuler</Button>
+                </form>
+              ) : null}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2"><Plus className="size-5 text-primary" /><CardTitle className="text-base">Ajouter un événement</CardTitle></div>
+          <CardDescription>
+            {canManage ? "Choisissez s’il concerne toute l’entreprise, un membre ou votre agenda personnel." : "Cet événement sera ajouté uniquement à votre calendrier individuel."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={createCalendarEvent} className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">Titre de l’événement *
+              <input name="title" required minLength={2} maxLength={160} className={inputClass} placeholder="Ex. Réunion commerciale" />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">Type
+              <select name="eventType" className={inputClass} defaultValue="meeting">
+                {Object.entries(eventTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            {canManage ? (
+              <label className="grid gap-1.5 text-sm font-medium">Calendrier
+                <select name="scope" className={inputClass} defaultValue={view === "personal" ? "personal" : "company"}>
+                  <option value="company">Toute l’entreprise</option>
+                  <option value="assigned">Un membre précis</option>
+                  <option value="personal">Mon calendrier personnel</option>
+                </select>
+              </label>
+            ) : <input type="hidden" name="scope" value="personal" />}
+            {canManage ? (
+              <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">Membre concerné (pour un événement attribué)
+                <select name="assignedUserId" className={inputClass} defaultValue="">
+                  <option value="">Choisir un membre si nécessaire</option>
+                  {members.map((member) => <option key={member.user_id} value={member.user_id}>Membre · {member.user_id.slice(0, 8)}</option>)}
+                </select>
+              </label>
+            ) : null}
+            <label className="grid gap-1.5 text-sm font-medium">Début *
+              <input type="datetime-local" name="startsAt" required className={inputClass} />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">Fin *
+              <input type="datetime-local" name="endsAt" required className={inputClass} />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">Rappel
+              <select name="reminderMinutes" className={inputClass} defaultValue="15">
+                <option value="0">Aucun</option>
+                <option value="10">10 minutes avant</option>
+                <option value="15">15 minutes avant</option>
+                <option value="30">30 minutes avant</option>
+                <option value="60">1 heure avant</option>
+                <option value="1440">1 jour avant</option>
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">Établissement
+              <select name="locationId" className={inputClass} defaultValue="">
+                <option value="">Tous / non précisé</option>
+                {context.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">Description
+              <textarea name="description" maxLength={2000} rows={3} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" placeholder="Informations complémentaires..." />
+            </label>
+            <div className="sm:col-span-2"><Button type="submit"><Plus className="mr-2 size-4" />Enregistrer l’événement</Button></div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
