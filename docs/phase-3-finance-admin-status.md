@@ -71,6 +71,7 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - Migration `20261216140000_private_sale_refund_helper.sql` appliquée à Staging uniquement.
 
 ### Comparaison financière avec la période précédente — 16 décembre 2026
+- Le rapport refuse désormais d'afficher une comparaison ou une courbe partielle si une des requêtes de période échoue ; cela évite de présenter des graphiques incomplets comme s'ils étaient exhaustifs.
 - La page Rapports calcule automatiquement une période précédente de durée identique, immédiatement antérieure à la période sélectionnée.
 - Les encaissements, sorties et mouvement net affichent leur écart absolu par rapport à cette période précédente, pour le même établissement ou le même périmètre multi-établissements.
 - Les deux périodes sont interrogées via la RPC sécurisée et les mêmes filtres d'accès ; aucune donnée fictive n'est ajoutée.
