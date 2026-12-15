@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { MODULES, moduleReadPermission } from "@/config/modules";
 import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserOrganizationRole } from "@/lib/organizations";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 /**
@@ -10,13 +11,22 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
  */
 export default async function WorkspaceEntryPage() {
   const context = await getActiveBusinessContext();
-  const permissions = await getUserPermissionCodes(
-    context.supabase,
-    context.activeOrganization.id,
-    context.user.id,
-  );
+  const [permissions, organizationRole] = await Promise.all([
+    getUserPermissionCodes(
+      context.supabase,
+      context.activeOrganization.id,
+      context.user.id,
+    ),
+    getUserOrganizationRole(
+      context.supabase,
+      context.activeOrganization.id,
+      context.user.id,
+    ),
+  ]);
 
-  if (permissions.has(moduleReadPermission("dashboard"))) {
+  // The business creator is the owner. All invited staff enter operational
+  // Sales first, even if a custom role accidentally includes dashboard.read.
+  if (organizationRole === "owner" && permissions.has(moduleReadPermission("dashboard"))) {
     redirect("/dashboard");
   }
 
