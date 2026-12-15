@@ -288,6 +288,7 @@ export default async function StockPage({ searchParams }: PageProps) {
       </div>
 
       {canManage ? (
+        <>
         <Card className="overflow-hidden border-border/70 shadow-sm">
           <CardHeader className="border-b bg-gradient-to-r from-muted/30 to-primary/[0.04]">
             <CardTitle className="text-base">Enregistrer un mouvement</CardTitle>
@@ -389,6 +390,7 @@ export default async function StockPage({ searchParams }: PageProps) {
             </CardContent>
           </Card>
         ) : null}
+        </>
       ) : (
         <Card>
           <CardContent className="flex items-center gap-3 p-4">
