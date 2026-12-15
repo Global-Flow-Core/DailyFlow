@@ -247,16 +247,16 @@ export default async function CalendarPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="add-event">
         <CardHeader>
-          <div className="flex items-center gap-2"><Plus className="size-5 text-primary" /><CardTitle className="text-base">Ajouter un événement</CardTitle></div>
+          <div className="flex items-center gap-2"><Plus className="size-5 text-primary" /><CardTitle className="text-base">Nouvelle note ou planification</CardTitle></div>
           <CardDescription>
             {canManage ? "Choisissez s’il concerne toute l’entreprise, un membre ou votre agenda personnel." : "Cet événement sera ajouté uniquement à votre calendrier individuel."}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form action={createCalendarEvent} className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">Titre de l’événement *
+            <label id="planning-title" className="grid gap-1.5 text-sm font-medium sm:col-span-2">Titre de la note ou du planning *
               <input name="title" required minLength={2} maxLength={160} className={inputClass} placeholder="Ex. Réunion commerciale" />
             </label>
             <label className="grid gap-1.5 text-sm font-medium">Type
@@ -303,13 +303,23 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                 {context.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
               </select>
             </label>
-            <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">Description
+            <label id="note-description" className="grid gap-1.5 text-sm font-medium sm:col-span-2">Note / détails / consignes
               <textarea name="description" maxLength={2000} rows={3} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" placeholder="Informations complémentaires..." />
             </label>
-            <div className="sm:col-span-2"><Button type="submit"><Plus className="mr-2 size-4" />Enregistrer l’événement</Button></div>
+            <div className="sm:col-span-2"><Button type="submit"><Plus className="mr-2 size-4" />Enregistrer dans le calendrier</Button></div>
           </form>
         </CardContent>
       </Card>
+
+      <details className="fixed bottom-5 right-5 z-40">
+        <summary aria-label="Ajouter une note ou un planning" className="flex size-12 cursor-pointer list-none items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 [&::-webkit-details-marker]:hidden">
+          <Plus className="size-6" />
+        </summary>
+        <div className="absolute bottom-14 right-0 w-56 rounded-xl border bg-card p-2 shadow-xl">
+          <a href="#note-description" className="block rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-muted">Ajouter une note</a>
+          <a href="#planning-title" className="block rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-muted">Créer un planning</a>
+        </div>
+      </details>
     </div>
   );
 }
