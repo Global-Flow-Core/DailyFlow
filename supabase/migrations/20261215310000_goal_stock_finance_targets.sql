@@ -18,6 +18,7 @@ create policy goals_select_authorized on public.goals
   and private.can_access_location(location_id)
   and (
    (goal_type in ('manual','sales_count'))
+   or (goal_type='sales_count' and private.has_permission(organization_id,'sales.read'))
    or (goal_type='stock_quantity' and private.has_permission(organization_id,'stock.read'))
    or (goal_type in ('sales_revenue','expense_limit') and private.has_permission(organization_id,'finance.read'))
   )
@@ -66,7 +67,6 @@ begin
  return v_id;
 end;
 $function$;
-revoke all on function public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date,numeric) from public,anon;
 revoke all on function public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date,uuid) from public,anon;
 grant execute on function public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date,uuid) to authenticated,service_role;
 
