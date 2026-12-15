@@ -313,3 +313,50 @@ describe("sécurité des catégories du catalogue", () => {
     expect(categoryRlsMigration).toMatch(/for update[\s\S]*private\.has_permission\(organization_id, 'categories\.manage'\)/);
   });
 });
+
+
+describe("approvisionnements fournisseurs et annulation des ventes", () => {
+  const supplierReceiptMigration = readFileSync(
+    path.join(migrationDirectory, "20261215201000_supplier_linked_inventory_receipts.sql"),
+    "utf8",
+  );
+  const saleCancellationMigration = readFileSync(
+    path.join(migrationDirectory, "20261215202000_secure_draft_sale_cancellation.sql"),
+    "utf8",
+  );
+
+  it("lie une entrée de stock à un fournisseur de la même entreprise", () => {
+    expect(supplierReceiptMigration).toContain("inventory_movements_supplier_same_org_fk");
+    expect(supplierReceiptMigration).toContain("private.has_permission(p_organization_id, 'stock.manage')");
+    expect(supplierReceiptMigration).toContain("private.has_permission(p_organization_id, 'suppliers.read')");
+    expect(supplierReceiptMigration).toContain("supplier_not_available");
+    const inventoryAction = readFileSync(
+      path.join(process.cwd(), "src", "app", "actions", "inventory.ts"),
+      "utf8",
+    );
+    const stockPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "stock", "page.tsx"),
+      "utf8",
+    );
+    expect(inventoryAction).toContain('rpc("record_supplier_inventory_purchase"');
+    expect(stockPage).toContain('name="supplier_id"');
+    expect(stockPage).toContain("supplierNames.get(movement.supplier_id)");
+  });
+
+  it("annule uniquement un brouillon non encaissé avec la permission sales.update", () => {
+    expect(saleCancellationMigration).toContain("private.has_permission(p_organization_id, 'sales.update')");
+    expect(saleCancellationMigration).toContain("v_sale.status <> 'draft'");
+    expect(saleCancellationMigration).toContain("v_sale.paid_minor <> 0");
+    const salesAction = readFileSync(
+      path.join(process.cwd(), "src", "app", "actions", "sales.ts"),
+      "utf8",
+    );
+    const salesPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "sales", "page.tsx"),
+      "utf8",
+    );
+    expect(salesAction).toContain('rpc("void_sale_draft"');
+    expect(salesPage).toContain("Annuler le brouillon");
+    expect(salesPage).toContain("les paiements partiels sont suivis séparément");
+  });
+});
