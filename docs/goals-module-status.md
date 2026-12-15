@@ -33,6 +33,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Un traitement planifié toutes les heures envoie les rappels trois jours avant l'échéance, les alertes de retard et les alertes d'objectif atteint.
 - Les objectifs automatiques de ventes sont recalculés par le traitement planifié et passent à « atteint » lorsque la cible est atteinte.
 - Les alertes sont dédupliquées par objectif, destinataire et type.
+- L’historique des objectifs est protégé par RLS et consultable par les utilisateurs disposant de `goals.read` sur l’établissement autorisé. Les écritures directes sont interdites ; les événements sont générés par des triggers privés.
 - L'employé peut marquer sa notification d'objectif comme lue via une RPC sécurisée ; aucune écriture directe n'est autorisée.
 
 ## À développer ensuite
@@ -41,17 +42,18 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Ajouter la modification et l'archivage des équipes, ainsi que le retrait sécurisé de leurs membres.
 - Décliner un objectif d'entreprise en objectifs par établissement et par membre.
 - Ajouter des objectifs automatiques de stock et de finance avec vérification des permissions correspondantes.
-- Historique des changements de cible et de progression.
+- Historique automatique et immuable des créations, modifications de progression, changements de statut, mises à jour et suppressions, avec anciennes/nouvelles valeurs et horodatage.
 - Développer les rappels d'échéance pour les objectifs déjà en cours de réalisation et les scénarios de réactivation/annulation.
 - Vue consolidée multi-établissements selon les droits et le forfait.
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql`, `20261215260000_goal_member_assignments.sql`, `20261215270000_goal_notifications.sql`, `20261215280000_goal_automated_notifications.sql` et `20261215290000_goal_teams.sql` appliquées à DailyFlow-Staging uniquement.
+- Migrations `20261215250000_company_goals_foundation.sql`, `20261215260000_goal_member_assignments.sql`, `20261215270000_goal_notifications.sql`, `20261215280000_goal_automated_notifications.sql` `20261215290000_goal_teams.sql` et `20261215300000_goal_audit_history.sql` appliquées à DailyFlow-Staging uniquement.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
 - Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
 - Vérification SQL des équipes : RLS sur les trois tables, écritures directes refusées, fonctions RPC sécurisées et accès authentifié contrôlé.
+- Vérification SQL de l’historique : RLS activé, lecture autorisée, insertions/modifications directes refusées, triggers installés et fonction privée non exécutable par les clients.
 - Vérifications SQL effectuées : RLS activé, lecture authentifiée autorisée, écritures directes refusées, RPC réservées aux utilisateurs authentifiés, fonctions SECURITY DEFINER avec `search_path` vide.
 - Aucune modification de Supabase production, aucun merge et aucun déploiement production.
 - Les tests CI et la recette manuelle sur Preview restent requis avant validation utilisateur.
