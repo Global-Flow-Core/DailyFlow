@@ -1,0 +1,100 @@
+# DailyFlow — Phase 3 : Finances et administration
+
+Dernière mise à jour : 15 décembre 2026  
+Branche : `integration/phase-3-finance-admin`
+
+## État
+
+**Phase 3 en cours — audit et consolidation.** La branche contenait déjà une première implémentation financière lors de son ouverture. Le travail continue à partir de ce code existant : aucune réécriture globale.
+
+Un défaut a été corrigé pendant l'audit : la validation des dates personnalisées de la page Finances utilisait une expression régulière incorrectement échappée, ce qui rejetait les dates valides. La validation utilise maintenant le motif ISO correct.
+
+Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Aucun changement de production, merge vers `main` ou déploiement manuel.
+
+## Fonctionnalités déjà présentes dans le code
+
+### Finances et trésorerie
+- Vue financière avec encaissements des ventes, paiements de factures, autres revenus et dépenses.
+- Solde net de trésorerie calculé à partir des flux réellement encaissés/enregistrés.
+- Filtres par mois, trimestre, année, 12 derniers mois et période personnalisée.
+- Sélection d'un établissement et comparaison consolidée lorsque le forfait l'autorise.
+- Courbes de tendance basées sur les données réelles.
+- Répartition des dépenses par catégorie et mouvements récents.
+- Estimation indicative basée sur les trois derniers mois complets, explicitement présentée comme une estimation.
+
+### Dépenses et autres revenus
+- Enregistrement sécurisé par établissement, catégorie, description, montant, date, mode de paiement et référence.
+- Historique des opérations et totaux affichés.
+- Les revenus hors ventes et hors règlements de factures restent séparés pour éviter les doubles comptages.
+
+### Budgets
+- Création de budgets par catégorie, établissement et période.
+- Réalisé calculé à partir des dépenses réelles correspondantes.
+- Indicateurs d'utilisation, dépassements et détection des périodes qui se chevauchent.
+
+### Factures
+- Création et numérotation automatique par établissement.
+- Lignes de facture stockées séparément.
+- Paiements partiels et suivi du solde restant.
+- Historique des règlements et statuts.
+
+### Devis
+- Création et numérotation automatique.
+- Suivi des statuts envoyé, accepté, refusé, annulé et converti.
+- Conversion atomique d'un devis accepté en facture.
+
+### Rapports
+- Rapport financier filtrable par période et établissement.
+- Encaissements, dépenses, mouvement net et tendances calculés à partir des données réelles.
+- Comparaison multi-établissements conditionnée par les droits de l'utilisateur et les fonctionnalités du forfait.
+
+## Sécurité et règles métier à préserver
+
+- Toutes les lectures sont limitées à l'organisation et aux établissements accessibles.
+- Les routes vérifient les permissions de lecture du module.
+- Les opérations de création passent par des actions serveur et des RPC contrôlées.
+- `finance.read` protège les montants et les données financières.
+- `finance.manage` est requis pour créer les opérations financières.
+- Les montants sont stockés en unités monétaires mineures entières avec le code devise.
+- Les ventes, les paiements de factures et les autres revenus ne doivent jamais être additionnés deux fois.
+- Les droits du propriétaire de l'entreprise restent complets ; les employés ne doivent pas voir les données financières sans permission explicite.
+
+## Travaux restant à terminer avant la recette finale
+
+- [ ] Éditeur multi-lignes pour les factures et devis.
+- [ ] Gestion détaillée des remises et taxes par ligne, avec calculs et arrondis côté serveur.
+- [ ] Génération et export PDF des factures et devis.
+- [ ] Modification et annulation contrôlées des factures, avec historique/audit.
+- [ ] Modification, archivage et suivi des budgets.
+- [ ] Filtres de recherche, statuts et périodes dans les historiques.
+- [ ] Vérifier les cas de factures échues, paiements partiels, paiements excédentaires et devis expirés.
+- [ ] Renforcer les tests automatisés des calculs monétaires, permissions, dates et conversions devis-facture.
+- [ ] Vérifier la cohérence des indicateurs et des rapports sur plusieurs établissements.
+- [ ] Recette manuelle sur iPhone et ordinateur.
+
+## Recette manuelle à effectuer après développement
+
+- [ ] Créer plusieurs dépenses et revenus dans différents établissements et vérifier l'isolation.
+- [ ] Vérifier les filtres de période, y compris une période personnalisée valide et une période invalide.
+- [ ] Vérifier que les rapports ne comptent pas deux fois les ventes ou paiements de factures.
+- [ ] Créer un budget, enregistrer des dépenses et vérifier le réalisé et les dépassements.
+- [ ] Créer une facture avec plusieurs lignes, remises et taxes ; vérifier les arrondis.
+- [ ] Enregistrer plusieurs paiements partiels et vérifier le solde.
+- [ ] Générer et ouvrir les PDF de facture et de devis.
+- [ ] Créer un devis, changer son statut, le convertir et vérifier qu'une seule facture est créée.
+- [ ] Vérifier les accès du propriétaire, d'un gestionnaire autorisé et d'un employé sans permission financière.
+- [ ] Vérifier les URL directes, l'isolation entre entreprises et l'isolation entre établissements.
+- [ ] Vérifier les devis expirés, les factures échues et les tentatives de paiement supérieur au solde.
+- [ ] Refaire les parcours principaux sur iPhone et ordinateur.
+
+## Environnements
+
+- Code : `integration/phase-3-finance-admin`.
+- Supabase de staging : `DailyFlow-Staging` (`katjcbyrkredpfytafue`).
+- Aucun changement de schéma ou migration Supabase nouvelle appliqué pendant l'audit initial.
+- Production Supabase non modifiée.
+- Aucun déploiement manuel Vercel, aucun merge vers `main`, aucun déploiement de production.
+
+## Critère de clôture
+
+La Phase 3 ne sera clôturée qu'après implémentation des éléments restants, réussite des contrôles automatisés et recette manuelle réussie par l'utilisateur sur la Preview. La présence des pages dans la navigation ne suffit pas à déclarer la phase terminée.
