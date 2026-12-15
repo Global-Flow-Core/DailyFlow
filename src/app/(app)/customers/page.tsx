@@ -19,20 +19,24 @@ type PageProps = {
 
 export default async function CustomersPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("customers");
-  const context = await getActiveBusinessContext();
-  const permissions = await getUserPermissionCodes(
-    context.supabase,
-    context.activeOrganization.id,
-    context.user.id,
-  );
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({}),
+  ]);
+  const [permissions, customersResult] = await Promise.all([
+    getUserPermissionCodes(
+      context.supabase,
+      context.activeOrganization.id,
+      context.user.id,
+    ),
+    context.supabase
+      .from("customers")
+      .select("id, customer_type, name, company_name, email, phone, tax_number, city, country_code, is_active, created_at")
+      .eq("organization_id", context.activeOrganization.id)
+      .order("name"),
+  ]);
   const canManage = permissions.has("customers.manage");
-  const params = searchParams ? await searchParams : {};
-
-  const { data: customers, error } = await context.supabase
-    .from("customers")
-    .select("id, customer_type, name, company_name, email, phone, tax_number, city, country_code, is_active, created_at")
-    .eq("organization_id", context.activeOrganization.id)
-    .order("name");
+  const { data: customers, error } = customersResult;
 
   if (error) {
     throw new Error("Impossible de charger les clients.");
