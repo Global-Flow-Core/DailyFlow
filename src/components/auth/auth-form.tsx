@@ -59,6 +59,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [accountType, setAccountType] = useState<"employer" | "employee">("employer");
   const copy = content[mode];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -96,18 +97,20 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           email,
           password,
           options: {
-            data: { full_name: fullName },
+            data: { full_name: fullName, account_type: accountType },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
           },
         });
         if (authError) throw authError;
         if (data.session) {
-          router.replace("/dashboard");
+          router.replace(accountType === "employee" ? "/onboarding" : "/dashboard");
           router.refresh();
           return;
         }
         setMessage(
-          "Votre demande de création de compte a été reçue. Consultez votre boîte e-mail pour confirmer votre adresse.",
+          accountType === "employer"
+            ? "Votre compte employeur est créé. Consultez votre boîte e-mail pour confirmer votre adresse, puis configurez votre entreprise."
+            : "Votre compte employé est créé. Confirmez votre adresse e-mail. Pour rejoindre votre entreprise, vous devrez être invité par votre employeur.",
         );
         return;
       }
@@ -178,6 +181,29 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
               maxLength={120}
             />
           </div>
+        ) : null}
+
+        {mode === "signup" ? (
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Type de compte</legend>
+            <div className="grid grid-cols-2 gap-3">
+              <label className={"cursor-pointer rounded-xl border p-3 text-sm transition-colors " + (accountType === "employer" ? "border-primary bg-primary/5" : "border-border")}>
+                <input type="radio" name="accountType" value="employer" checked={accountType === "employer"} onChange={() => setAccountType("employer")} className="sr-only" />
+                <span className="block font-semibold">Employeur</span>
+                <span className="mt-1 block text-xs text-muted-foreground">Créer et gérer une entreprise</span>
+              </label>
+              <label className={"cursor-pointer rounded-xl border p-3 text-sm transition-colors " + (accountType === "employee" ? "border-primary bg-primary/5" : "border-border")}>
+                <input type="radio" name="accountType" value="employee" checked={accountType === "employee"} onChange={() => setAccountType("employee")} className="sr-only" />
+                <span className="block font-semibold">Employé</span>
+                <span className="mt-1 block text-xs text-muted-foreground">Rejoindre une entreprise</span>
+              </label>
+            </div>
+            {accountType === "employee" ? (
+              <p className="text-xs leading-5 text-muted-foreground">
+                Votre employeur devra vous envoyer une invitation. Un compte employé ne peut pas créer l&apos;espace de l&apos;entreprise.
+              </p>
+            ) : null}
+          </fieldset>
         ) : null}
 
         {mode !== "reset-password" ? (

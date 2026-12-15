@@ -1,12 +1,94 @@
 import type { Metadata } from "next";
 
-import { ModulePlaceholder } from "@/components/module-placeholder";
-import { requireModule } from "@/config/modules";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
+import { SUBSCRIPTION_PLANS } from "@/lib/subscriptions/plans";
+import { getOrganizationSubscription } from "@/lib/subscriptions/server";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
-const mod = requireModule("subscription");
+export const metadata: Metadata = { title: "Abonnements" };
 
-export const metadata: Metadata = { title: mod.label };
+export default async function Page() {
+  const { supabase, activeOrganization } = await getActiveBusinessContext();
+  const subscription = await getOrganizationSubscription(supabase, activeOrganization.id);
 
-export default function Page() {
-  return <ModulePlaceholder module={mod} />;
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Abonnements"
+        description={`Formules mensuelles de ${activeOrganization.name} et fonctionnalités incluses.`}
+        badge={<Badge variant="outline">Facturation mensuelle</Badge>}
+      />
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <CardTitle>Votre formule actuelle</CardTitle>
+              <CardDescription>
+                Les droits sont associés à l&apos;entreprise, et non au compte individuel.
+              </CardDescription>
+            </div>
+            <Badge variant={subscription.isUsingFreeFallback ? "secondary" : "default"}>
+              {subscription.isUsingFreeFallback ? "Formule Free appliquée" : subscription.plan.name}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-lg border p-4">
+            <p className="text-sm text-muted-foreground">Abonnement</p>
+            <p className="mt-1 text-xl font-semibold">{subscription.plan.name}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <p className="text-sm text-muted-foreground">Tarif mensuel</p>
+            <p className="mt-1 text-xl font-semibold">{subscription.plan.priceLabel}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <p className="text-sm text-muted-foreground">Établissements inclus</p>
+            <p className="mt-1 text-xl font-semibold">
+              {subscription.plan.maxLocations === null
+                ? "Selon le contrat"
+                : `Jusqu'à ${subscription.plan.maxLocations}`}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {SUBSCRIPTION_PLANS.map((plan) => {
+          const isCurrent = plan.code === subscription.plan.code;
+          return (
+            <Card key={plan.code} className={isCurrent ? "border-primary shadow-sm" : undefined}>
+              <CardHeader>
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle>{plan.name}</CardTitle>
+                  {isCurrent ? <Badge>Votre formule</Badge> : null}
+                </div>
+                <CardDescription>{plan.range}</CardDescription>
+                <p className="pt-2 text-2xl font-semibold">{plan.priceLabel}</p>
+                <p className="text-xs text-muted-foreground">par mois</p>
+              </CardHeader>
+              <CardContent>
+                <p className="mb-3 text-sm text-muted-foreground">{plan.description}</p>
+                <ul className="space-y-2 text-sm">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2">
+                      <span className="mt-1 size-1.5 shrink-0 rounded-full bg-primary" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      <p className="text-xs leading-5 text-muted-foreground">
+        Les changements de formule, les paiements et les quotas numériques de l&apos;IA ne sont pas encore activés.
+        Les modifications de droits doivent être confirmées par le système de facturation côté serveur.
+      </p>
+    </div>
+  );
 }

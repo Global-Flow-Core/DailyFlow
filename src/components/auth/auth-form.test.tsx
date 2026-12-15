@@ -46,6 +46,8 @@ describe("AuthForm", () => {
     render(<AuthForm mode="signup" />);
 
     expect(screen.getByLabelText("Nom complet")).toBeRequired();
+    expect(screen.getByRole("radio", { name: /Employeur/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Employé/ })).toBeInTheDocument();
     expect(screen.getByLabelText("Adresse e-mail")).toBeRequired();
     expect(
       screen.getByRole("button", { name: "Créer mon compte" }),

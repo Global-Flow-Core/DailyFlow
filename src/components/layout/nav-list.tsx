@@ -16,7 +16,7 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
           <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">
             {group.label}
           </p>
-          <ul className="flex flex-col gap-0.5">
+          <ul className="flex flex-col gap-1">
             {modulesInGroup(group.key).map((mod) => {
               const href = moduleHref(mod);
               const active = isActivePath(pathname, href);
@@ -28,19 +28,25 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary",
                       active
-                        ? "bg-sidebar-accent font-medium text-white"
-                        : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-white",
+                        ? "bg-sidebar-accent font-semibold text-white shadow-sm"
+                        : "text-sidebar-foreground/75 hover:translate-x-0.5 hover:bg-sidebar-accent hover:text-white",
                     )}
                   >
                     {active ? (
                       <span
                         aria-hidden="true"
-                        className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-sidebar-primary"
+                        className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-full bg-sidebar-primary shadow-[0_0_12px_var(--sidebar-primary)]"
                       />
                     ) : null}
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    <Icon
+                      className={cn(
+                        "size-4 shrink-0 transition-transform duration-200",
+                        active ? "text-sidebar-primary" : "group-hover:scale-110",
+                      )}
+                      aria-hidden="true"
+                    />
                     {mod.label}
                   </Link>
                 </li>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Activity, ArrowUpRight, CalendarDays, CircleDollarSign, Landmark, TrendingDown, TrendingUp } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
+import { FinanceAnalytics } from "@/components/reports/finance-analytics";
 import { BusinessContextCard } from "@/components/dashboard/business-context-card";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 import { StatCard } from "@/components/stat-card";
@@ -65,6 +66,34 @@ export default async function DashboardPage() {
     : null;
   const currency = context.activeOrganization.base_currency;
 
+  const trendStartMs = Date.parse(`${startDate}T00:00:00.000Z`);
+  const trendDays = Number(day);
+  const trendBuckets = Math.min(6, trendDays);
+  const dashboardTrendResults = await Promise.all(
+    Array.from({ length: trendBuckets }, async (_, index) => {
+      const firstOffset = Math.floor(index * trendDays / trendBuckets);
+      const lastOffset = Math.floor((index + 1) * trendDays / trendBuckets) - 1;
+      const bucketFrom = new Date(trendStartMs + firstOffset * 86_400_000).toISOString().slice(0, 10);
+      const bucketTo = new Date(trendStartMs + lastOffset * 86_400_000).toISOString().slice(0, 10);
+      const result = await context.supabase.rpc("get_finance_report_summary", {
+        p_organization_id: context.activeOrganization.id,
+        p_location_id: context.activeLocation?.id ?? null,
+        p_start_date: bucketFrom,
+        p_end_date: bucketTo,
+      });
+      if (result.error || !result.data?.[0]) return null;
+      const bucket = result.data[0] as FinanceSummary;
+      return {
+        label: bucketFrom === bucketTo
+          ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(bucketFrom + "T00:00:00Z"))
+          : `${bucketFrom.slice(8, 10)}/${bucketFrom.slice(5, 7)}–${bucketTo.slice(8, 10)}/${bucketTo.slice(5, 7)}`,
+        receipts: Number(bucket.sales_received_minor) + Number(bucket.invoice_received_minor) + Number(bucket.other_revenue_minor),
+        expenses: Number(bucket.expenses_minor),
+      };
+    }),
+  );
+  const dashboardTrend = dashboardTrendResults.filter((point): point is NonNullable<typeof point> => point !== null);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -90,6 +119,18 @@ export default async function DashboardPage() {
         <StatCard title="Solde net" value={summary ? money(net, currency) : "—"} hint="Encaissements moins dépenses" icon={Landmark} />
         <StatCard title="Opérations" value={operations === null ? "—" : new Intl.NumberFormat("fr-FR").format(operations)} hint="Paiements et dépenses enregistrés" icon={Activity} />
       </div>
+
+      <FinanceAnalytics
+        points={dashboardTrend}
+        currency={currency}
+        hasData={dashboardTrend.length > 0}
+        distribution={[
+          { label: "Ventes", value: sales, color: "var(--chart-1)" },
+          { label: "Factures", value: invoices, color: "var(--chart-2)" },
+          { label: "Autres revenus", value: other, color: "var(--chart-3)" },
+          { label: "Dépenses", value: expenses, color: "var(--chart-5)" },
+        ]}
+      />
 
       <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
         <Card>

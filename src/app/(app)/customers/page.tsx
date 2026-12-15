@@ -38,6 +38,11 @@ export default async function CustomersPage({ searchParams }: PageProps) {
   }
 
   const customerList = customers ?? [];
+  const activeCustomers = customerList.filter((customer) => customer.is_active).length;
+  const inactiveCustomers = customerList.length - activeCustomers;
+  const companyCustomers = customerList.filter((customer) => customer.customer_type === "company").length;
+  const individualCustomers = customerList.length - companyCustomers;
+  const companyShare = customerList.length ? (companyCustomers / customerList.length) * 100 : 0;
   const errorMessages: Record<string, string> = {
     invalid: "Vérifiez les champs obligatoires, le pays et le format de l'adresse e-mail.",
     forbidden: "Votre rôle ne permet pas de créer un client.",
@@ -48,7 +53,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
     <div className="space-y-6">
       <PageHeader
         title="Clients"
-        description="Centralisez les contacts de vos clients dans toute l'entreprise."
+        description="Centralisez les contacts de vos clients dans toute l&apos;entreprise."
         badge={<Badge variant="info">Données réelles</Badge>}
         actions={
           <Link
@@ -59,6 +64,82 @@ export default async function CustomersPage({ searchParams }: PageProps) {
           </Link>
         }
       />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">Total clients</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{customerList.length}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Dans toute l&apos;entreprise</p>
+          </CardContent>
+        </Card>
+        <Card className="transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">Clients actifs</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{activeCustomers}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{customerList.length ? Math.round(activeCustomers / customerList.length * 100) : 0}% du portefeuille</p>
+          </CardContent>
+        </Card>
+        <Card className="transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">Particuliers</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{individualCustomers}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Clients individuels</p>
+          </CardContent>
+        </Card>
+        <Card className="transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">Entreprises clientes</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{companyCustomers}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Clients professionnels</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Composition du portefeuille</CardTitle>
+          <CardDescription>Répartition des clients selon leur type, calculée sur les fiches de l&apos;entreprise.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {customerList.length > 0 ? (
+            <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
+              <div
+                className="flex size-40 shrink-0 items-center justify-center rounded-full"
+                role="img"
+                aria-label={`Répartition : ${individualCustomers} particuliers et ${companyCustomers} entreprises clientes`}
+                style={{ background: `conic-gradient(var(--chart-1) 0% ${companyShare}%, var(--chart-3) ${companyShare}% 100%)` }}
+              >
+                <div className="flex size-24 flex-col items-center justify-center rounded-full bg-card text-center">
+                  <span className="text-2xl font-semibold tabular-nums">{customerList.length}</span>
+                  <span className="text-xs text-muted-foreground">Clients</span>
+                </div>
+              </div>
+              <div className="grid w-full max-w-sm gap-4">
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="size-3 rounded-sm" style={{ background: "var(--chart-3)" }} />
+                  <span className="text-muted-foreground">Particuliers</span>
+                  <strong className="ml-auto tabular-nums">{individualCustomers}</strong>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="size-3 rounded-sm" style={{ background: "var(--chart-1)" }} />
+                  <span className="text-muted-foreground">Entreprises</span>
+                  <strong className="ml-auto tabular-nums">{companyCustomers}</strong>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="size-3 rounded-sm bg-muted-foreground/40" />
+                  <span className="text-muted-foreground">Fiches inactives</span>
+                  <strong className="ml-auto tabular-nums">{inactiveCustomers}</strong>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+              Les statistiques apparaîtront après l&apos;ajout des premiers clients.
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {params.success === "created" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
