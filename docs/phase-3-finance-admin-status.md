@@ -70,6 +70,11 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - L'exécution anonyme est refusée ; le test Phase 2 vérifie les droits, le wrapper et le helper.
 - Migration `20261216140000_private_sale_refund_helper.sql` appliquée à Staging uniquement.
 
+### Comparaison financière avec la période précédente — 16 décembre 2026
+- La page Rapports calcule automatiquement une période précédente de durée identique, immédiatement antérieure à la période sélectionnée.
+- Les encaissements, sorties et mouvement net affichent leur écart absolu par rapport à cette période précédente, pour le même établissement ou le même périmètre multi-établissements.
+- Les deux périodes sont interrogées via la RPC sécurisée et les mêmes filtres d'accès ; aucune donnée fictive n'est ajoutée.
+
 ### Prise en compte des remboursements de ventes dans les rapports — 16 décembre 2026
 - L'audit a détecté que les paiements des ventes remboursées étaient retirés des encaissements, mais que les remboursements correspondants n'étaient pas ajoutés aux sorties : le mouvement net pouvait donc être surestimé.
 - La RPC de rapport inclut maintenant les remboursements positifs de `sale_returns`, datés selon le fuseau horaire de l'organisation, avec leurs nombres d'opérations. Les remboursements de factures restent séparés.
