@@ -413,6 +413,7 @@ export async function updateQuoteStatus(formData: FormData) {
   });
   if (error) {
     if (error.code === "42501") redirect("/quotes?error=forbidden");
+    if (error.message.includes("quote_expired")) redirect("/quotes?error=expired");
     redirect("/quotes?error=invalid-status");
   }
   revalidatePath("/quotes");
