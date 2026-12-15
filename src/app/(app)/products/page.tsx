@@ -206,7 +206,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Ajoutez votre premier produit pour commencer.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-border/70">
+            <div className="df-table-scroll overflow-x-auto rounded-xl border border-border/70" role="region" aria-label="Catalogue produits, tableau défilant" tabIndex={0}>
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground backdrop-blur-sm">
                   <tr>
