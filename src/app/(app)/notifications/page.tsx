@@ -185,7 +185,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
             </p>
           ) : null}
           <div className="grid gap-3 sm:grid-cols-3">
-            <Link href="/notifications?priority=important&view=unread" className="rounded-xl border border-warning/40 bg-warning/5 p-3 transition-colors hover:bg-warning/10">
+            <Link href="/notifications?priority=important&view=unread" className="rounded-xl border border-warning/40 bg-gradient-to-br from-warning/10 to-card p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
               <span className="block text-xs font-medium text-muted-foreground">Annonces importantes</span>
               <span className="mt-1 block text-2xl font-semibold tabular-nums">{priorityCounts.important}</span>
               <span className="text-xs text-muted-foreground">non lue{priorityCounts.important > 1 ? "s" : ""}</span>
