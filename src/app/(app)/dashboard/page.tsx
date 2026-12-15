@@ -115,12 +115,7 @@ export default async function DashboardPage() {
               const eventAmount = Number(eventDetails.amount_minor);
               const eventCurrency = typeof eventDetails.currency === "string" ? eventDetails.currency : currencyForActivity;
               const formattedEventAmount = Number.isFinite(eventAmount)
-                ? (() => {
-                    try {
-                      const fractionDigits = eventCurrency === "XOF" || eventCurrency === "XAF" ? 0 : 2;
-                      return new Intl.NumberFormat("fr-FR", { style: "currency", currency: eventCurrency, maximumFractionDigits: fractionDigits }).format(eventAmount / 10 ** fractionDigits);
-                    } catch { return null; }
-                  })()
+                ? money(eventAmount, eventCurrency)
                 : null;
               const Icon = event.visibility === "hr" || event.entity_type === "organization_members" || event.entity_type === "employees"
                 ? Users
