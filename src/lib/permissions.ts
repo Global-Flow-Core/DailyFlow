@@ -18,7 +18,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (organization?.owner_user_id === userId) {
     const { data, error } = await supabase.from("permissions").select("code");
     if (error) throw new Error("Impossible de charger les autorisations.");
-    return new Set([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "promotions.manage", "feedback.manage", "finances.read"]);
+    return new Set([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]);
   }
 
   const { data: membership, error: membershipError } = await supabase
