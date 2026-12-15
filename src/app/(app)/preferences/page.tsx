@@ -56,12 +56,12 @@ export default async function InterfacePreferencesPage({ searchParams }: Props) 
           <CardContent className="grid gap-5 sm:grid-cols-2">
             <fieldset className="space-y-2 sm:col-span-2">
               <legend className="text-sm font-medium">Couleur principale</legend>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {Object.entries(ACCENT_PALETTES).map(([key, palette]) => (
                   <label key={key} className="flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-accent">
                     <input type="radio" name="accent_color" value={key} defaultChecked={preferences.accent_color === key} className="sr-only" />
-                    <span className="size-7 rounded-full border" style={{ background: palette.primary }} />
-                    {palette.label}
+                    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border" aria-hidden="true"><span className="grid size-full grid-cols-2 grid-rows-2">{[palette.primary, palette.primaryDark, palette.soft, palette.sidebar].map((color) => <span key={color} style={{ background: color }} />)}</span></span>
+                    <span className="min-w-0"><span className="block font-medium">{palette.label}</span><span className="block text-[10px] text-muted-foreground">Palette harmonisée</span></span>
                   </label>
                 ))}
               </div>
