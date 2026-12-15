@@ -20,6 +20,9 @@ begin
   if to_regclass('public.document_counters') is not null or to_regclass('private.document_counters') is null then
     raise exception 'document_counters_must_live_in_private_schema';
   end if;
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='invoice_credit_note_counters' and policyname='invoice_credit_note_counters_explicit_deny' and qual='false' and with_check='false') then
+    raise exception 'credit_note_counter_explicit_deny_policy_missing';
+  end if;
   if has_table_privilege('authenticated','private.document_counters','SELECT')
      or has_table_privilege('authenticated','private.document_counters','INSERT')
      or has_table_privilege('authenticated','private.document_counters','UPDATE') then
