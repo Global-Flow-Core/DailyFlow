@@ -34,6 +34,9 @@ begin
   ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 3 then
     raise exception 'quote_rpc_security_configuration_invalid';
   end if;
+  if position('quote_expired' in pg_get_functiondef('public.update_quote_status(uuid,uuid,uuid,text)'::regprocedure)) = 0 then
+    raise exception 'expired_quote_acceptance_guard_missing';
+  end if;
   if not exists (select 1 from pg_constraint where conrelid='public.quotes'::regclass and conname='quotes_converted_invoice_same_org_fk') then
     raise exception 'quote_conversion_same_org_constraint_missing';
   end if;
