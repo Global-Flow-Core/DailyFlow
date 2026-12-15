@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { FinanceAnalytics } from "@/components/reports/finance-analytics";
 import { BusinessContextCard } from "@/components/dashboard/business-context-card";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { formatMoney, SUPPORTED_CURRENCIES, type CurrencyCode } from "@/lib/money";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { getUserOrganizationRole } from "@/lib/organizations";
 import { MODULES, moduleHref, moduleReadPermission } from "@/config/modules";
@@ -42,10 +43,10 @@ function safeStringList(value: unknown): string[] {
 }
 
 function money(minor: number, currency: string) {
-  const digits = currency === "XOF" || currency === "XAF" ? 0 : 2;
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency", currency, maximumFractionDigits: digits,
-  }).format(Number(minor) / 10 ** digits);
+  const safeCurrency = SUPPORTED_CURRENCIES.includes(currency as CurrencyCode)
+    ? currency as CurrencyCode
+    : "XOF";
+  return formatMoney(minor, safeCurrency);
 }
 
 export default async function DashboardPage() {
