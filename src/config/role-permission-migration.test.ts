@@ -360,3 +360,48 @@ describe("approvisionnements fournisseurs et annulation des ventes", () => {
     expect(salesPage).toContain("les paiements partiels sont suivis séparément");
   });
 });
+
+
+describe("gestion du cycle de vie du catalogue et des contacts", () => {
+  it("expose les mises à jour du catalogue uniquement aux rôles qui ont les droits de gestion", () => {
+    const catalogActions = readFileSync(
+      path.join(process.cwd(), "src", "app", "actions", "catalog.ts"),
+      "utf8",
+    );
+    const productsPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "products", "page.tsx"),
+      "utf8",
+    );
+    const categoriesPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "categories", "page.tsx"),
+      "utf8",
+    );
+    expect(catalogActions).toContain('permissions.has("products.manage")');
+    expect(catalogActions).toContain('permissions.has("categories.manage")');
+    expect(catalogActions).toContain('from("products").update');
+    expect(catalogActions).toContain('from("product_categories").update');
+    expect(productsPage).toContain("Modifier le produit");
+    expect(categoriesPage).toContain("Modifier");
+  });
+
+  it("permet de mettre à jour ou désactiver les fiches clients et fournisseurs avec leurs permissions dédiées", () => {
+    const crmActions = readFileSync(
+      path.join(process.cwd(), "src", "app", "actions", "crm.ts"),
+      "utf8",
+    );
+    const customersPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "customers", "page.tsx"),
+      "utf8",
+    );
+    const suppliersPage = readFileSync(
+      path.join(process.cwd(), "src", "app", "(app)", "suppliers", "page.tsx"),
+      "utf8",
+    );
+    expect(crmActions).toContain('permissions.has("customers.manage")');
+    expect(crmActions).toContain('permissions.has("suppliers.manage")');
+    expect(crmActions).toContain('from("customers").update');
+    expect(crmActions).toContain('from("suppliers").update');
+    expect(customersPage).toContain("Modifier la fiche");
+    expect(suppliersPage).toContain("Modifier la fiche");
+  });
+});
