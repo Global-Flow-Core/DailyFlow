@@ -33,6 +33,9 @@ type Payment = {
   reference: string | null;
 };
 
+type Credit = { id: string; credit_note_number: string; amount_minor: number | string; issued_on: string };
+type Refund = { id: string; amount_minor: number | string; payment_method: string; refunded_at: string; reference: string | null };
+
 type Props = {
   kind: "Facture" | "Devis";
   organizationName: string;
@@ -51,6 +54,8 @@ type Props = {
   total: number | string;
   paid?: number | string;
   payments?: Payment[];
+  credits?: Credit[];
+  refunds?: Refund[];
 };
 
 const date = (value: string) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(new Date(value + "T12:00:00"));
@@ -59,7 +64,13 @@ const paymentLabels: Record<string,string> = { cash: "Espèces", mobile_money: "
 export function FinanceDocumentPrint(props: Props) {
   const paid = Number(props.paid ?? 0);
   const total = Number(props.total);
-  const balance = total - paid;
+  const credits = props.credits ?? [];
+  const refunds = props.refunds ?? [];
+  const creditTotal = credits.reduce((sum, credit) => sum + Number(credit.amount_minor), 0);
+  const refundTotal = refunds.reduce((sum, refund) => sum + Number(refund.amount_minor), 0);
+  const adjustedTotal = Math.max(0, total - creditTotal);
+  const netPaid = Math.max(0, paid - refundTotal);
+  const balance = Math.max(0, adjustedTotal - netPaid);
   const customerName = props.customer?.company_name || props.customer?.name || "Client non renseigné";
 
   return (
@@ -115,14 +126,26 @@ export function FinanceDocumentPrint(props: Props) {
         <div className="flex justify-between gap-4 text-sm"><span className="text-muted-foreground">Taxes</span><span className="tabular-nums">{formatMoney(Number(props.tax), props.currency)}</span></div>
         <div className="flex justify-between gap-4 border-t pt-3 text-lg font-bold"><span>Total TTC</span><span className="tabular-nums">{formatMoney(total, props.currency)}</span></div>
         {props.kind === "Facture" ? <>
-          <div className="flex justify-between gap-4 text-sm"><span className="text-muted-foreground">Déjà réglé</span><span className="tabular-nums">{formatMoney(paid, props.currency)}</span></div>
-          <div className="flex justify-between gap-4 text-base font-semibold"><span>Reste à payer</span><span className="tabular-nums">{formatMoney(balance, props.currency)}</span></div>
+          {creditTotal > 0 ? <div className="flex justify-between gap-4 text-sm"><span className="text-muted-foreground">Avoirs émis</span><span className="tabular-nums">− {formatMoney(creditTotal, props.currency)}</span></div> : null}
+          <div className="flex justify-between gap-4 text-sm"><span className="text-muted-foreground">Total net après avoirs</span><span className="tabular-nums">{formatMoney(adjustedTotal, props.currency)}</span></div>
+          <div className="flex justify-between gap-4 text-sm"><span className="text-muted-foreground">Encaissements reçus</span><span className="tabular-nums">{formatMoney(paid, props.currency)}</span></div>
+          {refundTotal > 0 ? <div className="flex justify-between gap-4 text-sm"><span className="text-muted-foreground">Remboursements effectués</span><span className="tabular-nums">− {formatMoney(refundTotal, props.currency)}</span></div> : null}
+          <div className="flex justify-between gap-4 text-sm"><span className="text-muted-foreground">Encaissement net</span><span className="tabular-nums">{formatMoney(netPaid, props.currency)}</span></div>
+          <div className="flex justify-between gap-4 border-t pt-3 text-base font-semibold"><span>Solde après ajustements</span><span className="tabular-nums">{formatMoney(balance, props.currency)}</span></div>
         </> : null}
       </section>
 
       {props.payments?.length ? <section className="space-y-2 border-t pt-4">
         <h2 className="font-semibold">Historique des paiements</h2>
         {props.payments.map((payment) => <div key={payment.id} className="flex flex-wrap justify-between gap-3 text-sm"><span>{date(payment.received_at)} · {paymentLabels[payment.payment_method] ?? payment.payment_method}{payment.reference ? " · " + payment.reference : ""}</span><span className="font-medium tabular-nums">{formatMoney(Number(payment.amount_minor), props.currency)}</span></div>)}
+      </section> : null}
+      {credits.length ? <section className="space-y-2 border-t pt-4">
+        <h2 className="font-semibold">Avoirs émis</h2>
+        {credits.map((credit) => <div key={credit.id} className="flex flex-wrap justify-between gap-3 text-sm"><span>{credit.credit_note_number} · {date(credit.issued_on)}</span><span className="font-medium tabular-nums">− {formatMoney(Number(credit.amount_minor), props.currency)}</span></div>)}
+      </section> : null}
+      {refunds.length ? <section className="space-y-2 border-t pt-4">
+        <h2 className="font-semibold">Remboursements effectués</h2>
+        {refunds.map((refund) => <div key={refund.id} className="flex flex-wrap justify-between gap-3 text-sm"><span>{date(refund.refunded_at)} · {paymentLabels[refund.payment_method] ?? refund.payment_method}{refund.reference ? " · " + refund.reference : ""}</span><span className="font-medium tabular-nums">− {formatMoney(Number(refund.amount_minor), props.currency)}</span></div>)}
       </section> : null}
       {props.notes ? <section className="border-t pt-4"><h2 className="font-semibold">Notes et conditions</h2><p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground print:text-gray-700">{props.notes}</p></section> : null}
       <footer className="border-t pt-4 text-center text-xs text-muted-foreground print:text-gray-500">Document généré avec DailyFlow · {props.organizationName}</footer>
