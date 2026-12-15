@@ -30,9 +30,20 @@ begin
   if (select count(*) from pg_proc p where p.oid in (
     'public.create_quote(uuid,uuid,uuid,date,date,jsonb,text)'::regprocedure,
     'public.update_quote_status(uuid,uuid,uuid,text)'::regprocedure,
-    'public.convert_quote_to_invoice(uuid,uuid,uuid,date)'::regprocedure
-  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 3 then
+    'public.create_quote(uuid,uuid,uuid,date,date,jsonb,text)'::regprocedure,
+    'public.update_quote_status(uuid,uuid,uuid,text)'::regprocedure
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 2 then
     raise exception 'quote_rpc_security_configuration_invalid';
+  end if;
+  if (select p.prosecdef or not (p.proconfig @> array['search_path=""']) from pg_proc p where p.oid='public.convert_quote_to_invoice(uuid,uuid,uuid,date)'::regprocedure) then
+    raise exception 'quote_conversion_public_wrapper_security_invalid';
+  end if;
+  if not (select p.prosecdef and p.proconfig @> array['search_path=""'] from pg_proc p where p.oid='private.convert_quote_to_invoice_internal(uuid,uuid,uuid,date)'::regprocedure) then
+    raise exception 'quote_conversion_private_helper_security_invalid';
+  end if;
+  if has_function_privilege('anon','private.convert_quote_to_invoice_internal(uuid,uuid,uuid,date)','EXECUTE')
+     or not has_function_privilege('authenticated','private.convert_quote_to_invoice_internal(uuid,uuid,uuid,date)','EXECUTE') then
+    raise exception 'quote_conversion_private_helper_grants_invalid';
   end if;
   if position('quote_expired' in pg_get_functiondef('public.update_quote_status(uuid,uuid,uuid,text)'::regprocedure)) = 0 then
     raise exception 'expired_quote_acceptance_guard_missing';
