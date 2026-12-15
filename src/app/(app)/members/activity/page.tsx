@@ -45,12 +45,14 @@ type PageProps = { searchParams?: Promise<{ page?: string }> };
 
 export default async function MembersActivityPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("members");
-  const context = await getActiveBusinessContext();
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
+  ]);
   const role = await getUserOrganizationRole(context.supabase, context.activeOrganization.id, context.user.id);
   if (role !== "owner" && role !== "admin") {
     return <Card><CardContent className="p-6"><Badge variant="outline">Accès réservé</Badge><p className="mt-3 text-sm text-muted-foreground">L&apos;historique complet de l&apos;entreprise est réservé au propriétaire et aux administrateurs.</p></CardContent></Card>;
   }
-  const params = searchParams ? await searchParams : {};
   const requestedPage = Number(params.page ?? "1");
   const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const pageSize = 100;
