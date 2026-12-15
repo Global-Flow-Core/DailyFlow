@@ -112,3 +112,18 @@ export async function assignGoalToMember(formData: FormData) {
   revalidatePath("/goals");
   redirect("/goals?success=assigned");
 }
+
+
+export async function markGoalNotificationRead(formData: FormData) {
+  const context = await getActiveBusinessContext();
+  const notificationId = textValue(formData, "notification_id");
+  if (!/^[0-9a-f-]{36}$/i.test(notificationId)) redirect("/notifications?error=invalid");
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("goals.read")) redirect("/notifications?error=forbidden");
+  const { error } = await context.supabase.rpc("mark_goal_notification_read", {
+    p_notification_id: notificationId,
+  });
+  if (error) redirect("/notifications?error=save");
+  revalidatePath("/notifications");
+  revalidatePath("/");
+}
