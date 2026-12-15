@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { MapPinned } from "lucide-react";
+import { MapPinned, Palette } from "lucide-react";
 
 import { Brand } from "@/components/brand";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { LocationSwitcher } from "@/components/organizations/location-switcher";
 import { OrganizationSwitcher } from "@/components/organizations/organization-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import type { LocationSummary, OrganizationSummary } from "@/lib/organizations";
 
 export function Topbar({
@@ -14,12 +15,22 @@ export function Topbar({
   activeOrganizationId,
   locations,
   activeLocationId,
+  unreadNotificationCount = 0,
+  canOpenNotifications = false,
+  canOpenLocations = false,
+  organizationId,
+  userId,
 }: {
   userEmail?: string;
   organizations: OrganizationSummary[];
   activeOrganizationId: string;
   locations: LocationSummary[];
   activeLocationId?: string;
+  unreadNotificationCount?: number;
+  canOpenNotifications?: boolean;
+  canOpenLocations?: boolean;
+  organizationId: string;
+  userId: string;
 }) {
   const showMobileContext = organizations.length > 1 || locations.length > 1;
 
@@ -33,12 +44,14 @@ export function Topbar({
             activeOrganizationId={activeOrganizationId}
           />
           <LocationSwitcher locations={locations} activeLocationId={activeLocationId} />
-          <Link
-            href="/locations"
-            className="hidden items-center gap-1 text-xs text-muted-foreground hover:text-foreground xl:inline-flex"
-          >
-            Gérer les sites
-          </Link>
+          {canOpenLocations ? (
+            <Link
+              href="/locations"
+              className="hidden items-center gap-1 text-xs text-muted-foreground hover:text-foreground xl:inline-flex"
+            >
+              Gérer les sites
+            </Link>
+          ) : null}
           {userEmail ? (
             <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground 2xl:block">
               {userEmail}
@@ -46,14 +59,20 @@ export function Topbar({
           ) : null}
         </div>
         <div className="flex items-center gap-1 sm:gap-2">
-          <Link
-            href="/locations"
-            className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
-            aria-label="Gérer les établissements"
-            title="Gérer les établissements"
-          >
-            <MapPinned className="size-4" />
-          </Link>
+          {canOpenLocations ? (
+            <Link
+              href="/locations"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
+              aria-label="Gérer les établissements"
+              title="Gérer les établissements"
+            >
+              <MapPinned className="size-4" />
+            </Link>
+          ) : null}
+          {canOpenNotifications ? (
+            <NotificationBell initialCount={unreadNotificationCount} organizationId={organizationId} userId={userId} />
+          ) : null}
+          <Link href="/preferences" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Personnaliser mon interface" title="Personnaliser mon interface"><Palette className="size-4" aria-hidden="true" /></Link>
           <ThemeToggle />
           <SignOutButton />
         </div>

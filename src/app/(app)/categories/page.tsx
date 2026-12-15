@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Tags } from "lucide-react";
 
-import { createCategory } from "@/app/actions/catalog";
+import { createCategory, updateCategory } from "@/app/actions/catalog";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Catégories" };
@@ -18,14 +18,17 @@ type PageProps = {
 };
 
 export default async function CategoriesPage({ searchParams }: PageProps) {
-  const context = await getActiveBusinessContext();
+  await requireModuleReadPermission("categories");
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
+  ]);
   const permissions = await getUserPermissionCodes(
     context.supabase,
     context.activeOrganization.id,
     context.user.id,
   );
-  const canManage = permissions.has("catalog.manage");
-  const params = searchParams ? await searchParams : {};
+  const canManage = permissions.has("categories.manage");
 
   const { data: categories, error } = await context.supabase
     .from("product_categories")
@@ -63,6 +66,7 @@ export default async function CategoriesPage({ searchParams }: PageProps) {
         }
       />
 
+      {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La catégorie a été mise à jour.</p> : null}
       {params.success === "created" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           La catégorie a été créée.
@@ -129,7 +133,7 @@ export default async function CategoriesPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Créez une catégorie pour organiser vos produits.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="df-table-scroll overflow-x-auto rounded-lg border" role="region" aria-label="Catégories, tableau défilant" tabIndex={0}>
               <table className="w-full min-w-[620px] text-left text-sm">
                 <thead className="bg-muted/60 text-xs text-muted-foreground">
                   <tr>
@@ -142,7 +146,27 @@ export default async function CategoriesPage({ searchParams }: PageProps) {
                 <tbody className="divide-y">
                   {categoryList.map((category) => (
                     <tr key={category.id} className="hover:bg-muted/20">
-                      <td className="px-4 py-3 font-medium">{category.name}</td>
+                      <td className="px-4 py-3 font-medium">
+                        {category.name}
+                        {canManage ? (
+                          <details className="mt-2 max-w-sm rounded-lg border border-border/70 p-2">
+                            <summary className="cursor-pointer text-xs font-medium text-primary">Modifier</summary>
+                            <form action={updateCategory} className="mt-3 grid gap-2">
+                              <input type="hidden" name="category_id" value={category.id} />
+                              <label className="grid gap-1 text-xs">Nom<Input name="name" required minLength={2} maxLength={120} defaultValue={category.name} /></label>
+                              <label className="grid gap-1 text-xs">Catégorie parente
+                                <select name="parent_id" defaultValue={category.parent_id ?? ""} className="h-9 rounded-md border border-input bg-card px-2 text-sm">
+                                  <option value="">Aucune</option>
+                                  {categoryList.filter((item) => item.is_active && item.id !== category.id && !item.parent_id).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                                </select>
+                              </label>
+                              <label className="grid gap-1 text-xs">Description<Input name="description" maxLength={500} defaultValue={category.description ?? ""} /></label>
+                              <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="is_active" defaultChecked={category.is_active} className="size-4 accent-primary" /> Catégorie active</label>
+                              <Button size="sm" type="submit">Enregistrer</Button>
+                            </form>
+                          </details>
+                        ) : null}
+                      </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {category.parent_id ? categoryNames.get(category.parent_id) ?? "—" : "—"}
                       </td>

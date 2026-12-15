@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -26,11 +26,14 @@ const errors: Record<string,string> = {
 const statusLabels: Record<string,string> = { sent:"Envoyé", accepted:"Accepté", rejected:"Refusé", cancelled:"Annulé", converted:"Converti" };
 
 export default async function QuotesPage({ searchParams }: PageProps) {
-  const context = await getActiveBusinessContext();
+  await requireModuleReadPermission("quotes");
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
+  ]);
   const permissions = await getUserPermissionCodes(context.supabase,context.activeOrganization.id,context.user.id);
   const canRead = permissions.has("finance.read");
   const canManage = permissions.has("finance.manage");
-  const params = searchParams ? await searchParams : {};
   const currency = context.activeOrganization.base_currency as CurrencyCode;
 
   if (!canRead) return <Card><CardContent className="p-6"><Badge variant="outline">Accès limité</Badge><p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de consulter les devis.</p></CardContent></Card>;
@@ -80,7 +83,7 @@ export default async function QuotesPage({ searchParams }: PageProps) {
           const expired=quote.status==="sent"&&quote.valid_until<today;
           const status=expired?"Expiré":statusLabels[quote.status]??quote.status;
           const items=itemsByQuote.get(quote.id)??[];
-          return <div key={quote.id} className="rounded-lg border p-4">
+          return <div key={quote.id} className="rounded-xl border bg-gradient-to-br from-card to-muted/20 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{quote.quote_number}</p><Badge variant={quote.status==="accepted"?"default":quote.status==="rejected"||quote.status==="cancelled"?"destructive":"outline"}>{status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{quote.customer_id?customerNames.get(quote.customer_id)??"Client":"Client non renseigné"}</p><p className="mt-1 text-xs text-muted-foreground">Émis le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(quote.issue_date+"T12:00:00"))} · Valide jusqu&apos;au {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(quote.valid_until+"T12:00:00"))}</p></div>
               <p className="text-lg font-semibold tabular-nums">{formatMoney(Number(quote.total_minor),quote.currency as CurrencyCode)}</p>

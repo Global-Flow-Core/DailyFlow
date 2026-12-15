@@ -4,33 +4,33 @@
 
 /* ==========================================================================
    DailyFlow — design system
-   Identité : bleu nuit profond (structure), bleu électrique (action), blanc et
-   gris bleutés (surfaces). Couleurs fonctionnelles réservées aux alertes.
+   Identité : violet profond (structure), violet lumineux (action), blanc et
+   nuances lavande (surfaces). Couleurs fonctionnelles réservées aux alertes.
    ========================================================================== */
 
 :root {
   --radius: 0.625rem;
 
   /* Surfaces */
-  --background: oklch(0.985 0.004 255);
-  --foreground: oklch(0.2 0.05 262);
+  --background: oklch(0.985 0.008 290);
+  --foreground: oklch(0.2 0.05 285);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.05 262);
+  --card-foreground: oklch(0.2 0.05 285);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.05 262);
-  --muted: oklch(0.965 0.006 255);
-  --muted-foreground: oklch(0.48 0.03 258);
-  --border: oklch(0.91 0.01 258);
-  --input: oklch(0.89 0.012 258);
+  --popover-foreground: oklch(0.2 0.05 285);
+  --muted: oklch(0.965 0.012 290);
+  --muted-foreground: oklch(0.48 0.035 285);
+  --border: oklch(0.91 0.018 285);
+  --input: oklch(0.89 0.018 285);
 
   /* Marque */
-  --primary: oklch(0.55 0.22 262);
+  --primary: oklch(0.55 0.23 292);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.015 258);
-  --secondary-foreground: oklch(0.28 0.07 262);
-  --accent: oklch(0.945 0.03 258);
-  --accent-foreground: oklch(0.28 0.08 262);
-  --ring: oklch(0.55 0.22 262);
+  --secondary: oklch(0.96 0.02 292);
+  --secondary-foreground: oklch(0.28 0.08 290);
+  --accent: oklch(0.945 0.04 292);
+  --accent-foreground: oklch(0.28 0.08 290);
+  --ring: oklch(0.55 0.23 292);
 
   /* Couleurs fonctionnelles */
   --success: oklch(0.55 0.15 155);
@@ -42,16 +42,16 @@
   --destructive: oklch(0.58 0.22 27);
   --destructive-foreground: oklch(0.99 0 0);
 
-  /* Barre latérale (bleu nuit, y compris en mode clair) */
-  --sidebar: oklch(0.2 0.055 262);
-  --sidebar-foreground: oklch(0.92 0.015 258);
-  --sidebar-muted: oklch(0.7 0.035 258);
+  /* Barre latérale (violet profond, y compris en mode clair) */
+  --sidebar: oklch(0.2 0.06 290);
+  --sidebar-foreground: oklch(0.92 0.02 290);
+  --sidebar-muted: oklch(0.7 0.04 290);
   --sidebar-accent: oklch(1 0 0 / 9%);
   --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-primary: oklch(0.68 0.19 262);
+  --sidebar-primary: oklch(0.72 0.18 292);
 
   /* Graphiques */
-  --chart-1: oklch(0.6 0.2 262);
+  --chart-1: oklch(0.6 0.21 292);
   --chart-2: oklch(0.75 0.13 215);
   --chart-3: oklch(0.5 0.2 285);
   --chart-4: oklch(0.7 0.12 180);
@@ -59,24 +59,24 @@
 }
 
 .dark {
-  --background: oklch(0.15 0.035 262);
-  --foreground: oklch(0.96 0.008 255);
-  --card: oklch(0.19 0.04 262);
-  --card-foreground: oklch(0.96 0.008 255);
-  --popover: oklch(0.21 0.045 262);
-  --popover-foreground: oklch(0.96 0.008 255);
-  --muted: oklch(0.23 0.035 262);
-  --muted-foreground: oklch(0.72 0.03 258);
+  --background: oklch(0.15 0.04 290);
+  --foreground: oklch(0.96 0.012 290);
+  --card: oklch(0.19 0.045 290);
+  --card-foreground: oklch(0.96 0.012 290);
+  --popover: oklch(0.21 0.05 290);
+  --popover-foreground: oklch(0.96 0.012 290);
+  --muted: oklch(0.23 0.04 290);
+  --muted-foreground: oklch(0.72 0.035 290);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 13%);
 
-  --primary: oklch(0.68 0.19 262);
-  --primary-foreground: oklch(0.14 0.04 262);
-  --secondary: oklch(0.26 0.05 262);
-  --secondary-foreground: oklch(0.95 0.01 255);
-  --accent: oklch(0.28 0.06 262);
-  --accent-foreground: oklch(0.96 0.01 255);
-  --ring: oklch(0.68 0.19 262);
+  --primary: oklch(0.72 0.19 292);
+  --primary-foreground: oklch(0.14 0.04 290);
+  --secondary: oklch(0.26 0.055 290);
+  --secondary-foreground: oklch(0.95 0.015 290);
+  --accent: oklch(0.28 0.065 290);
+  --accent-foreground: oklch(0.96 0.015 290);
+  --ring: oklch(0.72 0.19 292);
 
   --success: oklch(0.74 0.16 155);
   --success-foreground: oklch(0.15 0.04 155);
@@ -87,10 +87,10 @@
   --destructive: oklch(0.7 0.19 22);
   --destructive-foreground: oklch(0.15 0.04 22);
 
-  --sidebar: oklch(0.12 0.035 262);
+  --sidebar: oklch(0.12 0.04 290);
   --sidebar-border: oklch(1 0 0 / 7%);
 
-  --chart-1: oklch(0.68 0.19 262);
+  --chart-1: oklch(0.72 0.19 292);
   --chart-2: oklch(0.78 0.12 215);
   --chart-3: oklch(0.62 0.18 285);
   --chart-4: oklch(0.74 0.12 180);
@@ -224,5 +224,213 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Expérience DailyFlow : interactions souples, lisibles et discrètes. */
+html {
+  scroll-behavior: smooth;
+}
+
+a[href],
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease,
+    opacity 180ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  transform: scale(0.98);
+}
+
+:where(button, a[href], input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid color-mix(in oklch, var(--primary) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.df-card,
+[data-df-card],
+[data-slot="card"] {
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .df-card:hover,
+  [data-df-card]:hover,
+  [data-slot="card"]:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklch, var(--primary) 28%, var(--border));
+    box-shadow: 0 12px 28px -20px color-mix(in oklch, var(--primary) 38%, transparent);
+  }
+}
+
+.df-page-enter {
+  animation: fade-in-up 360ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+
+/* Personal interface presets */
+html[data-df-style="soft"] { --radius: 1rem; }
+html[data-df-style="minimal"] { --radius: 0.35rem; }
+html[data-df-style="minimal"] [data-slot="card"] { box-shadow: none; }
+html[data-df-style="soft"] [data-slot="card"] { box-shadow: 0 10px 30px -26px color-mix(in oklch, var(--primary) 38%, transparent); }
+html[data-df-density="compact"] main { padding-top: 1rem; padding-bottom: 1rem; }
+html[data-df-density="compact"] [data-slot="card"] { --radius: 0.45rem; }
+
+
+/* DailyFlow UI refinement — forms, data tables and mobile touch targets. */
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-radius: calc(var(--radius) * 0.8);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):hover:not(:disabled) {
+  border-color: color-mix(in oklch, var(--primary) 35%, var(--input));
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 13%, transparent);
+}
+
+:where(input, select, textarea, button):disabled {
+  cursor: not-allowed;
+}
+
+:where(table) {
+  font-variant-numeric: tabular-nums;
+}
+
+:where(tbody tr) {
+  transition: background-color 140ms ease;
+}
+
+:where(tbody tr:hover) {
+  background-color: color-mix(in oklch, var(--accent) 42%, transparent);
+}
+
+:where(th) {
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+:where([data-slot="card-header"]) {
+  gap: 0.55rem;
+}
+
+:where([data-slot="card-title"]) {
+  line-height: 1.35;
+}
+
+:where([data-slot="card-description"]) {
+  line-height: 1.55;
+}
+
+:where(a, button, input, select, textarea) {
+  touch-action: manipulation;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--muted-foreground) 30%, transparent);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklch, var(--primary) 48%, transparent);
+}
+
+@media (max-width: 640px) {
+  :where([data-slot="card-header"]) {
+    padding: 1rem;
+  }
+  :where([data-slot="card-content"]) {
+    padding: 1rem;
+    padding-top: 0;
+  }
+  :where([data-slot="card-footer"]) {
+    padding: 1rem;
+    padding-top: 0;
+  }
+  :where(input:not([type="checkbox"]):not([type="radio"]), select) {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(input, select, textarea, tbody tr) {
+    transition: none !important;
+  }
+}
+
+
+/* Tableaux de données : défilement tactile indépendant, notamment sur iPhone. */
+.df-table-scroll {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--primary) 32%, transparent) transparent;
+  outline-offset: 3px;
+}
+
+.df-table-scroll:focus-visible {
+  outline: 2px solid color-mix(in oklch, var(--primary) 55%, transparent);
+}
+
+.df-table-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.df-table-scroll thead th {
+  background: color-mix(in oklch, var(--muted) 92%, transparent);
+}
+
+@media (max-width: 640px) {
+  .df-table-scroll {
+    border-radius: 0.75rem;
+    scrollbar-width: none;
+  }
+
+  .df-table-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .df-table-scroll:focus-visible {
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-table-scroll {
+    scroll-behavior: auto;
   }
 }

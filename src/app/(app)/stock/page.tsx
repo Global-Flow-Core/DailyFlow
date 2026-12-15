@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Boxes, History, MapPin, Package } from "lucide-react";
 
-import { recordInventoryMovement } from "@/app/actions/inventory";
+import { recordInventoryMovement, transferInventory } from "@/app/actions/inventory";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Stock" };
@@ -35,15 +35,19 @@ function movementLabel(type: string): string {
 }
 
 export default async function StockPage({ searchParams }: PageProps) {
-  const context = await getActiveBusinessContext();
+  await requireModuleReadPermission("stock");
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
+  ]);
   const permissions = await getUserPermissionCodes(
     context.supabase,
     context.activeOrganization.id,
     context.user.id,
   );
-  const canRead = permissions.has("inventory.read");
-  const canManage = permissions.has("inventory.manage");
-  const params = searchParams ? await searchParams : {};
+  const canRead = permissions.has("stock.read");
+  const canManage = permissions.has("stock.manage");
+  const canReadSuppliers = permissions.has("suppliers.read");
 
   if (!canRead) {
     return (
@@ -62,6 +66,8 @@ export default async function StockPage({ searchParams }: PageProps) {
     invalid: "Vérifiez le produit, le type de mouvement et la quantité.",
     insufficient: "Le stock disponible est insuffisant pour cette opération.",
     save: "Le mouvement n'a pas pu être enregistré. Réessayez.",
+    "transfer-invalid": "Vérifiez le produit, l’établissement de destination et la quantité du transfert.",
+    "transfer-insufficient": "Le stock disponible est insuffisant pour effectuer ce transfert.",
   };
 
   if (!context.activeLocation) {
@@ -89,7 +95,7 @@ export default async function StockPage({ searchParams }: PageProps) {
   const [productsResult, levelsResult, movementsResult] = await Promise.all([
     context.supabase
       .from("products")
-      .select("id, name, sku, unit_code, track_inventory, is_active")
+      .select("id, name, sku, unit_code, low_stock_threshold, track_inventory, is_active")
       .eq("organization_id", organizationId)
       .order("name"),
     context.supabase
@@ -99,7 +105,7 @@ export default async function StockPage({ searchParams }: PageProps) {
       .eq("location_id", locationId),
     context.supabase
       .from("inventory_movements")
-      .select("id, product_id, movement_type, quantity_delta, note, created_at")
+      .select("id, product_id, supplier_id, movement_type, quantity_delta, note, created_at")
       .eq("organization_id", organizationId)
       .eq("location_id", locationId)
       .order("created_at", { ascending: false })
@@ -110,17 +116,49 @@ export default async function StockPage({ searchParams }: PageProps) {
     throw new Error("Impossible de charger les informations de stock.");
   }
 
+  const suppliersResult = canReadSuppliers
+    ? await context.supabase
+        .from("suppliers")
+        .select("id, name")
+        .eq("organization_id", organizationId)
+        .eq("is_active", true)
+        .order("name")
+    : { data: [], error: null };
+  if (suppliersResult.error) {
+    throw new Error("Impossible de charger les fournisseurs.");
+  }
+
   const allProducts = productsResult.data ?? [];
   const products = allProducts.filter((product) => product.track_inventory);
   const activeProducts = products.filter((product) => product.is_active);
   const levels = levelsResult.data ?? [];
   const movements = movementsResult.data ?? [];
+  const supplierNames = new Map((suppliersResult.data ?? []).map((supplier) => [supplier.id, supplier.name]));
   const levelByProduct = new Map(levels.map((level) => [level.product_id, level]));
   const productById = new Map(allProducts.map((product) => [product.id, product]));
   const outOfStockCount = activeProducts.filter((product) => {
     const level = levelByProduct.get(product.id);
     return Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0) <= 0;
   }).length;
+  const lowStockCount = activeProducts.filter((product) => {
+    const threshold = Number(product.low_stock_threshold ?? 0);
+    const level = levelByProduct.get(product.id);
+    const available = Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0);
+    return threshold > 0 && available > 0 && available <= threshold;
+  }).length;
+  const availableProducts = activeProducts
+    .map((product) => ({
+      id: product.id,
+      name: product.name,
+      unit: product.unit_code,
+      available: Number(levelByProduct.get(product.id)?.quantity_on_hand ?? 0) -
+        Number(levelByProduct.get(product.id)?.quantity_reserved ?? 0),
+    }))
+    .filter((product) => product.available > 0)
+    .sort((a, b) => b.available - a.available)
+    .slice(0, 6);
+  const maxAvailable = Math.max(1, ...availableProducts.map((product) => product.available));
+  const inStockCount = activeProducts.length - outOfStockCount;
 
   return (
     <div className="space-y-6">
@@ -138,6 +176,7 @@ export default async function StockPage({ searchParams }: PageProps) {
         }
       />
 
+      {params.success === "transferred" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le transfert a été effectué. Les deux établissements et leurs historiques de stock ont été mis à jour.</p> : null}
       {params.success === "movement-recorded" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           Le mouvement de stock a été enregistré.
@@ -149,8 +188,8 @@ export default async function StockPage({ searchParams }: PageProps) {
         </p>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="border-border/70 bg-gradient-to-br from-card to-primary/[0.045] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <CardContent className="flex items-center justify-between gap-4 p-5">
             <div>
               <p className="text-sm text-muted-foreground">Produits suivis</p>
@@ -162,7 +201,7 @@ export default async function StockPage({ searchParams }: PageProps) {
             </span>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-border/70 bg-gradient-to-br from-card to-chart-5/[0.055] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <CardContent className="flex items-center justify-between gap-4 p-5">
             <div>
               <p className="text-sm text-muted-foreground">Produits sans stock disponible</p>
@@ -174,11 +213,84 @@ export default async function StockPage({ searchParams }: PageProps) {
             </span>
           </CardContent>
         </Card>
+        <Card className="border-border/70 bg-gradient-to-br from-card to-chart-3/[0.055] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <CardContent className="flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">Alertes de stock faible</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{lowStockCount}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Sous le seuil défini sur la fiche produit</p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-secondary text-primary">
+              <Boxes className="size-5" aria-hidden="true" />
+            </span>
+          </CardContent>
+        </Card>
+        <Card className="border-border/70 bg-gradient-to-br from-card to-chart-2/[0.055] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <CardContent className="flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">Produits disponibles</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{inStockCount}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Avec une quantité disponible positive</p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-chart-2/10 text-chart-2">
+              <Package className="size-5" aria-hidden="true" />
+            </span>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[1fr_1.4fr]">
+        <Card className="overflow-hidden border-border/70 shadow-sm">
+          <CardHeader className="border-b bg-muted/20">
+            <CardTitle className="text-base">État du stock</CardTitle>
+            <CardDescription>Répartition des produits suivis dans cet établissement.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {activeProducts.length > 0 ? (
+              <>
+                <div className="mx-auto flex size-40 items-center justify-center rounded-full" style={{ background: `conic-gradient(var(--chart-2) 0% ${inStockCount / activeProducts.length * 100}%, var(--chart-5) ${inStockCount / activeProducts.length * 100}% 100%)` }}>
+                  <div className="flex size-24 flex-col items-center justify-center rounded-full bg-card text-center">
+                    <span className="text-2xl font-semibold tabular-nums">{activeProducts.length}</span>
+                    <span className="text-xs text-muted-foreground">Produits suivis</span>
+                  </div>
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
+                  <div className="flex items-center gap-2"><span className="size-2.5 rounded-sm" style={{ background: "var(--chart-2)" }} /><span className="text-muted-foreground">En stock</span><strong className="ml-auto tabular-nums">{inStockCount}</strong></div>
+                  <div className="flex items-center gap-2"><span className="size-2.5 rounded-sm" style={{ background: "var(--chart-5)" }} /><span className="text-muted-foreground">Rupture</span><strong className="ml-auto tabular-nums">{outOfStockCount}</strong></div>
+                </div>
+              </>
+            ) : (
+              <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Aucun produit avec suivi de stock.</div>
+            )}
+          </CardContent>
+        </Card>
+        <Card className="overflow-hidden border-border/70 shadow-sm">
+          <CardHeader className="border-b bg-muted/20">
+            <CardTitle className="text-base">Produits les mieux approvisionnés</CardTitle>
+            <CardDescription>Classement selon la quantité disponible, après déduction des réservations.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {availableProducts.length > 0 ? availableProducts.map((product) => (
+              <div key={product.id} className="space-y-1.5">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="truncate font-medium">{product.name}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{formatQuantity(product.available)} {product.unit}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full transition-all duration-500" style={{ width: `${product.available / maxAvailable * 100}%`, background: "var(--chart-1)" }} />
+                </div>
+              </div>
+            )) : (
+              <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Aucun stock disponible pour le moment.</div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {canManage ? (
-        <Card>
-          <CardHeader>
+        <>
+        <Card className="overflow-hidden border-border/70 shadow-sm">
+          <CardHeader className="border-b bg-gradient-to-r from-muted/30 to-primary/[0.04]">
             <CardTitle className="text-base">Enregistrer un mouvement</CardTitle>
             <CardDescription>
               Les mouvements mettent à jour le stock de cet établissement dans une seule transaction sécurisée.
@@ -203,13 +315,24 @@ export default async function StockPage({ searchParams }: PageProps) {
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">
                   Type de mouvement *
-                  <select name="movement_type" defaultValue="purchase" required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                  <select name="movement_type" defaultValue={canReadSuppliers ? "purchase" : "opening"} required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
                     <option value="opening">Stock initial</option>
-                    <option value="purchase">Entrée achat</option>
+                    {canReadSuppliers ? <option value="purchase">Entrée achat fournisseur</option> : null}
                     <option value="return">Retour client</option>
                     <option value="adjustment">Ajustement (+ ou -)</option>
                   </select>
                 </label>
+                {canReadSuppliers ? (
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    Fournisseur (obligatoire pour une entrée achat)
+                    <select name="supplier_id" defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                      <option value="">Sélectionner un fournisseur</option>
+                      {(suppliersResult.data ?? []).map((supplier) => (
+                        <option key={supplier.id} value={supplier.id}>{supplier.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
                 <label className="grid gap-1.5 text-sm font-medium">
                   Quantité *
                   <Input name="quantity" type="number" step="0.001" required placeholder="Ex. 12 ou -2 pour un ajustement" />
@@ -225,6 +348,49 @@ export default async function StockPage({ searchParams }: PageProps) {
             )}
           </CardContent>
         </Card>
+        {context.locations.length > 1 ? (
+          <Card className="overflow-hidden border-border/70 shadow-sm">
+            <CardHeader className="border-b bg-gradient-to-r from-muted/30 to-chart-2/[0.04]">
+              <CardTitle className="text-base">Transférer du stock</CardTitle>
+              <CardDescription>Déplacez des quantités entre deux établissements accessibles. Le retrait et l’entrée sont enregistrés dans une seule transaction.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {activeProducts.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Aucun produit suivi en stock à transférer.</p>
+              ) : (
+                <form action={transferInventory} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    Produit *
+                    <select name="product_id" required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                      {activeProducts.map((product) => <option key={product.id} value={product.id}>{product.name}{product.sku ? " · " + product.sku : ""}</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    Établissement de destination *
+                    <select name="destination_location_id" required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                      <option value="">Choisir un établissement</option>
+                      {context.locations.filter((location) => location.id !== locationId).map((location) => (
+                        <option key={location.id} value={location.id}>{location.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    Quantité à transférer *
+                    <Input name="quantity" type="number" min="0.001" step="0.001" required placeholder="Ex. 5" />
+                  </label>
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    Note
+                    <Input name="note" maxLength={500} placeholder="Motif ou référence" />
+                  </label>
+                  <div className="sm:col-span-2 xl:col-span-4">
+                    <Button type="submit">Confirmer le transfert</Button>
+                  </div>
+                </form>
+              )}
+            </CardContent>
+          </Card>
+        ) : null}
+        </>
       ) : (
         <Card>
           <CardContent className="flex items-center gap-3 p-4">
@@ -234,8 +400,8 @@ export default async function StockPage({ searchParams }: PageProps) {
         </Card>
       )}
 
-      <Card>
-        <CardHeader>
+      <Card className="overflow-hidden border-border/70 shadow-sm">
+        <CardHeader className="border-b bg-muted/20">
           <CardTitle className="text-base">Niveaux de stock</CardTitle>
           <CardDescription>Les quantités sont séparées par établissement. Une absence de mouvement correspond à un stock initial de zéro.</CardDescription>
         </CardHeader>
@@ -247,9 +413,9 @@ export default async function StockPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Activez le suivi de stock sur vos produits pour les afficher ici.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="df-table-scroll overflow-x-auto rounded-xl border border-border/70" role="region" aria-label="Niveaux de stock, tableau défilant" tabIndex={0}>
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground backdrop-blur-sm">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">Produit</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">En stock</th>
@@ -265,7 +431,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                     const reserved = Number(level?.quantity_reserved ?? 0);
                     const available = onHand - reserved;
                     return (
-                      <tr key={product.id} className="hover:bg-muted/20">
+                      <tr key={product.id} className="transition-colors hover:bg-accent/40">
                         <td className="px-4 py-3">
                           <p className="font-medium">{product.name}</p>
                           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -276,8 +442,8 @@ export default async function StockPage({ searchParams }: PageProps) {
                         <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatQuantity(reserved)}</td>
                         <td className="px-4 py-3 text-right font-medium tabular-nums">{formatQuantity(available)}</td>
                         <td className="px-4 py-3">
-                          <Badge variant={!product.is_active ? "secondary" : available > 0 ? "success" : "secondary"}>
-                            {!product.is_active ? "Archivé" : available > 0 ? "En stock" : "Rupture"}
+                          <Badge variant={!product.is_active ? "secondary" : available <= 0 ? "secondary" : Number(product.low_stock_threshold ?? 0) > 0 && available <= Number(product.low_stock_threshold) ? "warning" : "success"}>
+                            {!product.is_active ? "Archivé" : available <= 0 ? "Rupture" : Number(product.low_stock_threshold ?? 0) > 0 && available <= Number(product.low_stock_threshold) ? "Stock faible" : "En stock"}
                           </Badge>
                         </td>
                       </tr>
@@ -290,8 +456,8 @@ export default async function StockPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
+      <Card className="overflow-hidden border-border/70 shadow-sm">
+        <CardHeader className="border-b bg-muted/20">
           <div className="flex items-center gap-2">
             <History className="size-4 text-muted-foreground" aria-hidden="true" />
             <CardTitle className="text-base">Mouvements récents</CardTitle>
@@ -306,9 +472,9 @@ export default async function StockPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Les entrées et ajustements apparaîtront ici.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="df-table-scroll overflow-x-auto rounded-xl border border-border/70" role="region" aria-label="Mouvements récents, tableau défilant" tabIndex={0}>
               <table className="w-full min-w-[680px] text-left text-sm">
-                <thead className="bg-muted/60 text-xs text-muted-foreground">
+                <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground backdrop-blur-sm">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">Date</th>
                     <th scope="col" className="px-4 py-3 font-medium">Produit</th>
@@ -322,7 +488,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                     const product = productById.get(movement.product_id);
                     const delta = Number(movement.quantity_delta);
                     return (
-                      <tr key={movement.id} className="hover:bg-muted/20">
+                      <tr key={movement.id} className="transition-colors hover:bg-accent/40">
                         <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
                           {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(movement.created_at))}
                         </td>
@@ -331,7 +497,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                         <td className="px-4 py-3 text-right font-medium tabular-nums">
                           {delta > 0 ? "+" : ""}{formatQuantity(delta)}
                         </td>
-                        <td className="max-w-xs px-4 py-3 text-muted-foreground">{movement.note || "—"}</td>
+                        <td className="max-w-xs px-4 py-3 text-muted-foreground">{[movement.note, movement.supplier_id ? `Fournisseur : ${supplierNames.get(movement.supplier_id) ?? "inconnu"}` : null].filter(Boolean).join(" · ") || "—"}</td>
                       </tr>
                     );
                   })}

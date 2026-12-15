@@ -3,9 +3,12 @@ import {
   Boxes,
   BriefcaseBusiness,
   ChartColumn,
+  CalendarDays,
   CreditCard,
   FileText,
   Landmark,
+  MapPinned,
+  MessageSquare,
   LayoutDashboard,
   Package,
   PiggyBank,
@@ -67,6 +70,16 @@ export const MODULES: ModuleDef[] = [
     phase: 1,
     description: "Vue d'ensemble de votre activité.",
     features: ["Indicateurs clés calculés sur vos données réelles", "Graphiques interactifs"],
+  },
+  {
+    slug: "calendar",
+    label: "Calendrier",
+    shortLabel: "Agenda",
+    icon: CalendarDays,
+    group: "entreprise",
+    phase: 1,
+    description: "Calendrier de l’entreprise et agenda individuel des membres.",
+    features: ["Événements collectifs et personnels", "Rappels et notifications", "Affectation d’événements aux membres"],
   },
   {
     slug: "reports",
@@ -224,6 +237,25 @@ export const MODULES: ModuleDef[] = [
     features: ["Budgets par catégorie", "Suivi des dépenses par rapport au budget"],
   },
   {
+    slug: "locations",
+    label: "Établissements",
+    shortLabel: "Sites",
+    icon: MapPinned,
+    group: "entreprise",
+    phase: 1,
+    description: "Basculer entre les établissements accessibles et gérer les sites de l'entreprise.",
+    features: ["Sélection de l'établissement actif", "Données et opérations limitées au site sélectionné", "Gestion des établissements selon les permissions"],
+  },
+  {
+    slug: "members",
+    label: "Membres et accès",
+    icon: Users,
+    group: "entreprise",
+    phase: 4,
+    description: "Membres, invitations et établissements autorisés.",
+    features: ["Annuaire des membres", "Suivi des invitations", "Affectations aux établissements"],
+  },
+  {
     slug: "employees",
     label: "Employés",
     icon: BriefcaseBusiness,
@@ -242,6 +274,22 @@ export const MODULES: ModuleDef[] = [
     features: ["Rôles et permissions", "Contrôle d'accès appliqué côté serveur"],
   },
   {
+    slug: "connect",
+    label: "DailyFlow Connect",
+    shortLabel: "Connect",
+    icon: MessageSquare,
+    group: "entreprise",
+    phase: 4,
+    description: "Communication interne, annonces, conversations et sondages d'équipe.",
+    features: [
+      "Annonces officielles de l'employeur par entreprise ou établissement",
+      "Conversations individuelles et groupes selon les affectations",
+      "Sondages avec dates de clôture et résultats selon les règles de confidentialité",
+      "Accusés de lecture, notifications et signalement des messages",
+      "Historique des échanges et modération par les personnes autorisées",
+    ],
+  },
+  {
     slug: "notifications",
     label: "Notifications",
     icon: Bell,
@@ -257,7 +305,7 @@ export const MODULES: ModuleDef[] = [
     group: "compte",
     phase: 1,
     description: "Paramètres de l'entreprise, devise, taxes et langue.",
-    features: ["Informations de l'entreprise", "Devise de référence et fuseau horaire", "Langue"],
+    features: ["Informations de l'entreprise", "Devise de référence et fuseau horaire", "Langue", "Promotions et réductions commerciales", "Retours privés des gérants sur DailyFlow"],
   },
   {
     slug: "subscription",
@@ -277,6 +325,11 @@ export const MODULES: ModuleDef[] = [
 
 /** Modules sans page dédiée : ils utilisent la page « module en préparation ». */
 export const PLACEHOLDER_MODULES = MODULES.filter((m) => m.slug !== "dashboard");
+
+/** Permission minimale requise pour afficher un module dans la navigation. */
+export function moduleReadPermission(slug: string): string {
+  return `${slug}.read`;
+}
 
 export function getModuleBySlug(slug: string): ModuleDef | undefined {
   return MODULES.find((m) => m.slug === slug);

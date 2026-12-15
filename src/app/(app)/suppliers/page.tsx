@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Truck } from "lucide-react";
 
-import { createSupplier } from "@/app/actions/crm";
+import { createSupplier, updateSupplier } from "@/app/actions/crm";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Fournisseurs" };
@@ -18,20 +18,25 @@ type PageProps = {
 };
 
 export default async function SuppliersPage({ searchParams }: PageProps) {
-  const context = await getActiveBusinessContext();
-  const permissions = await getUserPermissionCodes(
-    context.supabase,
-    context.activeOrganization.id,
-    context.user.id,
-  );
-  const canManage = permissions.has("crm.manage");
-  const params = searchParams ? await searchParams : {};
-
-  const { data: suppliers, error } = await context.supabase
-    .from("suppliers")
-    .select("id, name, contact_name, email, phone, tax_number, city, country_code, is_active, created_at")
-    .eq("organization_id", context.activeOrganization.id)
-    .order("name");
+  await requireModuleReadPermission("suppliers");
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
+  ]);
+  const [permissions, suppliersResult] = await Promise.all([
+    getUserPermissionCodes(
+      context.supabase,
+      context.activeOrganization.id,
+      context.user.id,
+    ),
+    context.supabase
+      .from("suppliers")
+      .select("id, name, contact_name, email, phone, tax_number, address_line, city, country_code, notes, is_active, created_at")
+      .eq("organization_id", context.activeOrganization.id)
+      .order("name"),
+  ]);
+  const canManage = permissions.has("suppliers.manage");
+  const { data: suppliers, error } = suppliersResult;
 
   if (error) {
     throw new Error("Impossible de charger les fournisseurs.");
@@ -60,6 +65,7 @@ export default async function SuppliersPage({ searchParams }: PageProps) {
         }
       />
 
+      {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La fiche fournisseur a été mise à jour.</p> : null}
       {params.success === "created" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           Le fournisseur a été enregistré.
@@ -139,7 +145,7 @@ export default async function SuppliersPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Ajoutez vos fournisseurs pour les retrouver dans vos achats.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="df-table-scroll overflow-x-auto rounded-lg border" role="region" aria-label="Liste des fournisseurs, tableau défilant" tabIndex={0}>
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="bg-muted/60 text-xs text-muted-foreground">
                   <tr>
@@ -155,6 +161,25 @@ export default async function SuppliersPage({ searchParams }: PageProps) {
                       <td className="px-4 py-3">
                         <p className="font-medium">{supplier.name}</p>
                         <p className="mt-0.5 text-xs text-muted-foreground">{supplier.tax_number || "Aucun numéro fiscal"}</p>
+                        {canManage ? (
+                          <details className="mt-2 max-w-sm rounded-lg border border-border/70 p-2">
+                            <summary className="cursor-pointer text-xs font-medium text-primary">Modifier la fiche</summary>
+                            <form action={updateSupplier} className="mt-3 grid gap-2">
+                              <input type="hidden" name="supplier_id" value={supplier.id} />
+                              <label className="grid gap-1 text-xs">Nom<Input name="name" required maxLength={180} defaultValue={supplier.name} /></label>
+                              <label className="grid gap-1 text-xs">Contact<Input name="contact_name" maxLength={160} defaultValue={supplier.contact_name ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">E-mail<Input name="email" type="email" defaultValue={supplier.email ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Téléphone<Input name="phone" maxLength={40} defaultValue={supplier.phone ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Numéro fiscal<Input name="tax_number" maxLength={80} defaultValue={supplier.tax_number ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Adresse<Input name="address_line" maxLength={240} defaultValue={supplier.address_line ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Ville<Input name="city" maxLength={120} defaultValue={supplier.city ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Notes<Input name="notes" maxLength={1000} defaultValue={supplier.notes ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Pays<Input name="country_code" maxLength={2} defaultValue={supplier.country_code ?? context.activeOrganization.country_code} /></label>
+                              <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="is_active" defaultChecked={supplier.is_active} className="size-4 accent-primary" /> Fournisseur actif</label>
+                              <Button size="sm" type="submit">Enregistrer</Button>
+                            </form>
+                          </details>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         <p>{supplier.contact_name || "—"}</p>

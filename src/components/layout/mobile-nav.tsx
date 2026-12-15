@@ -14,17 +14,18 @@ import { cn } from "@/lib/utils";
 const PRIMARY_SLUGS = ["dashboard", "sales", "stock", "finances"] as const;
 
 /** Barre de navigation basse (mobile) + menu complet dans un panneau latéral. */
-export function MobileNav() {
+export function MobileNav({ allowedModuleSlugs }: { allowedModuleSlugs: string[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const primary = PRIMARY_SLUGS.map((slug) => getModuleBySlug(slug)).filter(
-    (m): m is NonNullable<typeof m> => m !== undefined,
+    (m): m is NonNullable<typeof m> => m !== undefined && allowedModuleSlugs.includes(m.slug),
   );
 
   return (
     <nav
       aria-label="Navigation mobile"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-20px_color-mix(in_oklch,var(--primary)_35%,transparent)] backdrop-blur-xl md:hidden"
+      style={{ gridTemplateColumns: `repeat(${primary.length + 1}, minmax(0, 1fr))` }}
     >
       {primary.map((mod) => {
         const href = moduleHref(mod);
@@ -36,11 +37,14 @@ export function MobileNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors",
-              active ? "text-primary" : "text-muted-foreground",
+              "relative flex min-h-12 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-all duration-200 touch-manipulation focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
+              active ? "text-primary" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <Icon className="size-5" aria-hidden="true" />
+            {active ? (
+              <span aria-hidden="true" className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary" />
+            ) : null}
+            <Icon className={cn("size-5 transition-transform duration-200", active && "scale-110")} aria-hidden="true" />
             {mod.shortLabel ?? mod.label}
           </Link>
         );
@@ -49,7 +53,7 @@ export function MobileNav() {
         <SheetTrigger asChild>
           <button
             type="button"
-            className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
+            className="flex min-h-12 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
           >
             <Menu className="size-5" aria-hidden="true" />
             Menu
@@ -60,7 +64,7 @@ export function MobileNav() {
             <Brand tone="inverse" />
           </div>
           <div className="flex-1 overflow-y-auto pt-2">
-            <NavList onNavigate={() => setOpen(false)} />
+            <NavList onNavigate={() => setOpen(false)} allowedModuleSlugs={allowedModuleSlugs} />
           </div>
         </SheetContent>
       </Sheet>

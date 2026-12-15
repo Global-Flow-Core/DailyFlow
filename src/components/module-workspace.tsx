@@ -1,9 +1,10 @@
+import Link from "next/link";
+
 import {
   ArrowDownToLine,
   ArrowUpRight,
   BarChart3,
   Building2,
-  CircleHelp,
   Clock3,
   Download,
   FileText,
@@ -11,6 +12,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 
 import { ModuleCapabilities } from "@/components/module-capabilities";
@@ -27,6 +29,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PHASE_LABELS, type ModuleDef } from "@/config/modules";
+import { SUBSCRIPTION_PLANS } from "@/lib/subscriptions/plans";
 
 type WorkspaceConfig = {
   intro: string;
@@ -213,44 +216,85 @@ function AssistantPreview() {
 
 function SubscriptionPreview() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Gestion de votre abonnement</CardTitle>
-        <CardDescription>
-          Cette interface accueillera les offres, les limites d&apos;utilisation et l&apos;historique de facturation.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-3 md:grid-cols-3">
-        {["Offre et fonctionnalités", "Utilisation et limites", "Facturation et paiements"].map((item) => (
-          <div key={item} className="rounded-lg border bg-muted/30 p-4">
-            <div className="mb-3 flex size-9 items-center justify-center rounded-lg bg-secondary text-primary">
-              <CircleHelp className="size-4" aria-hidden="true" />
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Des formules adaptées à votre entreprise</CardTitle>
+          <CardDescription>
+            Abonnements mensuels. Les établissements d&apos;un même compte sont regroupés dans un seul espace DailyFlow.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {SUBSCRIPTION_PLANS.map((plan) => (
+            <div
+              key={plan.code}
+              className={plan.code === "premium"
+                ? "flex h-full flex-col rounded-xl border-2 border-primary bg-primary/5 p-4 shadow-sm"
+                : "flex h-full flex-col rounded-xl border bg-card p-4"}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold">{plan.name}</p>
+                {plan.code === "premium" ? <Badge variant="default">Recommandé</Badge> : null}
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">{plan.range}</p>
+              <p className="mt-5 text-xl font-semibold tracking-tight">{plan.priceLabel}</p>
+              <p className="text-xs text-muted-foreground">par mois</p>
+              <p className="mt-3 min-h-10 text-sm text-muted-foreground">{plan.description}</p>
+              <ul className="mt-4 flex-1 space-y-2 text-sm">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2">
+                    <span className="mt-1 size-1.5 shrink-0 rounded-full bg-primary" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <p className="font-medium">{item}</p>
-            <p className="mt-1 text-sm text-muted-foreground">Disponible après activation du module.</p>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
+          ))}
+        </CardContent>
+      </Card>
+      <p className="text-xs text-muted-foreground">
+        Les paiements, les changements de formule et les quotas numériques de l&apos;IA restent désactivés jusqu&apos;à la finalisation du système de facturation.
+      </p>
+    </div>
   );
 }
 
 function SettingsPreview() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Configuration de l&apos;entreprise</CardTitle>
-        <CardDescription>Les paramètres seront enregistrés dans l&apos;espace sécurisé de votre organisation.</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2">
-        {["Informations de l'entreprise", "Devise et fuseau horaire", "Langue de l'interface", "Taxes et préférences"].map((item) => (
-          <div key={item} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
-            <span className="min-w-0 flex-1 text-sm font-medium">{item}</span>
-            <Badge variant="outline">À configurer</Badge>
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Configuration de l&apos;entreprise</CardTitle>
+          <CardDescription>Les paramètres seront enregistrés dans l&apos;espace sécurisé de votre organisation.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          {["Informations de l'entreprise", "Devise et fuseau horaire", "Langue de l'interface", "Taxes et préférences"].map((item) => (
+            <div key={item} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
+              <span className="min-w-0 flex-1 text-sm font-medium">{item}</span>
+              <Badge variant="outline">À configurer</Badge>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <ShieldCheck className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-semibold">Rôles et permissions</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Gérez les accès des employés, leurs rôles et les établissements auxquels ils peuvent accéder.
+              </p>
+            </div>
           </div>
-        ))}
-      </CardContent>
-    </Card>
+          <Button asChild className="shrink-0">
+            <Link href="/permissions">Gérer les permissions</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 

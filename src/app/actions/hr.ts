@@ -7,7 +7,8 @@ import { getUserPermissionCodes } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 const EMPLOYMENT_TYPES = ["permanent", "fixed_term", "temporary", "intern", "contractor"] as const;
-const EMPLOYEE_STATUSES = ["active", "on_leave", "suspended", "terminated"] as const;
+const EMPLOYEE_STATUSES = ["active", "on_leave", "suspended"] as const;
+const DEPARTURE_REASONS = ["dismissal", "resignation", "contract_end", "mutual_agreement", "retirement", "other"] as const;
 
 function readText(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -110,4 +111,38 @@ export async function updateEmployeeStatus(formData: FormData) {
 
   revalidatePath("/employees");
   redirect("/employees?success=status");
+}
+
+export async function terminateEmployee(formData: FormData) {
+  const context = await getHrWriteContext("/employees");
+  const employeeId = readText(formData, "employee_id");
+  const reason = readText(formData, "departure_reason");
+  const departureDate = readText(formData, "departure_date");
+  const notes = readText(formData, "departure_notes");
+
+  if (
+    !/^[0-9a-f-]{36}$/i.test(employeeId) ||
+    !DEPARTURE_REASONS.includes(reason as (typeof DEPARTURE_REASONS)[number]) ||
+    !isValidDate(departureDate) ||
+    departureDate > new Date().toISOString().slice(0, 10) ||
+    notes.length > 1000
+  ) redirect("/employees?error=invalid");
+
+  const { error } = await context.supabase.rpc("terminate_employee", {
+    p_organization_id: context.activeOrganization.id,
+    p_employee_id: employeeId,
+    p_reason: reason,
+    p_departure_date: departureDate,
+    p_notes: notes || null,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/employees?error=forbidden");
+    if (error.code === "22023" || error.code === "P0002") redirect("/employees?error=invalid");
+    redirect("/employees?error=save");
+  }
+
+  revalidatePath("/employees");
+  revalidatePath("/members/activity");
+  redirect("/employees?success=terminated");
 }

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getUserPermissionCodes } from "@/lib/permissions";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -23,11 +23,14 @@ const errors: Record<string,string> = {
 const paymentLabels: Record<string,string> = { cash:"Espèces", mobile_money:"Mobile Money", bank_transfer:"Virement", card:"Carte", other:"Autre" };
 
 export default async function ExpensesPage({ searchParams }: PageProps) {
-  const context = await getActiveBusinessContext();
+  await requireModuleReadPermission("expenses");
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
+  ]);
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
   const canRead = permissions.has("finance.read");
   const canManage = permissions.has("finance.manage");
-  const params = searchParams ? await searchParams : {};
   const currency = context.activeOrganization.base_currency as CurrencyCode;
 
   if (!canRead) return <Card><CardContent className="p-6"><Badge variant="outline">Accès limité</Badge><p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de consulter les dépenses.</p></CardContent></Card>;
@@ -62,7 +65,7 @@ export default async function ExpensesPage({ searchParams }: PageProps) {
       </form>
     </CardContent></Card> : <Card><CardContent className="flex items-center gap-3 p-4"><Badge variant="outline">Lecture seule</Badge><p className="text-sm text-muted-foreground">Votre rôle peut consulter les dépenses, mais pas en créer.</p></CardContent></Card>}
     <Card><CardHeader><CardTitle className="text-base">Historique des dépenses</CardTitle><CardDescription>{expenses.length} opération(s) récente(s) pour cet établissement.</CardDescription></CardHeader><CardContent>
-      {expenses.length === 0 ? <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center"><Receipt className="mb-2 size-6 text-muted-foreground"/><p className="text-sm font-medium">Aucune dépense enregistrée</p><p className="mt-1 text-xs text-muted-foreground">Les dépenses apparaîtront ici après leur enregistrement.</p></div> : <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[780px] text-left text-sm"><thead className="bg-muted/60 text-xs text-muted-foreground"><tr><th className="px-4 py-3 font-medium">Date</th><th className="px-4 py-3 font-medium">Catégorie / description</th><th className="px-4 py-3 font-medium">Bénéficiaire</th><th className="px-4 py-3 font-medium">Paiement</th><th className="px-4 py-3 text-right font-medium">Montant</th></tr></thead><tbody className="divide-y">{expenses.map(item=><tr key={item.id} className="hover:bg-muted/20"><td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(item.expense_date+"T12:00:00"))}</td><td className="px-4 py-3"><p className="font-medium">{item.category}</p><p className="mt-0.5 text-xs text-muted-foreground">{item.description}</p></td><td className="px-4 py-3 text-muted-foreground">{item.vendor || "—"}</td><td className="px-4 py-3"><Badge variant="outline">{paymentLabels[item.payment_method] ?? item.payment_method}</Badge></td><td className="px-4 py-3 text-right font-medium tabular-nums">{formatMoney(Number(item.amount_minor),item.currency as CurrencyCode)}</td></tr>)}</tbody></table></div>}
+      {expenses.length === 0 ? <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center"><Receipt className="mb-2 size-6 text-muted-foreground"/><p className="text-sm font-medium">Aucune dépense enregistrée</p><p className="mt-1 text-xs text-muted-foreground">Les dépenses apparaîtront ici après leur enregistrement.</p></div> : <div className="df-table-scroll overflow-x-auto rounded-lg border" role="region" aria-label="Historique des dépenses, tableau défilant" tabIndex={0}><table className="w-full min-w-[780px] text-left text-sm"><thead className="bg-muted/60 text-xs text-muted-foreground"><tr><th className="px-4 py-3 font-medium">Date</th><th className="px-4 py-3 font-medium">Catégorie / description</th><th className="px-4 py-3 font-medium">Bénéficiaire</th><th className="px-4 py-3 font-medium">Paiement</th><th className="px-4 py-3 text-right font-medium">Montant</th></tr></thead><tbody className="divide-y">{expenses.map(item=><tr key={item.id} className="hover:bg-muted/20"><td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(item.expense_date+"T12:00:00"))}</td><td className="px-4 py-3"><p className="font-medium">{item.category}</p><p className="mt-0.5 text-xs text-muted-foreground">{item.description}</p></td><td className="px-4 py-3 text-muted-foreground">{item.vendor || "—"}</td><td className="px-4 py-3"><Badge variant="outline">{paymentLabels[item.payment_method] ?? item.payment_method}</Badge></td><td className="px-4 py-3 text-right font-medium tabular-nums">{formatMoney(Number(item.amount_minor),item.currency as CurrencyCode)}</td></tr>)}</tbody></table></div>}
     </CardContent></Card>
   </div>;
 }
