@@ -89,7 +89,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
       ? context.supabase.from("communication_messages")
           .select("id,sender_id,body,created_at")
           .eq("organization_id", organizationId).eq("space_id", selectedSpaceId)
-          .is("deleted_at", null).order("created_at", { ascending: true }).limit(100)
+          .is("deleted_at", null).order("created_at", { ascending: false }).limit(100)
       : Promise.resolve({ data: [], error: null }),
     selectedSpaceId
       ? context.supabase.from("communication_polls")
@@ -108,7 +108,8 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   if (reportsResult.error) throw new Error("Impossible de charger les signalements.");
   if (messagesResult.error) throw new Error("Impossible de charger les messages de cet espace.");
   if (pollsResult.error) throw new Error("Impossible de charger les sondages de cet espace.");
-  const messageIds = (messagesResult.data ?? []).map((message) => message.id);
+  const messages = [...(messagesResult.data ?? [])].reverse();
+  const messageIds = messages.map((message) => message.id);
   const receiptsResult = messageIds.length
     ? await context.supabase.from("communication_message_receipts").select("message_id")
         .eq("organization_id", organizationId).in("message_id", messageIds)
@@ -221,7 +222,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
               <CardContent className="space-y-3">
                 
                 <div className="max-h-[440px] space-y-3 overflow-y-auto rounded-lg bg-muted/20 p-3">
-                  {(messagesResult.data ?? []).map((message) => {
+                  {messages.map((message) => {
                     const mine = message.sender_id === context.user.id;
                     return <div key={message.id} className={`max-w-[90%] rounded-xl border p-3 text-sm ${mine ? "ml-auto border-primary/20 bg-primary/5" : "border-border bg-card"}`}>
                       <p className="mb-1 text-[11px] text-muted-foreground">{mine ? "Vous" : memberLabels.get(message.sender_id) ?? `Membre · ${message.sender_id.slice(0, 8)}…`} · {dateLabel(message.created_at)}</p>
@@ -246,7 +247,7 @@ export default async function ConnectPage({ searchParams }: PageProps) {
                       )}
                     </div>;
                   })}
-                  {!messagesResult.data?.length ? <p className="py-8 text-center text-sm text-muted-foreground">Pas encore de message. Lancez la conversation.</p> : null}
+                  {!messages.length ? <p className="py-8 text-center text-sm text-muted-foreground">Pas encore de message. Lancez la conversation.</p> : null}
                 </div>
                 <form action={sendCommunicationMessage} className="flex gap-2"><input type="hidden" name="spaceId" value={selectedSpace.id} /><Input name="body" minLength={1} maxLength={5000} placeholder="Écrire un message…" required /><Button type="submit" aria-label="Envoyer le message"><Send className="size-4" /></Button></form>
               </CardContent>
