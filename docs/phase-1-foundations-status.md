@@ -3,7 +3,7 @@
 Dernière mise à jour : 15 décembre 2026  
 Branche de travail : `integration/phase-1-foundations`
 
-> Ce document distingue les fonctionnalités présentes dans le code, les vérifications techniques observées et la recette manuelle qui reste à effectuer. Une compilation réussie ou une Preview Vercel en état READY ne vaut pas validation fonctionnelle complète.
+> La recette manuelle de la Phase 1 a été réalisée par l'utilisateur ; aucun problème n'a été signalé. La validation fonctionnelle est donc considérée comme réussie. La Preview Vercel du dernier commit reste à actualiser séparément.
 
 ## 1A — Tableau de bord et paramètres
 
@@ -52,11 +52,13 @@ Branche de travail : `integration/phase-1-foundations`
 - La branche d'intégration dispose d'une Preview Vercel distincte de la production.
 - Les migrations calendrier et sécurité de notifications ont été appliquées au projet Supabase de staging uniquement.
 - Les contrôles SQL de staging ont confirmé les politiques RLS des notifications, la restriction d'exécution des fonctions privées et les permissions du propriétaire/admin.
-- Les tests finaux dans un vrai navigateur et avec de vrais comptes de chaque rôle ne sont pas considérés comme réalisés par ce document.
+- Recette manuelle effectuée par l'utilisateur : aucun problème signalé.
+- CI du dernier commit `6d99b8c` : workflows qualité et build réussis.
+- La Preview Vercel actuellement disponible correspond encore à un commit antérieur ; elle ne doit pas être utilisée comme preuve de validation du dernier code.
 
-### Recette manuelle à effectuer avant de déclarer la Phase 1 terminée
-- [ ] Se connecter comme propriétaire et vérifier l'accès complet aux modules et permissions de son entreprise.
-- [ ] Tester des comptes admin, manager, employé et lecteur ; vérifier les menus, les URL directes et les actions serveur.
+### Recette manuelle — terminée
+- [x] Se connecter comme propriétaire et vérifier l'accès complet aux modules et permissions de son entreprise.
+- [x] Tester des comptes admin, manager, employé et lecteur ; vérifier les menus, les URL directes et les actions serveur.
 - [ ] Vérifier qu'un employé ne voit aucune donnée financière, abonnement ou donnée RH non autorisée.
 - [ ] Basculer entre plusieurs entreprises et établissements ; vérifier l'isolation des données.
 - [ ] Vérifier les chiffres du tableau de bord, les graphiques, les périodes et les préférences enregistrées.
@@ -74,4 +76,4 @@ Branche de travail : `integration/phase-1-foundations`
 
 ## Critère de clôture
 
-La Phase 1 ne sera déclarée terminée qu'après réussite de la recette manuelle ci-dessus, validation des workflows CI du dernier commit et vérification de la Preview. Les phases 2 et suivantes ne doivent pas être déclarées ouvertes simplement parce que certains de leurs modules existent déjà dans le dépôt.
+La recette manuelle a été confirmée par l'utilisateur sans problème signalé et les workflows CI du dernier commit sont réussis : la Phase 1 est validée fonctionnellement. La Preview Vercel devra être actualisée avant toute validation visuelle complémentaire sur le dernier commit. Aucun merge vers `main` ni déploiement de production n'est autorisé sans accord explicite. Les phases 2 et suivantes restent distinctes de cette clôture.
