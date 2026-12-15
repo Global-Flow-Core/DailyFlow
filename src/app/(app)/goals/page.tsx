@@ -88,16 +88,18 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     for (const [id, count] of results) salesCounts.set(id, count);
   }
 
-  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult] = await Promise.all([
+  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult] = await Promise.all([
     context.supabase.from("goal_assignments").select("goal_id,user_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
     canManage ? context.supabase.rpc("list_goal_members", { p_organization_id: context.activeOrganization.id }) : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_teams").select("id,name,description").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name"),
     context.supabase.from("goal_team_members").select("team_id,user_id").eq("organization_id", context.activeOrganization.id),
     context.supabase.from("goal_team_assignments").select("goal_id,team_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
+    context.supabase.from("goal_audit_events").select("id,goal_id,event_type,old_values,new_values,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).order("created_at", { ascending: false }).limit(100),
   ]);
   if (assignmentsResult.error) throw new Error("Impossible de charger les affectations des objectifs.");
   if (membersResult.error) throw new Error("Impossible de charger les membres disponibles.");
   if (teamsResult.error || teamMembersResult.error || teamAssignmentsResult.error) throw new Error("Impossible de charger les équipes.");
+  if (auditResult.error) throw new Error("Impossible de charger l’historique des objectifs.");
   type GoalMember = { user_id: string; email: string; role_name: string };
   const goalMembers = (membersResult.data ?? []) as GoalMember[];
   const memberLabels = new Map(goalMembers.map((member) => [member.user_id, member.email + " · " + member.role_name]));
@@ -123,6 +125,9 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     assignmentsByGoal.set(assignment.goal_id, current);
   }
 
+  const auditEvents = auditResult.data ?? [];
+  const goalTitles = new Map((goals ?? []).map((goal) => [goal.id, goal.title]));
+  const eventLabels: Record<string, string> = { created: "Objectif créé", progress_updated: "Progression modifiée", status_changed: "Statut modifié", goal_updated: "Paramètres modifiés", deleted: "Objectif supprimé" };
   const activeGoals = (goals ?? []).filter((goal) => goal.status === "active").length;
   const completedGoals = (goals ?? []).filter((goal) => goal.status === "completed").length;
   const overdueGoals = (goals ?? []).filter((goal) => goal.status === "active" && goal.due_on < today).length;
@@ -194,6 +199,26 @@ export default async function GoalsPage({ searchParams }: PageProps) {
           </CardContent>
         </Card>
       ) : null}
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">Historique des objectifs</CardTitle><CardDescription>Les changements de progression, de statut et les créations sont conservés automatiquement. 100 derniers événements.</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          {auditEvents.length ? auditEvents.map((event) => {
+            const oldValue = event.old_values as Record<string, unknown> | null;
+            const newValue = event.new_values as Record<string, unknown> | null;
+            const previous = oldValue?.current_value;
+            const next = newValue?.current_value;
+            return <div key={event.id} className="flex flex-col gap-1 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0"><p className="text-sm font-medium">{eventLabels[event.event_type] ?? "Modification"} · {goalTitles.get(event.goal_id) ?? "Objectif"}</p>
+                {event.event_type === "progress_updated" ? <p className="text-xs text-muted-foreground">Progression : {String(previous ?? "—")} → {String(next ?? "—")}</p> : null}
+                {event.event_type === "status_changed" ? <p className="text-xs text-muted-foreground">Statut : {String(oldValue?.status ?? "—")} → {String(newValue?.status ?? "—")}</p> : null}
+                {event.event_type === "goal_updated" ? <p className="text-xs text-muted-foreground">Cible : {String(oldValue?.target_value ?? "—")} → {String(newValue?.target_value ?? "—")}</p> : null}
+              </div>
+              <time className="shrink-0 text-xs text-muted-foreground">{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.created_at))}</time>
+            </div>;
+          }) : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucun changement enregistré pour le moment.</p>}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle className="text-base">Suivi des objectifs</CardTitle><CardDescription>{goals?.length ?? 0} objectif(s) affiché(s), maximum 200.</CardDescription></CardHeader>
