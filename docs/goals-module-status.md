@@ -70,7 +70,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql` à `20261215520000_finalize_spending_goal_history.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
+- Migrations `20261215250000_company_goals_foundation.sql` à `20261215530000_harden_goal_history_rpc.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
 - Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
@@ -108,7 +108,7 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Table `goal_performance_snapshots` : une ligne par objectif, membre, établissement et date locale de l’entreprise. Les mises à jour horaires remplacent le point du même jour ; elles ne créent pas de doublons.
 - Fonction privée `private.capture_goal_performance_snapshots()` : enregistre la valeur canonique `goals.current_value`, déjà actualisée par le traitement horaire des objectifs automatiques ; les destinataires proviennent des affectations individuelles et des instantanés d’équipes. Cette séparation évite de relire une deuxième fois les ventes, dépenses et stocks à chaque capture.
 - Planification `15 * * * *` (UTC) : actualisation horaire des relevés quotidiens. Le premier relevé a été tenté lors de l’installation ; les nouveaux relevés apparaissent dès qu’un objectif est attribué et que le traitement planifié passe.
-- RPC `get_goal_performance_history` : exige l’authentification, le droit de lecture des objectifs, l’accès au site et, pour consulter un autre membre, `goals.manage`. Les permissions de domaine du membre sont revérifiées.
+- RPC publique `get_goal_performance_history` en `SECURITY INVOKER` : exige l’authentification, le droit de lecture des objectifs, l’accès au site et, pour consulter un autre membre, `goals.manage`. L’agrégation privilégiée est déplacée dans une fonction du schéma privé, non exposé par l’API ; les permissions de domaine du membre sont revérifiées.
 - Les relevés ne contiennent pas de détail transactionnel ; la RPC renvoie seulement des totaux quotidiens. Un objectif de plafond de dépenses est considéré atteint dans l’historique après son échéance si le plafond n’a pas été dépassé. La table est sous RLS, sans privilèges directs pour `anon` ou `authenticated`.
 - La référence d’objectif n’a volontairement pas de clé étrangère avec suppression en cascade : les points historiques restent conservés après suppression de l’objectif.
 - Vérification staging : création d’un objectif, affectation, capture d’un point et lecture via la RPC effectuées dans une transaction annulée. Le test confirme également l’absence de lecture directe de la table.
