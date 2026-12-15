@@ -74,17 +74,19 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
     getActiveBusinessContext(),
     searchParams,
   ]);
-  const role = await getUserOrganizationRole(
-    context.supabase,
-    context.activeOrganization.id,
-    context.user.id,
-  );
+  const [role, locationDetailsResult] = await Promise.all([
+    getUserOrganizationRole(
+      context.supabase,
+      context.activeOrganization.id,
+      context.user.id,
+    ),
+    context.supabase
+      .from("locations")
+      .select("id, address_line, city")
+      .eq("organization_id", context.activeOrganization.id),
+  ]);
   const canManage = role === "owner";
-
-  const { data: locationDetails, error: locationDetailsError } = await context.supabase
-    .from("locations")
-    .select("id, address_line, city")
-    .eq("organization_id", context.activeOrganization.id);
+  const { data: locationDetails, error: locationDetailsError } = locationDetailsResult;
 
   if (locationDetailsError) {
     throw new Error("Impossible de charger les informations des établissements.");
