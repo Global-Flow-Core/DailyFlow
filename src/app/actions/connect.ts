@@ -207,3 +207,47 @@ export async function startDirectCommunication(formData: FormData) {
   revalidatePath("/connect");
   redirect(`/connect?space=${data}`);
 }
+
+
+/** Mark a conversation as read automatically when it is opened. */
+export async function markCommunicationSpaceReadOnOpen(spaceId: string): Promise<void> {
+  if (!UUID_PATTERN.test(spaceId)) return;
+  const context = await getActiveBusinessContext();
+  const { data: incoming, error: messagesError } = await context.supabase
+    .from("communication_messages")
+    .select("id")
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("space_id", spaceId)
+    .neq("sender_id", context.user.id)
+    .is("deleted_at", null)
+    .limit(100);
+  if (messagesError) return;
+
+  const messageIds = (incoming ?? []).map((message) => message.id);
+  if (messageIds.length) {
+    const { data: existing, error: receiptsError } = await context.supabase
+      .from("communication_message_receipts")
+      .select("message_id")
+      .eq("organization_id", context.activeOrganization.id)
+      .eq("user_id", context.user.id)
+      .in("message_id", messageIds);
+    if (receiptsError) return;
+
+    const readIds = new Set((existing ?? []).map((receipt) => receipt.message_id));
+    const newReceipts = messageIds.filter((id) => !readIds.has(id)).map((messageId) => ({
+      organization_id: context.activeOrganization.id,
+      message_id: messageId,
+      user_id: context.user.id,
+    }));
+    if (newReceipts.length) {
+      await context.supabase.from("communication_message_receipts").insert(newReceipts);
+    }
+  }
+
+  await context.supabase.from("communication_notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("recipient_id", context.user.id)
+    .eq("space_id", spaceId)
+    .is("read_at", null);
+}
