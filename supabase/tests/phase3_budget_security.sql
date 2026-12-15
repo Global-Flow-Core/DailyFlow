@@ -28,6 +28,18 @@ begin
   if not ((select reloptions from pg_class where oid='public.budget_actuals'::regclass) @> array['security_invoker=true']) then
     raise exception 'budget_actuals_view_must_be_security_invoker';
   end if;
+  if has_function_privilege('anon','public.archive_budget(uuid,uuid,uuid)','EXECUTE') then
+    raise exception 'anon_must_not_execute_archive_budget';
+  end if;
+  if not has_function_privilege('authenticated','public.archive_budget(uuid,uuid,uuid)','EXECUTE') then
+    raise exception 'authenticated_archive_budget_rpc_grant_missing';
+  end if;
+  if not (select prosecdef from pg_proc where oid='public.archive_budget(uuid,uuid,uuid)'::regprocedure) then
+    raise exception 'archive_budget_rpc_must_be_security_definer';
+  end if;
+  if not ((select proconfig from pg_proc where oid='public.archive_budget(uuid,uuid,uuid)'::regprocedure) @> array['search_path=""']) then
+    raise exception 'archive_budget_rpc_search_path_not_hardened';
+  end if;
 end
 $$;
-select 'Phase 3C budget RLS and RPC grants verified' as result;
+select 'Phase 3 budget RLS and archive RPC grants verified' as result;
