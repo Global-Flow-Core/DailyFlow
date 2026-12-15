@@ -47,6 +47,7 @@ export default async function StockPage({ searchParams }: PageProps) {
   );
   const canRead = permissions.has("stock.read");
   const canManage = permissions.has("stock.manage");
+  const canReadSuppliers = permissions.has("suppliers.read");
 
   if (!canRead) {
     return (
@@ -102,7 +103,7 @@ export default async function StockPage({ searchParams }: PageProps) {
       .eq("location_id", locationId),
     context.supabase
       .from("inventory_movements")
-      .select("id, product_id, movement_type, quantity_delta, note, created_at")
+      .select("id, product_id, supplier_id, movement_type, quantity_delta, note, created_at")
       .eq("organization_id", organizationId)
       .eq("location_id", locationId)
       .order("created_at", { ascending: false })
@@ -113,11 +114,24 @@ export default async function StockPage({ searchParams }: PageProps) {
     throw new Error("Impossible de charger les informations de stock.");
   }
 
+  const suppliersResult = canReadSuppliers
+    ? await context.supabase
+        .from("suppliers")
+        .select("id, name")
+        .eq("organization_id", organizationId)
+        .eq("is_active", true)
+        .order("name")
+    : { data: [], error: null };
+  if (suppliersResult.error) {
+    throw new Error("Impossible de charger les fournisseurs.");
+  }
+
   const allProducts = productsResult.data ?? [];
   const products = allProducts.filter((product) => product.track_inventory);
   const activeProducts = products.filter((product) => product.is_active);
   const levels = levelsResult.data ?? [];
   const movements = movementsResult.data ?? [];
+  const supplierNames = new Map((suppliersResult.data ?? []).map((supplier) => [supplier.id, supplier.name]));
   const levelByProduct = new Map(levels.map((level) => [level.product_id, level]));
   const productById = new Map(allProducts.map((product) => [product.id, product]));
   const outOfStockCount = activeProducts.filter((product) => {
@@ -279,13 +293,24 @@ export default async function StockPage({ searchParams }: PageProps) {
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">
                   Type de mouvement *
-                  <select name="movement_type" defaultValue="purchase" required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                  <select name="movement_type" defaultValue={canReadSuppliers ? "purchase" : "opening"} required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
                     <option value="opening">Stock initial</option>
-                    <option value="purchase">Entrée achat</option>
+                    {canReadSuppliers ? <option value="purchase">Entrée achat fournisseur</option> : null}
                     <option value="return">Retour client</option>
                     <option value="adjustment">Ajustement (+ ou -)</option>
                   </select>
                 </label>
+                {canReadSuppliers ? (
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    Fournisseur (obligatoire pour une entrée achat)
+                    <select name="supplier_id" defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                      <option value="">Sélectionner un fournisseur</option>
+                      {(suppliersResult.data ?? []).map((supplier) => (
+                        <option key={supplier.id} value={supplier.id}>{supplier.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
                 <label className="grid gap-1.5 text-sm font-medium">
                   Quantité *
                   <Input name="quantity" type="number" step="0.001" required placeholder="Ex. 12 ou -2 pour un ajustement" />
@@ -407,7 +432,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                         <td className="px-4 py-3 text-right font-medium tabular-nums">
                           {delta > 0 ? "+" : ""}{formatQuantity(delta)}
                         </td>
-                        <td className="max-w-xs px-4 py-3 text-muted-foreground">{movement.note || "—"}</td>
+                        <td className="max-w-xs px-4 py-3 text-muted-foreground">{[movement.note, movement.supplier_id ? `Fournisseur : ${supplierNames.get(movement.supplier_id) ?? "inconnu"}` : null].filter(Boolean).join(" · ") || "—"}</td>
                       </tr>
                     );
                   })}
