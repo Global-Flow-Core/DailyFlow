@@ -181,6 +181,7 @@ La Phase 3 ne sera clôturée qu'après implémentation des éléments restants,
 - Les deux scripts ont été exécutés avec succès sur Staging. Ils utilisent des transactions terminées par `ROLLBACK` ; aucun enregistrement QA n'est conservé.
 - La page Finances inclut désormais les remboursements de ventes dans les sorties, le solde net, les tendances, les comparaisons et le nombre de mouvements. Les remboursements de ventes récents sont listés lorsque le rôle dispose du droit historique `finances.read`.
 - Les historiques de remboursements de factures et de ventes utilisent des bornes temporelles UTC calculées à partir du fuseau de l'entreprise et une borne supérieure exclusive, afin de ne pas omettre les opérations du dernier jour.
+- Les libellés de dates des périodes restent des dates calendaires fixes, sans décalage de jour selon le fuseau du serveur ; le calcul de la date courante utilise un repli sûr si le fuseau configuré est invalide.
 - Les requêtes des mouvements récents échouent explicitement si une source ne peut pas être chargée, au lieu de présenter un historique partiel.
 
 ## Protection des devis expirés — 16 décembre 2026
