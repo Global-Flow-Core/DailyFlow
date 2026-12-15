@@ -1,0 +1,157 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowUpRight, CheckCircle2, Flag, Target, TrendingUp } from "lucide-react";
+
+import { createGoal, updateGoalProgress } from "@/app/actions/goals";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+
+export const metadata: Metadata = { title: "Objectifs" };
+type PageProps = { searchParams?: Promise<{ success?: string; error?: string }> };
+
+const errors: Record<string, string> = {
+  "no-location": "Sélectionnez d'abord un établissement.",
+  forbidden: "Votre rôle ne permet pas de gérer les objectifs.",
+  invalid: "Vérifiez le titre, la cible et les dates.",
+  save: "L'objectif n'a pas pu être créé. Réessayez.",
+  update: "La progression n'a pas pu être enregistrée.",
+};
+
+function dateLabel(value: string) {
+  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "UTC" })
+    .format(new Date(value + "T12:00:00Z"));
+}
+
+function validToday(timeZone: string) {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(new Date());
+  } catch {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Abidjan", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(new Date());
+  }
+}
+
+export default async function GoalsPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("goals");
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
+  ]);
+  const permissions = await getUserPermissionCodes(
+    context.supabase, context.activeOrganization.id, context.user.id,
+  );
+  const canManage = permissions.has("goals.manage");
+  const today = validToday(context.activeOrganization.timezone || "Africa/Abidjan");
+
+  if (!context.activeLocation) {
+    return <div className="space-y-6"><PageHeader title="Objectifs" description="Définissez et suivez les résultats à atteindre."/><Card><CardContent className="p-6 text-center"><p className="text-sm font-medium">Aucun établissement sélectionné</p><Link href="/locations" className="mt-3 inline-block text-sm text-primary hover:underline">Voir les établissements</Link></CardContent></Card></div>;
+  }
+
+  const { data: goals, error } = await context.supabase
+    .from("goals")
+    .select("id,title,description,goal_type,target_value,current_value,unit_label,starts_on,due_on,status,created_at")
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("location_id", context.activeLocation.id)
+    .order("due_on", { ascending: true })
+    .limit(200);
+  if (error) throw new Error("Impossible de charger les objectifs.");
+
+  const salesGoals = (goals ?? []).filter((goal) => goal.goal_type === "sales_count" && goal.status !== "cancelled");
+  const salesCounts = new Map<string, number>();
+  if (salesGoals.length && permissions.has("sales.read")) {
+    const results = await Promise.all(salesGoals.map(async (goal) => {
+      const endExclusive = new Date(Date.parse(goal.due_on + "T00:00:00.000Z") + 86_400_000).toISOString();
+      const { count, error: salesError } = await context.supabase
+        .from("sales")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", context.activeOrganization.id)
+        .eq("location_id", context.activeLocation!.id)
+        .eq("status", "completed")
+        .gte("sold_at", goal.starts_on + "T00:00:00.000Z")
+        .lt("sold_at", endExclusive);
+      if (salesError) throw new Error("Impossible de calculer la progression commerciale.");
+      return [goal.id, count ?? 0] as const;
+    }));
+    for (const [id, count] of results) salesCounts.set(id, count);
+  }
+
+  const activeGoals = (goals ?? []).filter((goal) => goal.status === "active").length;
+  const completedGoals = (goals ?? []).filter((goal) => goal.status === "completed").length;
+  const overdueGoals = (goals ?? []).filter((goal) => goal.status === "active" && goal.due_on < today).length;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Objectifs"
+        description={`Objectifs et résultats — ${context.activeLocation.name}`}
+        badge={<Badge variant="info">Suivi des résultats</Badge>}
+        actions={<Link href="/reports" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent">Rapports <ArrowUpRight className="size-4"/></Link>}
+      />
+      {params.success === "created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">L'objectif a été créé.</p> : null}
+      {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La progression a été mise à jour.</p> : null}
+      {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-sm text-muted-foreground">Objectifs en cours</p><p className="mt-1 text-2xl font-semibold tabular-nums">{activeGoals}</p></div><span className="rounded-lg bg-secondary p-3 text-primary"><Target className="size-5"/></span></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-sm text-muted-foreground">Objectifs atteints</p><p className="mt-1 text-2xl font-semibold tabular-nums">{completedGoals}</p></div><span className="rounded-lg bg-secondary p-3 text-primary"><CheckCircle2 className="size-5"/></span></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-5"><div><p className="text-sm text-muted-foreground">En retard</p><p className="mt-1 text-2xl font-semibold tabular-nums">{overdueGoals}</p></div><span className="rounded-lg bg-secondary p-3 text-primary"><TrendingUp className="size-5"/></span></CardContent></Card>
+      </div>
+
+      {canManage ? (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Créer un objectif</CardTitle><CardDescription>Choisissez une cible manuelle ou un objectif de nombre de ventes, calculé automatiquement à partir des ventes validées de l'établissement.</CardDescription></CardHeader>
+          <CardContent>
+            <form action={createGoal} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <label className="grid gap-1.5 text-sm font-medium">Nom de l'objectif *<Input name="title" required minLength={2} maxLength={120} placeholder="Ex. Atteindre 300 ventes"/></label>
+              <label className="grid gap-1.5 text-sm font-medium">Type *
+                <select name="goal_type" defaultValue="manual" className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                  <option value="manual">Progression manuelle</option><option value="sales_count">Nombre de ventes validées</option>
+                </select>
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">Valeur cible *<Input name="target_value" type="number" min="0.01" step="0.01" required placeholder="100"/></label>
+              <label className="grid gap-1.5 text-sm font-medium">Unité *<Input name="unit_label" required maxLength={24} defaultValue="unités" placeholder="ventes, clients, tâches…"/></label>
+              <label className="grid gap-1.5 text-sm font-medium">Date de début *<Input name="starts_on" type="date" required/></label>
+              <label className="grid gap-1.5 text-sm font-medium">Échéance *<Input name="due_on" type="date" required/></label>
+              <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">Description<Input name="description" maxLength={1000} placeholder="Précisez le résultat attendu (facultatif)"/></label>
+              <div className="sm:col-span-2 xl:col-span-3"><Button type="submit">Créer l'objectif</Button></div>
+            </form>
+          </CardContent>
+        </Card>
+      ) : <Card><CardContent className="flex items-center gap-3 p-4"><Badge variant="outline">Lecture seule</Badge><p className="text-sm text-muted-foreground">Vous pouvez suivre les objectifs, mais pas les créer ni modifier leur progression.</p></CardContent></Card>}
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">Suivi des objectifs</CardTitle><CardDescription>{goals?.length ?? 0} objectif(s) affiché(s), maximum 200.</CardDescription></CardHeader>
+        <CardContent>
+          {!goals?.length ? <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 text-center"><Flag className="mb-2 size-6 text-muted-foreground"/><p className="text-sm font-medium">Aucun objectif défini</p><p className="mt-1 text-xs text-muted-foreground">Créez un premier objectif pour donner un cap à votre équipe.</p></div> : (
+            <div className="space-y-4">
+              {goals.map((goal) => {
+                const current = goal.goal_type === "sales_count" ? salesCounts.get(goal.id) ?? 0 : Number(goal.current_value);
+                const target = Number(goal.target_value);
+                const percent = Math.min(100, Math.round(current / target * 100));
+                const reached = current >= target;
+                const overdue = goal.status === "active" && goal.due_on < today;
+                return <div key={goal.id} className="rounded-xl border p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{goal.title}</p><Badge variant={goal.status === "completed" || reached ? "default" : overdue ? "destructive" : "outline"}>{goal.status === "completed" || reached ? "Atteint" : overdue ? "En retard" : goal.status === "cancelled" ? "Annulé" : "En cours"}</Badge><Badge variant="secondary">{goal.goal_type === "sales_count" ? "Automatique" : "Manuel"}</Badge></div>{goal.description ? <p className="mt-1 text-sm text-muted-foreground">{goal.description}</p> : null}<p className="mt-1 text-xs text-muted-foreground">{dateLabel(goal.starts_on)} – {dateLabel(goal.due_on)}</p></div>
+                    <div className="shrink-0 sm:text-right"><p className="text-lg font-semibold tabular-nums">{current.toLocaleString("fr-FR")} / {target.toLocaleString("fr-FR")} {goal.unit_label}</p><p className="text-xs text-muted-foreground">{percent}% réalisé</p></div>
+                  </div>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"><div className={reached ? "h-full rounded-full bg-emerald-500" : overdue ? "h-full rounded-full bg-destructive" : "h-full rounded-full bg-primary"} style={{ width: percent + "%" }}/></div>
+                  {canManage && goal.goal_type === "manual" && goal.status === "active" ? <form action={updateGoalProgress} className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"><input type="hidden" name="goal_id" value={goal.id}/><label className="grid flex-1 gap-1 text-xs font-medium">Progression actuelle ({goal.unit_label})<Input name="current_value" type="number" min="0" step="0.01" required defaultValue={String(goal.current_value)}/></label><Button type="submit" size="sm" variant="outline">Mettre à jour</Button></form> : null}
+                </div>;
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      <p className="text-xs text-muted-foreground">Les objectifs de ventes comptent uniquement les ventes validées sur la période. Les objectifs manuels sont mis à jour par un membre autorisé.</p>
+    </div>
+  );
+}
