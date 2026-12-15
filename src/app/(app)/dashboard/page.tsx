@@ -129,6 +129,15 @@ export default async function DashboardPage() {
                 : event.entity_type === "invoices" || event.entity_type === "quotes" ? FileText
                 : BriefcaseBusiness;
               const eventDate = new Date(event.created_at);
+              const eventDateLabel = new Intl.DateTimeFormat("fr-FR", {
+                timeZone: context.activeOrganization.timezone,
+                dateStyle: "medium",
+              }).format(eventDate);
+              const eventTimeLabel = new Intl.DateTimeFormat("fr-FR", {
+                timeZone: context.activeOrganization.timezone,
+                hour: "2-digit",
+                minute: "2-digit",
+              }).format(eventDate);
               return (
                 <article key={event.id} className="flex min-w-0 items-start gap-3 rounded-xl border bg-card p-3 shadow-sm transition-colors hover:bg-accent/30">
                   <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -149,7 +158,7 @@ export default async function DashboardPage() {
                         : null}
                     </div>
                     <time dateTime={event.created_at} className="mt-2 block text-[11px] text-muted-foreground">
-                      {eventDate.toLocaleDateString("fr-FR")} · {eventDate.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                      {eventDateLabel} · {eventTimeLabel}
                     </time>
                   </div>
                 </article>
