@@ -232,7 +232,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Ajoutez votre premier client pour le retrouver dans vos opérations.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="df-table-scroll overflow-x-auto rounded-lg border" role="region" aria-label="Liste des clients, tableau défilant" tabIndex={0}>
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="bg-muted/60 text-xs text-muted-foreground">
                   <tr>
