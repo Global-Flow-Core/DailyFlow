@@ -304,6 +304,14 @@ begin
      or position('ta.created_at' in pg_get_functiondef('public.get_organization_goal_leaderboard_period(uuid,date,date,integer)'::regprocedure))=0 then
     raise exception 'period_goal_leaderboard_assignment_date_filters_missing';
   end if;
+  if position('tm.organization_id' in pg_get_functiondef('public.get_goal_campaign_leaderboard(uuid,uuid,integer)'::regprocedure))>0
+     or position('ta.organization_id' in pg_get_functiondef('public.get_goal_campaign_leaderboard(uuid,uuid,integer)'::regprocedure))=0 then
+    raise exception 'campaign_goal_leaderboard_team_snapshot_join_invalid';
+  end if;
+  if position('tm.organization_id' in pg_get_functiondef('public.get_goal_leaderboard(uuid,uuid,integer)'::regprocedure))>0
+     or position('ta.organization_id' in pg_get_functiondef('public.get_goal_leaderboard(uuid,uuid,integer)'::regprocedure))=0 then
+    raise exception 'location_goal_leaderboard_team_snapshot_join_invalid';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
