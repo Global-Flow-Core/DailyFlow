@@ -109,20 +109,21 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   if (pollsResult.error) throw new Error("Impossible de charger les sondages de cet espace.");
   const conversationMessages = [...(messagesResult.data ?? [])].reverse();
   const ownMessageIds = conversationMessages.filter((message) => message.sender_id === context.user.id).map((message) => message.id);
-  const receiptsResult = ownMessageIds.length
-    ? await context.supabase.from("communication_message_receipts").select("message_id")
-        .eq("organization_id", organizationId).eq("user_id", context.user.id).in("message_id", ownMessageIds)
-    : { data: [], error: null };
-  if (receiptsResult.error) throw new Error("Impossible de charger les accusés de lecture.");
-  const readMessageIds = new Set((receiptsResult.data ?? []).map((receipt) => receipt.message_id));
-
   const polls = pollsResult.data ?? [];
   const pollIds = polls.map((poll) => poll.id);
-  const votesResult = pollIds.length
-    ? await context.supabase.from("communication_poll_votes")
-        .select("poll_id").eq("user_id", context.user.id).in("poll_id", pollIds)
-    : { data: [], error: null };
+  const [receiptsResult, votesResult] = await Promise.all([
+    ownMessageIds.length
+      ? context.supabase.from("communication_message_receipts").select("message_id")
+          .eq("organization_id", organizationId).eq("user_id", context.user.id).in("message_id", ownMessageIds)
+      : Promise.resolve({ data: [], error: null }),
+    pollIds.length
+      ? context.supabase.from("communication_poll_votes")
+          .select("poll_id").eq("user_id", context.user.id).in("poll_id", pollIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (receiptsResult.error) throw new Error("Impossible de charger les accusés de lecture.");
   if (votesResult.error) throw new Error("Impossible de vérifier vos participations aux sondages.");
+  const readMessageIds = new Set((receiptsResult.data ?? []).map((receipt) => receipt.message_id));
   const votedPollIds = new Set((votesResult.data ?? []).map((vote) => vote.poll_id));
   const visiblePolls = polls.filter((poll) =>
     votedPollIds.has(poll.id) || isPollClosed(poll.closes_at) || poll.results_visibility === "always",
