@@ -12,19 +12,34 @@ begin
   if not has_table_privilege('authenticated','public.goals','SELECT') then
     raise exception 'goal_read_grant_missing';
   end if;
-  if has_function_privilege('anon','public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date)','EXECUTE')
+  if has_function_privilege('anon','public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date,uuid)','EXECUTE')
      or has_function_privilege('anon','public.update_manual_goal_progress(uuid,uuid,uuid,numeric)','EXECUTE') then
     raise exception 'anon_goal_rpc_execution_must_be_revoked';
   end if;
-  if not has_function_privilege('authenticated','public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date)','EXECUTE')
+  if not has_function_privilege('authenticated','public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date,uuid)','EXECUTE')
      or not has_function_privilege('authenticated','public.update_manual_goal_progress(uuid,uuid,uuid,numeric)','EXECUTE') then
     raise exception 'authenticated_goal_rpc_grants_missing';
   end if;
   if (select count(*) from pg_proc p where p.oid in (
-    'public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date)'::regprocedure,
+    'public.create_goal(uuid,uuid,text,text,text,numeric,text,date,date,uuid)'::regprocedure,
     'public.update_manual_goal_progress(uuid,uuid,uuid,numeric)'::regprocedure
   ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 2 then
     raise exception 'goal_rpc_security_configuration_invalid';
+  end if;
+  if not has_function_privilege('authenticated','public.get_goal_metric_progress(uuid,uuid,uuid)','EXECUTE')
+     or has_function_privilege('anon','public.get_goal_metric_progress(uuid,uuid,uuid)','EXECUTE') then
+    raise exception 'goal_metric_rpc_grants_invalid';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='public.get_goal_metric_progress(uuid,uuid,uuid)'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'goal_metric_rpc_security_configuration_invalid';
+  end if;
+  if not exists(select 1 from information_schema.columns where table_schema='public' and table_name='goals' and column_name='product_id') then
+    raise exception 'goal_product_reference_missing';
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='goals'
+      and policyname='goals_select_authorized' and qual like '%finance.read%' and qual like '%stock.read%') then
+    raise exception 'goal_sensitive_metric_read_policy_missing';
   end if;
   if not (select relrowsecurity from pg_class where oid='public.goal_assignments'::regclass) then
     raise exception 'goal_assignments_rls_not_enabled';
