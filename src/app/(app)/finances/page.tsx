@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, BarChart3, CalendarDays, ChartNoAxesCombined, CircleDollarSign, FileText, Receipt, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, CalendarDays, CircleDollarSign, FileText, Receipt, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
