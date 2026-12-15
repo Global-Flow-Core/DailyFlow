@@ -102,6 +102,12 @@ export function NotificationRealtimeSync({
           };
           if (notification.organization_id === organizationId && notification.recipient_id === userId) {
             setCalendarAlert(notification.title ?? "Un événement approche");
+            if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+              new Notification("Rappel du calendrier", {
+                body: notification.title ?? "Un événement approche",
+                tag: "dailyflow-calendar-" + (payload.new as { id?: string }).id,
+              });
+            }
             if (alertTimeout) clearTimeout(alertTimeout);
             alertTimeout = setTimeout(() => setCalendarAlert(null), 8000);
             if (soundEnabled) playMessageSound(sound, volume);
