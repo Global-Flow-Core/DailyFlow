@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AlertTriangle, Bell, CheckCheck, MessageSquare, Vote } from "lucide-react";
 
 import { markAllCommunicationNotificationsRead, markCommunicationNotificationRead } from "@/app/actions/connect";
+import { markCalendarNotificationRead } from "@/app/actions/calendar";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -60,6 +61,16 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
     context.user.id,
   );
   const canReadConnect = permissions.has("connect.read");
+  const canReadCalendar = permissions.has("calendar.read");
+  const { data: calendarNotifications } = canReadCalendar
+    ? await context.supabase.from("calendar_notifications")
+        .select("id,event_id,title,starts_at,created_at,read_at")
+        .eq("organization_id", context.activeOrganization.id)
+        .eq("recipient_id", context.user.id)
+        .order("created_at", { ascending: false })
+        .limit(50)
+    : { data: [] };
+  const unreadCalendarCount = (calendarNotifications ?? []).filter((item) => !item.read_at).length;
   const view = params.view === "unread" ? "unread" : "all";
   const priority = ["important", "polls", "messages"].includes(params.priority ?? "")
     ? params.priority!
@@ -127,6 +138,31 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
           Toutes les notifications ont été marquées comme lues.
         </p>
+      ) : null}
+
+      {canReadCalendar ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Rappels du calendrier</CardTitle>
+            <CardDescription>{unreadCalendarCount} rappel{unreadCalendarCount > 1 ? "s" : ""} non lu{unreadCalendarCount > 1 ? "s" : ""} · Les rappels apparaissent ici à l’approche de vos événements.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {(calendarNotifications ?? []).length ? (calendarNotifications ?? []).map((notification) => (
+              <div key={notification.id} className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${notification.read_at ? "bg-muted/20" : "border-primary/30 bg-primary/[0.03]"}`}>
+                <Link href="/calendar?view=personal" className="min-w-0 flex-1 hover:underline">
+                  <span className="flex flex-wrap items-center gap-2 font-medium">{notification.title}{!notification.read_at ? <Badge variant="info">Nouveau</Badge> : null}</span>
+                  <span className="mt-1 block text-sm text-muted-foreground">Début : {dateLabel(notification.starts_at)}</span>
+                </Link>
+                {!notification.read_at ? (
+                  <form action={markCalendarNotificationRead}>
+                    <input type="hidden" name="notificationId" value={notification.id} />
+                    <Button type="submit" size="sm" variant="outline">Marquer comme lu</Button>
+                  </form>
+                ) : <Badge variant="secondary">Lu</Badge>}
+              </div>
+            )) : <p className="py-5 text-center text-sm text-muted-foreground">Aucun rappel pour le moment.</p>}
+          </CardContent>
+        </Card>
       ) : null}
 
       {!canReadConnect ? (
