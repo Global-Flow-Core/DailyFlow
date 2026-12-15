@@ -22,7 +22,7 @@ type Props = {
 };
 
 function toMinor(raw: string, currency: CurrencyCode) {
-  const exponent = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+  const exponent = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 0;
   const value = Number(raw || 0);
   return Number.isFinite(value) ? Math.round(value * 10 ** exponent) : 0;
 }
