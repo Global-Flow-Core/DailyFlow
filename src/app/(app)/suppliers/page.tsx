@@ -21,7 +21,7 @@ export default async function SuppliersPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("suppliers");
   const [context, params] = await Promise.all([
     getActiveBusinessContext(),
-    searchParams ?? Promise.resolve({}),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
   ]);
   const [permissions, suppliersResult] = await Promise.all([
     getUserPermissionCodes(
