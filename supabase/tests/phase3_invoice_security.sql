@@ -45,8 +45,8 @@ begin
   ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 4 then
     raise exception 'invoice_rpc_security_configuration_invalid';
   end if;
-  if has_function_privilege('authenticated','public.invoice_credit_notes','INSERT')
-     or has_function_privilege('authenticated','public.invoice_refunds','INSERT') then
+  if has_table_privilege('authenticated','public.invoice_credit_notes','INSERT')
+     or has_table_privilege('authenticated','public.invoice_refunds','INSERT') then
     raise exception 'direct_credit_note_or_refund_writes_must_be_revoked';
   end if;
   if position('invoice_credit_notes' in pg_get_functiondef('public.cancel_unpaid_invoice(uuid,uuid,uuid)'::regprocedure))=0 then
