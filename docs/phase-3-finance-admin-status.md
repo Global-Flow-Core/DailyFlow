@@ -70,13 +70,17 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - [x] Remises et taxes par ligne, recalculées et validées côté serveur avec arrondis en unités monétaires mineures.
 - [x] Vue imprimable A4 des factures et devis, avec action « Imprimer / Enregistrer en PDF » du navigateur. Le PDF est produit par la fonction d'impression du navigateur, pas par un moteur PDF serveur.
 - [x] Annulation sécurisée des factures non réglées uniquement, avec confirmation utilisateur et journal d'audit (acteur, date, valeurs avant/après).
-- [ ] Modification contrôlée des factures et gestion des avoirs/remboursements pour les factures déjà partiellement ou totalement réglées.
+- [x] Émission d'avoirs partiels ou totaux sur les factures émises, avec numérotation dédiée et motif obligatoire ; la facture d'origine et ses règlements restent conservés.
+- [x] Enregistrement des remboursements réellement effectués, rattachés à un avoir, avec mode, date et référence ; plafonds vérifiés en base selon les paiements nets et le montant crédité.
+- [x] Recalcul du solde à encaisser et du statut après avoir/remboursement ; les paiements ultérieurs ne peuvent pas dépasser le nouveau solde.
+- [x] Conservation de l'historique : une facture ayant un avoir ne peut plus être annulée ; la correction passe par un avoir.
 - [x] Archivage sécurisé des budgets actifs avec contrôle `finance.manage` et conservation de l'historique.
 - [x] Modification encadrée du plafond et de la note, sans changer la catégorie ni la période, avec historique avant/après. Les budgets archivés ne sont pas modifiables.
 - [x] Validation stricte des dates calendaires pour les dépenses et autres revenus (refus des dates impossibles, pas seulement du format ISO).
 - [x] Filtres de période, catégorie et mode de paiement dans les historiques de dépenses et revenus.
 - [x] Filtres de recherche par numéro, statuts et périodes dans les historiques de factures et devis.
 - [ ] Vérifier les cas de factures échues, paiements partiels et paiements excédentaires.
+- [x] Tests de sécurité SQL des tables d'avoirs/remboursements, des privilèges directs, des RPC et de la configuration \`SECURITY DEFINER\` / \`search_path\` vide.
 - [x] Refuser côté base l'acceptation d'un devis expiré, même par appel direct de la RPC ; conserver le refus et l'annulation possibles après expiration.
 - [ ] Renforcer les tests automatisés des calculs monétaires, permissions, dates et conversions devis-facture.
 - [ ] Vérifier la cohérence des indicateurs et des rapports sur plusieurs établissements.
@@ -130,3 +134,17 @@ La Phase 3 ne sera clôturée qu'après implémentation des éléments restants,
 - Migration `20261216000000_prevent_accepting_expired_quotes.sql` appliquée à DailyFlow-Staging uniquement.
 - Le test SQL `phase3_quote_security.sql` confirme RLS, privilèges RPC, configuration `SECURITY DEFINER` / `search_path` vide et présence du garde-fou d'expiration.
 - Aucun changement de production, aucun merge et aucun déploiement.
+
+
+## Avoirs et remboursements — 16 décembre 2026
+
+- Migration \`20261216010000_invoice_credit_notes_and_refunds.sql\` appliquée à DailyFlow-Staging uniquement.
+- Les avoirs disposent d'une numérotation dédiée par établissement et année (\`AVO-...\`), d'un motif, d'une date et d'un montant strictement positif.
+- Un avoir ne peut pas dépasser le montant restant de la facture après les avoirs précédents.
+- Un remboursement est toujours lié à un avoir et ne peut dépasser ni le solde remboursable de cet avoir, ni le trop-perçu réel après déduction des avoirs et remboursements antérieurs.
+- Le registre initial des paiements reste intact ; les remboursements sont des sorties séparées. Le solde de facture est calculé à partir du total diminué des avoirs et du paiement net après remboursements.
+- La RPC d'enregistrement des paiements a été mise à jour pour refuser les paiements au-delà du nouveau solde.
+- Les factures entièrement créditées prennent le statut \`credited\`. Les factures avec avoir ne peuvent plus être annulées ; migration \`20261216020000_prevent_cancelling_invoices_with_credit_notes.sql\`.
+- L'interface Factures affiche les avoirs, remboursements, nouveaux soldes et formulaires de gestion réservés à \`finance.manage\`.
+- Le test SQL \`phase3_invoice_security.sql\` passe sur staging. La validation visuelle et les scénarios fonctionnels avec données de test restent à faire.
+- Production inchangée ; aucun merge ni déploiement.
