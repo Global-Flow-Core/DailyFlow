@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+export const instant = false;
 import { redirect } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
