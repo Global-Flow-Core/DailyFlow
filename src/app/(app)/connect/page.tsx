@@ -80,12 +80,11 @@ export default async function ConnectPage({ searchParams }: PageProps) {
   const selectedSpaceId = spaces.some((space) => space.id === params.space) ? params.space! : spaces[0]?.id;
   const selectedSpace = spaces.find((space) => space.id === selectedSpaceId);
   const directSpaceIds = spaces.filter((space) => space.space_type === "direct").map((space) => space.id);
-  const directMembershipsResult = directSpaceIds.length
-    ? await context.supabase.from("communication_space_members")
-        .select("space_id,user_id").in("space_id", directSpaceIds).is("left_at", null)
-    : { data: [], error: null };
-  if (directMembershipsResult.error) throw new Error("Impossible de charger les participants des conversations privées.");
-  const [messagesResult, pollsResult] = await Promise.all([
+  const [directMembershipsResult, messagesResult, pollsResult, reportsResult] = await Promise.all([
+    directSpaceIds.length
+      ? context.supabase.from("communication_space_members")
+          .select("space_id,user_id").in("space_id", directSpaceIds).is("left_at", null)
+      : Promise.resolve({ data: [], error: null }),
     selectedSpaceId
       ? context.supabase.from("communication_messages")
           .select("id,sender_id,body,created_at")
@@ -98,7 +97,15 @@ export default async function ConnectPage({ searchParams }: PageProps) {
           .eq("organization_id", organizationId).eq("space_id", selectedSpaceId)
           .order("created_at", { ascending: false }).limit(20)
       : Promise.resolve({ data: [], error: null }),
+    canCreateSpace
+      ? context.supabase.from("communication_message_reports")
+          .select("id,reported_message_body,reason,details,created_at")
+          .eq("organization_id", organizationId).eq("status", "open")
+          .order("created_at", { ascending: true }).limit(50)
+      : Promise.resolve({ data: [], error: null }),
   ]);
+  if (directMembershipsResult.error) throw new Error("Impossible de charger les participants des conversations privées.");
+  if (reportsResult.error) throw new Error("Impossible de charger les signalements.");
   if (messagesResult.error) throw new Error("Impossible de charger les messages de cet espace.");
   if (pollsResult.error) throw new Error("Impossible de charger les sondages de cet espace.");
   const messageIds = (messagesResult.data ?? []).map((message) => message.id);
@@ -111,13 +118,10 @@ export default async function ConnectPage({ searchParams }: PageProps) {
 
   const polls = pollsResult.data ?? [];
   const pollIds = polls.map((poll) => poll.id);
-  const [votesResult, pollResults] = await Promise.all([
-    pollIds.length
-      ? context.supabase.from("communication_poll_votes")
-          .select("poll_id").eq("user_id", context.user.id).in("poll_id", pollIds)
-      : Promise.resolve({ data: [], error: null }),
-    Promise.resolve([]),
-  ]);
+  const votesResult = pollIds.length
+    ? await context.supabase.from("communication_poll_votes")
+        .select("poll_id").eq("user_id", context.user.id).in("poll_id", pollIds)
+    : { data: [], error: null };
   if (votesResult.error) throw new Error("Impossible de vérifier vos participations aux sondages.");
   const votedPollIds = new Set((votesResult.data ?? []).map((vote) => vote.poll_id));
   const visiblePolls = polls.filter((poll) =>
@@ -141,14 +145,6 @@ export default async function ConnectPage({ searchParams }: PageProps) {
     if (participant.user_id !== context.user.id) directPeerBySpace.set(participant.space_id, memberLabels.get(participant.user_id) ?? `Membre · ${participant.user_id.slice(0, 8)}…`);
   }
   const locationNames = new Map(context.locations.map((location) => [location.id, location.name]));
-  const reportsResult = canCreateSpace
-    ? await context.supabase.from("communication_message_reports")
-        .select("id,reported_message_body,reason,details,created_at")
-        .eq("organization_id", organizationId).eq("status", "open")
-        .order("created_at", { ascending: true }).limit(50)
-    : { data: [], error: null };
-  if (reportsResult.error) throw new Error("Impossible de charger les signalements.");
-
   const selectedSpaceLabel = selectedSpace?.location_id
     ? locationNames.get(selectedSpace.location_id) ?? "Établissement"
     : "Toute l’entreprise";
