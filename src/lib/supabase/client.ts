@@ -1,3 +1,4 @@
+import { AUTH_COOKIE_OPTIONS } from "@/lib/supabase/cookie-options";
 import { createBrowserClient } from "@supabase/ssr";
 
 export function createClient() {
@@ -8,5 +9,5 @@ export function createClient() {
     throw new Error("La connexion à Supabase n'est pas encore configurée.");
   }
 
-  return createBrowserClient(url, key);
+  return createBrowserClient(url, key, { cookieOptions: AUTH_COOKIE_OPTIONS });
 }
