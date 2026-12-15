@@ -8,6 +8,7 @@ import { getUserPermissionCodes } from "@/lib/permissions";
 import { MODULES, moduleReadPermission } from "@/config/modules";
 import { UserAppearanceProvider } from "@/components/user-appearance-provider";
 import { NotificationRealtimeSync } from "@/components/notifications/notification-realtime-sync";
+import { CalendarReminderScheduler } from "@/components/notifications/calendar-reminder-scheduler";
 import { DEFAULT_INTERFACE_PREFERENCES, type InterfacePreferences } from "@/lib/interface-preferences";
 import type { MessageSound } from "@/lib/notification-sounds";
 
@@ -26,6 +27,16 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
   const permissionCodes = await getUserPermissionCodes(supabase, activeOrganization.id, user.id);
   const { data: savedAppearance } = await supabase.from("user_interface_preferences").select("color_mode, accent_color, interface_style, density, sidebar_style, message_sound_enabled, message_sound, message_sound_volume").eq("user_id", user.id).maybeSingle();
   const appearance = { ...DEFAULT_INTERFACE_PREFERENCES, ...(savedAppearance ?? {}) } as InterfacePreferences;
+  const { data: reminderEvents } = permissionCodes.has("calendar.read")
+    ? await supabase.from("calendar_events")
+        .select("id,title,starts_at,reminder_minutes")
+        .eq("organization_id", activeOrganization.id)
+        .eq("status", "scheduled")
+        .gte("starts_at", new Date().toISOString())
+        .lt("starts_at", new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString())
+        .order("starts_at", { ascending: true })
+        .limit(100)
+    : { data: [] };
   const allowedModuleSlugs = MODULES.filter((module) => permissionCodes.has(moduleReadPermission(module.slug))).map((module) => module.slug);
   const navigationModuleSlugs = allowedModuleSlugs.filter((slug) => !["permissions", "notifications", "expenses", "revenues"].includes(slug));
   const canOpenNotifications = allowedModuleSlugs.includes("notifications");
@@ -47,6 +58,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
 
   return (
     <UserAppearanceProvider preferences={appearance}>
+    {permissionCodes.has("calendar.read") ? <CalendarReminderScheduler events={reminderEvents ?? []} /> : null}
     {canOpenNotifications && (permissionCodes.has("connect.read") || permissionCodes.has("calendar.read")) ? (
       <NotificationRealtimeSync
         organizationId={activeOrganization.id}
