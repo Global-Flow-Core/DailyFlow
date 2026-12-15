@@ -53,13 +53,17 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
   const validFilterDate = (value?: string) => { if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const date = new Date(value + "T00:00:00.000Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value; };
   const filterFrom = validFilterDate(params.from) ? params.from! : "";
   const filterTo = validFilterDate(params.to) ? params.to! : "";
-  const filterStatus = ["sent","partially_paid","paid","cancelled"].includes(params.status ?? "") ? params.status! : "";
+  const todayParts = new Intl.DateTimeFormat("en-US", { timeZone: context.activeOrganization.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const todayValues = Object.fromEntries(todayParts.map((part) => [part.type, part.value]));
+  const today = `${todayValues.year}-${todayValues.month}-${todayValues.day}`;
+  const filterStatus = ["sent","partially_paid","paid","cancelled","credited","overdue"].includes(params.status ?? "") ? params.status! : "";
   const filterQuery = (params.q ?? "").trim().slice(0, 80);
   let invoiceQuery = context.supabase.from("invoices").select("id,customer_id,invoice_number,status,issue_date,due_date,currency,subtotal_minor,discount_minor,tax_minor,total_minor,paid_minor,notes,created_at")
     .eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id);
   if (filterFrom) invoiceQuery = invoiceQuery.gte("issue_date",filterFrom);
   if (filterTo) invoiceQuery = invoiceQuery.lte("issue_date",filterTo);
-  if (filterStatus) invoiceQuery = invoiceQuery.eq("status",filterStatus);
+  if (filterStatus === "overdue") invoiceQuery = invoiceQuery.in("status",["sent","partially_paid"]).lt("due_date",today);
+  else if (filterStatus) invoiceQuery = invoiceQuery.eq("status",filterStatus);
   if (filterQuery) invoiceQuery = invoiceQuery.ilike("invoice_number", `%${filterQuery}%`);
   const [{data: invoicesData,error}, {data: customersData}] = await Promise.all([
     invoiceQuery.order("issue_date",{ascending:false}).order("created_at",{ascending:false}).limit(200),
@@ -90,8 +94,6 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
   for (const refund of refundRows ?? []) refundsByInvoice.set(refund.invoice_id,[...(refundsByInvoice.get(refund.invoice_id) ?? []),refund]);
   const totalInvoiced = invoices.reduce((sum,item)=>sum+Number(item.total_minor),0);
   const totalDue = invoices.reduce((sum,item)=>sum+(item.status==="cancelled"?0:Math.max(0,Number(item.total_minor)-(creditsByInvoice.get(item.id)??[]).reduce((n,x)=>n+Number(x.amount_minor),0)-Number(item.paid_minor)+(refundsByInvoice.get(item.id)??[]).reduce((n,x)=>n+Number(x.amount_minor),0))),0);
-  const today = new Date().toISOString().slice(0,10);
-
   return <div className="space-y-6">
     <PageHeader title="Factures" description={"Facturation et paiements clients — "+context.activeLocation.name} badge={<Badge variant="info">Données réelles</Badge>} actions={<Link href="/finances" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent">Finances <ArrowUpRight className="size-4"/></Link>}/>
     {params.success==="created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La facture a été créée et numérotée.</p> : null}
@@ -121,7 +123,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
     <Card><CardHeader><CardTitle className="text-base">Filtrer les factures</CardTitle><CardDescription>Recherchez par numéro, statut et période d’émission.</CardDescription></CardHeader><CardContent>
       <form method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <label className="grid gap-1.5 text-sm font-medium">Numéro<Input name="q" maxLength={80} defaultValue={filterQuery} placeholder="N° de document"/></label>
-        <label className="grid gap-1.5 text-sm font-medium">Statut<select name="status" defaultValue={filterStatus} className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="">Tous</option><option value="sent">Envoyée</option><option value="partially_paid">Partiellement payée</option><option value="paid">Payée</option><option value="cancelled">Annulée</option></select></label>
+        <label className="grid gap-1.5 text-sm font-medium">Statut<select name="status" defaultValue={filterStatus} className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="">Tous</option><option value="sent">Envoyée</option><option value="partially_paid">Partiellement payée</option><option value="paid">Payée</option><option value="cancelled">Annulée</option><option value="credited">Soldée par avoir</option><option value="overdue">En retard</option></select></label>
         <label className="grid gap-1.5 text-sm font-medium">Du<Input name="from" type="date" defaultValue={filterFrom}/></label>
         <label className="grid gap-1.5 text-sm font-medium">Au<Input name="to" type="date" defaultValue={filterTo}/></label>
         <div className="flex items-end gap-2"><Button type="submit">Appliquer</Button><Link href="/invoices" className="inline-flex h-10 items-center rounded-md border px-3 text-sm">Effacer</Link></div>
