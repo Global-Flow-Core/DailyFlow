@@ -31,7 +31,7 @@ export default async function SuppliersPage({ searchParams }: PageProps) {
     ),
     context.supabase
       .from("suppliers")
-      .select("id, name, contact_name, email, phone, tax_number, city, country_code, is_active, created_at")
+      .select("id, name, contact_name, email, phone, tax_number, address_line, city, country_code, notes, is_active, created_at")
       .eq("organization_id", context.activeOrganization.id)
       .order("name"),
   ]);
@@ -171,7 +171,9 @@ export default async function SuppliersPage({ searchParams }: PageProps) {
                               <label className="grid gap-1 text-xs">E-mail<Input name="email" type="email" defaultValue={supplier.email ?? ""} /></label>
                               <label className="grid gap-1 text-xs">Téléphone<Input name="phone" maxLength={40} defaultValue={supplier.phone ?? ""} /></label>
                               <label className="grid gap-1 text-xs">Numéro fiscal<Input name="tax_number" maxLength={80} defaultValue={supplier.tax_number ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Adresse<Input name="address_line" maxLength={240} defaultValue={supplier.address_line ?? ""} /></label>
                               <label className="grid gap-1 text-xs">Ville<Input name="city" maxLength={120} defaultValue={supplier.city ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Notes<Input name="notes" maxLength={1000} defaultValue={supplier.notes ?? ""} /></label>
                               <label className="grid gap-1 text-xs">Pays<Input name="country_code" maxLength={2} defaultValue={supplier.country_code ?? context.activeOrganization.country_code} /></label>
                               <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="is_active" defaultChecked={supplier.is_active} className="size-4 accent-primary" /> Fournisseur actif</label>
                               <Button size="sm" type="submit">Enregistrer</Button>
