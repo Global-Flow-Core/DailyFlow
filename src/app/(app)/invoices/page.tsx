@@ -44,7 +44,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
   if (!canRead) return <Card><CardContent className="p-6"><Badge variant="outline">Accès limité</Badge><p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de consulter les factures.</p></CardContent></Card>;
   if (!context.activeLocation) return <div className="space-y-6"><PageHeader title="Factures" description="Créez et suivez les factures clients."/><Card><CardContent className="p-6 text-center"><p className="text-sm font-medium">Aucun établissement sélectionné</p><Link href="/locations" className="mt-3 inline-block text-sm text-primary hover:underline">Voir les établissements</Link></CardContent></Card></div>;
 
-  const validFilterDate = (value?: string) => { if (!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false; const date = new Date(value + "T00:00:00.000Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value; };
+  const validFilterDate = (value?: string) => { if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const date = new Date(value + "T00:00:00.000Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value; };
   const filterFrom = validFilterDate(params.from) ? params.from! : "";
   const filterTo = validFilterDate(params.to) ? params.to! : "";
   const filterStatus = ["sent","partially_paid","paid","cancelled"].includes(params.status ?? "") ? params.status! : "";
