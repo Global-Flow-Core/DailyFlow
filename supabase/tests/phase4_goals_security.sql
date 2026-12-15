@@ -195,6 +195,41 @@ begin
       and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
     raise exception 'goal_campaign_rpc_security_configuration_invalid';
   end if;
+  if not (select relrowsecurity from pg_class where oid='public.goal_assignment_events'::regclass) then
+    raise exception 'goal_assignment_events_rls_not_enabled';
+  end if;
+  if has_table_privilege('authenticated','public.goal_assignment_events','INSERT')
+     or has_table_privilege('authenticated','public.goal_assignment_events','UPDATE')
+     or has_table_privilege('authenticated','public.goal_assignment_events','DELETE')
+     or has_table_privilege('anon','public.goal_assignment_events','SELECT') then
+    raise exception 'goal_assignment_events_direct_access_invalid';
+  end if;
+  if has_function_privilege('anon','private.capture_goal_assignment_event()','EXECUTE')
+     or has_function_privilege('authenticated','private.capture_goal_assignment_event()','EXECUTE') then
+    raise exception 'goal_assignment_audit_trigger_function_must_not_be_callable';
+  end if;
+  if (select count(*) from pg_trigger where tgrelid in ('public.goal_assignments'::regclass,'public.goal_team_assignments'::regclass)
+      and tgname in ('goal_assignments_audit_insert','goal_assignments_audit_delete','goal_team_assignments_audit_insert','goal_team_assignments_audit_delete')
+      and not tgisinternal) <> 4 then
+    raise exception 'goal_assignment_audit_triggers_missing';
+  end if;
+  if has_function_privilege('anon','public.revoke_goal_assignment(uuid,uuid,uuid,uuid)','EXECUTE')
+     or has_function_privilege('anon','public.revoke_goal_team_assignment(uuid,uuid,uuid,uuid)','EXECUTE')
+     or has_function_privilege('anon','public.get_goal_campaign_leaderboard(uuid,uuid,integer)','EXECUTE') then
+    raise exception 'anon_goal_assignment_admin_rpc_execution_must_be_revoked';
+  end if;
+  if not has_function_privilege('authenticated','public.revoke_goal_assignment(uuid,uuid,uuid,uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.revoke_goal_team_assignment(uuid,uuid,uuid,uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.get_goal_campaign_leaderboard(uuid,uuid,integer)','EXECUTE') then
+    raise exception 'authenticated_goal_assignment_admin_rpc_grants_missing';
+  end if;
+  if (select count(*) from pg_proc p where p.oid in (
+    'public.revoke_goal_assignment(uuid,uuid,uuid,uuid)'::regprocedure,
+    'public.revoke_goal_team_assignment(uuid,uuid,uuid,uuid)'::regprocedure,
+    'public.get_goal_campaign_leaderboard(uuid,uuid,integer)'::regprocedure
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 3 then
+    raise exception 'goal_assignment_admin_rpc_security_configuration_invalid';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
