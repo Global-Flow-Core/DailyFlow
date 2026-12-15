@@ -52,16 +52,19 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
   const invoices = invoicesData ?? [];
   const customers = customersData ?? [];
   const invoiceIds = invoices.map(item=>item.id);
-  const [{data: itemRows,error:itemError},{data: paymentRows,error:paymentError}] = invoiceIds.length ? await Promise.all([
+  const [{data: itemRows,error:itemError},{data: paymentRows,error:paymentError},{data: auditRows,error:auditError}] = invoiceIds.length ? await Promise.all([
     context.supabase.from("invoice_items").select("id,invoice_id,description,quantity,unit_price_minor,discount_minor,tax_rate_bps,tax_minor,line_total_minor").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds),
     context.supabase.from("invoice_payments").select("id,invoice_id,amount_minor,currency,payment_method,received_at,reference").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds).order("received_at",{ascending:false}),
-  ]) : [{data:[],error:null},{data:[],error:null}];
-  if (itemError || paymentError) throw new Error("Impossible de charger les détails des factures.");
+    context.supabase.from("invoice_audit_events").select("id,invoice_id,action,actor_id,created_at").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("invoice_id",invoiceIds).order("created_at",{ascending:false}),
+  ]) : [{data:[],error:null},{data:[],error:null},{data:[],error:null}];
+  if (itemError || paymentError || auditError) throw new Error("Impossible de charger les détails des factures.");
   const customerNames = new Map(customers.map(customer=>[customer.id,customer.company_name || customer.name]));
   const itemsByInvoice = new Map<string,typeof itemRows>();
   for (const item of itemRows ?? []) itemsByInvoice.set(item.invoice_id,[...(itemsByInvoice.get(item.invoice_id) ?? []),item]);
   const paymentsByInvoice = new Map<string,typeof paymentRows>();
   for (const payment of paymentRows ?? []) paymentsByInvoice.set(payment.invoice_id,[...(paymentsByInvoice.get(payment.invoice_id) ?? []),payment]);
+  const auditByInvoice = new Map<string,typeof auditRows>();
+  for (const event of auditRows ?? []) auditByInvoice.set(event.invoice_id,[...(auditByInvoice.get(event.invoice_id) ?? []),event]);
   const totalInvoiced = invoices.reduce((sum,item)=>sum+Number(item.total_minor),0);
   const totalPaid = invoices.reduce((sum,item)=>sum+Number(item.paid_minor),0);
   const totalDue = totalInvoiced-totalPaid;
@@ -98,6 +101,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
           const overdue=invoice.status!=="paid"&&invoice.status!=="cancelled"&&invoice.due_date<today;
           const invoiceItems=itemsByInvoice.get(invoice.id)??[];
           const payments=paymentsByInvoice.get(invoice.id)??[];
+          const auditEvents=auditByInvoice.get(invoice.id)??[];
           return <div key={invoice.id} className="rounded-xl border bg-gradient-to-br from-card to-muted/20 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div><div className="flex flex-wrap items-center gap-2"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{invoice.invoice_number}</p><Link href={`/invoices/${invoice.id}/print`} className="text-xs font-medium text-primary hover:underline">PDF</Link></div><Badge variant={invoice.status==="paid"?"default":overdue?"destructive":"outline"}>{overdue?"En retard":statusLabels[invoice.status]??invoice.status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{invoice.customer_id?customerNames.get(invoice.customer_id)??"Client":"Client non renseigné"}</p><p className="mt-1 text-xs text-muted-foreground">Émise le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.issue_date+"T12:00:00"))} · Échéance {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(invoice.due_date+"T12:00:00"))}</p></div>
@@ -105,6 +109,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
             </div>
             {invoiceItems.length ? <div className="mt-3 space-y-1 border-t pt-3">{invoiceItems.map(item=><div key={item.id} className="flex justify-between gap-3 text-sm"><span className="min-w-0"><span className="block">{item.description} × {item.quantity}</span><span className="block text-xs text-muted-foreground">PU {formatMoney(Number(item.unit_price_minor),invoice.currency as CurrencyCode)} · Remise {formatMoney(Number(item.discount_minor),invoice.currency as CurrencyCode)} · Taxe {Number(item.tax_rate_bps)/100}% ({formatMoney(Number(item.tax_minor),invoice.currency as CurrencyCode)})</span></span><span className="shrink-0 font-medium tabular-nums">{formatMoney(Number(item.line_total_minor),invoice.currency as CurrencyCode)}</span></div>)}</div> : null}
             {payments.length ? <div className="mt-3 border-t pt-3"><p className="mb-2 text-xs font-medium text-muted-foreground">Paiements enregistrés</p>{payments.map(payment=><div key={payment.id} className="flex flex-wrap justify-between gap-2 py-1 text-xs"><span>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(payment.received_at+"T12:00:00"))} · {paymentLabels[payment.payment_method]??payment.payment_method}{payment.reference?" · "+payment.reference:""}</span><span className="font-medium tabular-nums">{formatMoney(Number(payment.amount_minor),payment.currency as CurrencyCode)}</span></div>)}</div>:null}
+            {auditEvents.length ? <div className="mt-3 border-t pt-3"><p className="mb-1 text-xs font-medium text-muted-foreground">Historique d'audit</p>{auditEvents.map(event=><p key={event.id} className="text-xs text-muted-foreground">{event.action==="cancelled"?"Facture annulée":event.action} · {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(event.created_at))} · membre : {event.actor_id ? event.actor_id.slice(0,8) : "compte supprimé"}</p>)}</div> : null}
             {canManage&&invoice.status==="sent"&&paid===0 ? <div className="mt-3 flex justify-end border-t pt-3"><CancelInvoiceButton invoiceId={invoice.id}/></div> : null}
             {canManage&&balance>0&&invoice.status!=="cancelled" ? <form action={recordInvoicePayment} className="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-2 xl:grid-cols-4">
               <input type="hidden" name="invoice_id" value={invoice.id}/>
