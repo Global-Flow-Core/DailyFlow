@@ -234,3 +234,37 @@ export async function recordSalePayment(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/sales?success=payment-recorded");
 }
+
+
+export async function voidSaleDraft(formData: FormData) {
+  const saleId = readText(formData, "sale_id");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saleId)) {
+    redirect("/sales?error=invalid-items");
+  }
+
+  const context = await getActiveBusinessContext();
+  if (!context.activeLocation) redirect("/sales?error=no-location");
+
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  if (!permissions.has("sales.update")) redirect("/sales?error=forbidden");
+
+  const { error } = await context.supabase.rpc("void_sale_draft", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_sale_id: saleId,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/sales?error=forbidden");
+    if (error.message.includes("sale_not_draft")) redirect("/sales?error=already-completed");
+    redirect("/sales?error=cancel");
+  }
+
+  revalidatePath("/sales");
+  revalidatePath("/dashboard");
+  redirect("/sales?success=sale-cancelled");
+}
