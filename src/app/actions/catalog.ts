@@ -129,12 +129,16 @@ export async function updateProduct(formData: FormData) {
   const categoryId = readText(formData, "category_id");
   const unitCode = readText(formData, "unit_code") || "unit";
   const priceRaw = readText(formData, "price");
+  const lowStockRaw = readText(formData, "low_stock_threshold");
+  const lowStockInput = lowStockRaw === "" ? 0 : Number(lowStockRaw);
+  const lowStockThreshold = Math.round(lowStockInput * 1000) / 1000;
   const priceMinor = parseMinorAmount(priceRaw, context.activeOrganization.base_currency as CurrencyCode);
 
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)
       || name.length < 2 || name.length > 180 || unitCode.length > 24
       || sku.length > 64 || barcode.length > 64 || description.length > 1000
-      || priceMinor === null) {
+      || priceMinor === null || !Number.isFinite(lowStockInput) || lowStockInput < 0
+      || lowStockInput > 99999999 || Math.abs(lowStockInput - lowStockThreshold) > 0.000001) {
     redirect("/products?error=invalid");
   }
 
@@ -146,6 +150,7 @@ export async function updateProduct(formData: FormData) {
     category_id: categoryId || null,
     unit_code: unitCode,
     price_minor: priceMinor,
+    low_stock_threshold: lowStockThreshold,
     track_inventory: formData.get("track_inventory") === "on",
     is_active: formData.get("is_active") === "on",
   }).eq("id", productId).eq("organization_id", context.activeOrganization.id);
