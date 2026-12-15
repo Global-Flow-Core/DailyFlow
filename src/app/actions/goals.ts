@@ -1,0 +1,91 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { getUserPermissionCodes } from "@/lib/permissions";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+
+function textValue(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+async function getGoalContext() {
+  const context = await getActiveBusinessContext();
+  if (!context.activeLocation) redirect("/goals?error=no-location");
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("goals.manage")) redirect("/goals?error=forbidden");
+  return context;
+}
+
+export async function createGoal(formData: FormData) {
+  const context = await getGoalContext();
+  const title = textValue(formData, "title");
+  const description = textValue(formData, "description");
+  const type = textValue(formData, "goal_type");
+  const targetRaw = textValue(formData, "target_value");
+  const unit = textValue(formData, "unit_label");
+  const startsOn = textValue(formData, "starts_on");
+  const dueOn = textValue(formData, "due_on");
+  const target = Number(targetRaw);
+
+  if (title.length < 2 || title.length > 120 || description.length > 1000 ||
+      !["manual", "sales_count"].includes(type) ||
+      !/^(?:\d+)(?:\.\d{1,2})?$/.test(targetRaw) ||
+      !Number.isFinite(target) || target <= 0 || target > 99999999999999 ||
+      unit.length < 1 || unit.length > 24 || !validDate(startsOn) ||
+      !validDate(dueOn) || dueOn < startsOn) {
+    redirect("/goals?error=invalid");
+  }
+
+  const { error } = await context.supabase.rpc("create_goal", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_title: title,
+    p_description: description || null,
+    p_goal_type: type,
+    p_target_value: target,
+    p_unit_label: unit,
+    p_starts_on: startsOn,
+    p_due_on: dueOn,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/goals?error=forbidden");
+    redirect("/goals?error=save");
+  }
+  revalidatePath("/goals");
+  revalidatePath("/dashboard");
+  redirect("/goals?success=created");
+}
+
+export async function updateGoalProgress(formData: FormData) {
+  const context = await getGoalContext();
+  const goalId = textValue(formData, "goal_id");
+  const currentRaw = textValue(formData, "current_value");
+  const current = Number(currentRaw);
+  if (!/^[0-9a-f-]{36}$/i.test(goalId) ||
+      !/^(?:\d+)(?:\.\d{1,2})?$/.test(currentRaw) ||
+      !Number.isFinite(current) || current < 0 || current > 99999999999999) {
+    redirect("/goals?error=invalid");
+  }
+  const { error } = await context.supabase.rpc("update_manual_goal_progress", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_goal_id: goalId,
+    p_current_value: current,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/goals?error=forbidden");
+    redirect("/goals?error=update");
+  }
+  revalidatePath("/goals");
+  revalidatePath("/dashboard");
+  redirect("/goals?success=updated");
+}
