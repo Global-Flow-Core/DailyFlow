@@ -57,7 +57,7 @@ export function Topbar({
         <div className="flex items-center gap-1 sm:gap-2">
           <Link
             href="/locations"
-            className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
             aria-label="Gérer les établissements"
             title="Gérer les établissements"
           >
@@ -66,7 +66,7 @@ export function Topbar({
           {canOpenNotifications ? (
             <NotificationBell initialCount={unreadNotificationCount} organizationId={organizationId} userId={userId} />
           ) : null}
-          <Link href="/preferences" className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Personnaliser mon interface" title="Personnaliser mon interface"><Palette className="size-4" aria-hidden="true" /></Link>
+          <Link href="/preferences" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Personnaliser mon interface" title="Personnaliser mon interface"><Palette className="size-4" aria-hidden="true" /></Link>
           <ThemeToggle />
           <SignOutButton />
         </div>
