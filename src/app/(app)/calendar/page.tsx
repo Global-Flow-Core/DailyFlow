@@ -27,6 +27,18 @@ const eventTypes: Record<string, string> = {
   other: "Autre",
 };
 
+
+const eventColors: Record<string, string> = {
+  meeting: "border-blue-500 bg-blue-500/10 text-blue-700 dark:text-blue-300",
+  appointment: "border-violet-500 bg-violet-500/10 text-violet-700 dark:text-violet-300",
+  task: "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  deadline: "border-red-500 bg-red-500/10 text-red-700 dark:text-red-300",
+  training: "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  conference: "border-cyan-500 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
+  workday: "border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-300",
+  other: "border-slate-500 bg-slate-500/10 text-slate-700 dark:text-slate-300",
+};
+
 const inputClass = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm";
 
 function validMonth(value: string | undefined, fallback: string) {
@@ -239,7 +251,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                   <span className={`text-[11px] font-semibold sm:text-xs ${dayKey === today ? "text-primary" : "text-muted-foreground"}`}>{day}</span>
                   <div className="mt-1 space-y-1">
                     {dayEvents.slice(0, 2).map((event) => (
-                      <div key={event.id} title={event.title} className="truncate rounded bg-primary/10 px-1 py-0.5 text-[9px] font-medium text-primary sm:text-[10px]">
+                      <div key={event.id} title={event.title} className={`truncate rounded border-l-2 px-1 py-0.5 text-[9px] font-medium sm:text-[10px] ${eventColors[event.event_type] ?? eventColors.other}`}>
                         {localTime(event.starts_at, timezone)} {event.title}
                       </div>
                     ))}
@@ -254,7 +266,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
           {mode === "week" || mode === "day" ? <div className={mode === "week" ? "grid grid-cols-1 gap-2 sm:grid-cols-7" : "space-y-2"}>
             {visibleDays.map((dayKey) => {
               const dayEvents = displayEvents.filter((event) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(event.starts_at)) === dayKey);
-              return <section key={dayKey} className="min-h-28 rounded-xl border p-3"><p className="mb-2 text-sm font-semibold capitalize">{localDate(dayKey + "T12:00:00", timezone)}</p>{dayEvents.length ? dayEvents.map((event) => <div key={event.id} className="mb-2 rounded-lg border-l-4 border-primary bg-primary/5 p-2 text-sm"><p className="font-medium">{event.title}</p><p className="text-xs text-muted-foreground">{localTime(event.starts_at, timezone)} – {localTime(event.ends_at, timezone)}</p></div>) : <p className="text-xs text-muted-foreground">Rien de prévu</p>}</section>;
+              return <section key={dayKey} className="min-h-28 rounded-xl border p-3"><p className="mb-2 text-sm font-semibold capitalize">{localDate(dayKey + "T12:00:00", timezone)}</p>{dayEvents.length ? dayEvents.map((event) => <div key={event.id} className={`mb-2 rounded-lg border-l-4 p-2 text-sm ${eventColors[event.event_type] ?? eventColors.other}`}><p className="font-medium">{event.title}</p><p className="text-xs text-muted-foreground">{localTime(event.starts_at, timezone)} – {localTime(event.ends_at, timezone)}</p></div>) : <p className="text-xs text-muted-foreground">Rien de prévu</p>}</section>;
             })}
           </div> : null}
           <div className="border-t pt-4">
