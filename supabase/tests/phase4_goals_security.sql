@@ -104,6 +104,22 @@ begin
   if not exists(select 1 from pg_indexes where schemaname='public' and indexname='goal_notifications_once_per_type') then
     raise exception 'goal_notification_deduplication_index_missing';
   end if;
+  if not (select relrowsecurity from pg_class where oid='public.goal_audit_events'::regclass) then
+    raise exception 'goal_audit_rls_not_enabled';
+  end if;
+  if has_table_privilege('authenticated','public.goal_audit_events','INSERT')
+     or has_table_privilege('authenticated','public.goal_audit_events','UPDATE')
+     or has_table_privilege('authenticated','public.goal_audit_events','DELETE')
+     or has_table_privilege('anon','public.goal_audit_events','SELECT') then
+    raise exception 'goal_audit_direct_access_invalid';
+  end if;
+  if has_function_privilege('anon','private.capture_goal_audit_event()','EXECUTE')
+     or has_function_privilege('authenticated','private.capture_goal_audit_event()','EXECUTE') then
+    raise exception 'goal_audit_trigger_function_must_not_be_callable';
+  end if;
+  if (select count(*) from pg_trigger where tgrelid='public.goals'::regclass and tgname in ('goals_audit_after_insert','goals_audit_after_update','goals_audit_after_delete') and not tgisinternal) <> 3 then
+    raise exception 'goal_audit_triggers_missing';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
