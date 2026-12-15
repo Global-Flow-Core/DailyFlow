@@ -31,6 +31,7 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 ### Budgets
 - Création de budgets par catégorie, établissement et période.
 - Archivage contrôlé des budgets actifs, avec confirmation, conservation de l'historique et des dépenses réelles.
+- Modification du plafond et de la note d'un budget actif, avec journal d'audit avant/après consultable.
 - Réalisé calculé à partir des dépenses réelles correspondantes.
 - Indicateurs d'utilisation, dépassements et détection des périodes qui se chevauchent.
 
@@ -71,7 +72,7 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - [x] Annulation sécurisée des factures non réglées uniquement, avec confirmation utilisateur et journal d'audit (acteur, date, valeurs avant/après).
 - [ ] Modification contrôlée des factures et gestion des avoirs/remboursements pour les factures déjà partiellement ou totalement réglées.
 - [x] Archivage sécurisé des budgets actifs avec contrôle `finance.manage` et conservation de l'historique.
-- [ ] Modification des budgets (à traiter avec un historique de modifications et une règle stricte pour les périodes déjà consommées).
+- [x] Modification encadrée du plafond et de la note, sans changer la catégorie ni la période, avec historique avant/après. Les budgets archivés ne sont pas modifiables.
 - [x] Validation stricte des dates calendaires pour les dépenses et autres revenus (refus des dates impossibles, pas seulement du format ISO).
 - [x] Filtres de période, catégorie et mode de paiement dans les historiques de dépenses et revenus.
 - [x] Filtres de recherche par numéro, statuts et périodes dans les historiques de factures et devis.
@@ -101,7 +102,7 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 
 - Code : `integration/phase-3-finance-admin`.
 - Supabase de staging : `DailyFlow-Staging` (`katjcbyrkredpfytafue`).
-- Les migrations `20261215210000_cancel_unpaid_invoices_with_audit.sql` et `20261215230000_archive_budgets_with_permission.sql` sont appliquées à DailyFlow-Staging uniquement ; elles ajoutent respectivement le journal d'audit des annulations de factures et l'archivage sécurisé des budgets.
+- Les migrations `20261215210000_cancel_unpaid_invoices_with_audit.sql`, `20261215230000_archive_budgets_with_permission.sql` et `20261215240000_audit_budget_target_updates.sql` sont appliquées à DailyFlow-Staging uniquement ; elles ajoutent le journal d'audit des annulations de factures, l'archivage sécurisé des budgets et l'historique des modifications de plafonds.
 - Variables Vercel `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` configurées uniquement pour la Preview de `integration/phase-3-finance-admin`, pointant vers DailyFlow-Staging.
 - Variables de production et projet Supabase de production non modifiés.
 - Aucun déploiement manuel Vercel, aucun merge vers `main`, aucun déploiement de production.
