@@ -70,10 +70,21 @@ begin
     raise exception 'direct_sale_table_write_must_be_revoked';
   end if;
 
-  if not has_table_privilege('authenticated', 'public.sales', 'SELECT')
-     or not has_table_privilege('authenticated', 'public.sale_items', 'SELECT')
-     or not has_table_privilege('authenticated', 'public.sale_payments', 'SELECT') then
-    raise exception 'authenticated_sale_read_grants_missing';
+  if not has_column_privilege('authenticated', 'public.sales', 'id', 'SELECT')
+     or not has_column_privilege('authenticated', 'public.sales', 'status', 'SELECT')
+     or not has_column_privilege('authenticated', 'public.sale_items', 'id', 'SELECT')
+     or not has_column_privilege('authenticated', 'public.sale_items', 'quantity', 'SELECT')
+     or not has_column_privilege('authenticated', 'public.sale_payments', 'status', 'SELECT') then
+    raise exception 'authenticated_operational_sale_read_grants_missing';
+  end if;
+
+  if has_column_privilege('authenticated', 'public.sales', 'total_minor', 'SELECT')
+     or has_column_privilege('authenticated', 'public.sales', 'paid_minor', 'SELECT')
+     or has_column_privilege('authenticated', 'public.sale_items', 'unit_price_minor', 'SELECT')
+     or has_column_privilege('authenticated', 'public.sale_items', 'line_total_minor', 'SELECT')
+     or has_column_privilege('authenticated', 'public.sale_payments', 'amount_minor', 'SELECT')
+     or has_column_privilege('authenticated', 'public.sale_payments', 'payment_method', 'SELECT') then
+    raise exception 'sensitive_sale_financial_columns_must_remain_restricted';
   end if;
 end
 $$;
