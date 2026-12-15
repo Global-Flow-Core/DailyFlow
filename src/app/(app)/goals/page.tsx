@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, Flag, Target, TrendingUp } from "lucide-react";
 
-import { addGoalTeamMember, assignGoalToMember, assignGoalToTeam, createGoal, createGoalTeam, updateGoalProgress } from "@/app/actions/goals";
+import { addGoalTeamMember, archiveGoalTeam, assignGoalToMember, assignGoalToTeam, createGoal, createGoalTeam, removeGoalTeamMember, updateGoalProgress } from "@/app/actions/goals";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,8 @@ const errors: Record<string, string> = {
   team: "Création d’équipe impossible.",
   "team-member": "Ajout du membre impossible.",
   "team-assign": "Affectation collective impossible.",
+  "team-member-remove": "Impossible de retirer ce membre de l’équipe.",
+  "team-archive": "Impossible d’archiver cette équipe.",
 };
 
 function dateLabel(value: string) {
@@ -85,7 +87,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   }));
   const metricValues = new Map(metricResults);
 
-  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult] = await Promise.all([
+  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult, leaderboardResult] = await Promise.all([
     context.supabase.from("goal_assignments").select("goal_id,user_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
     canManage ? context.supabase.rpc("list_goal_members", { p_organization_id: context.activeOrganization.id }) : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_teams").select("id,name,description").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name"),
@@ -93,12 +95,14 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     context.supabase.from("goal_team_assignments").select("goal_id,team_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
     context.supabase.from("goal_audit_events").select("id,goal_id,event_type,old_values,new_values,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).order("created_at", { ascending: false }).limit(100),
     permissions.has("stock.read") ? context.supabase.from("products").select("id,name,unit_code").eq("organization_id", context.activeOrganization.id).eq("track_inventory", true).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
+    canManage ? context.supabase.rpc("get_goal_leaderboard", { p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
   ]);
   if (assignmentsResult.error) throw new Error("Impossible de charger les affectations des objectifs.");
   if (membersResult.error) throw new Error("Impossible de charger les membres disponibles.");
   if (teamsResult.error || teamMembersResult.error || teamAssignmentsResult.error) throw new Error("Impossible de charger les équipes.");
   if (auditResult.error) throw new Error("Impossible de charger l’historique des objectifs.");
   if (productsResult.error) throw new Error("Impossible de charger les produits suivis en stock.");
+  if (leaderboardResult.error) throw new Error("Impossible de charger le classement des objectifs.");
   const stockProducts = productsResult.data ?? [];
   const stockProductLabels = new Map(stockProducts.map((product) => [product.id, product.name]));
   type GoalMember = { user_id: string; email: string; role_name: string };
@@ -144,7 +148,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
       {params.success === "created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">L&#39;objectif a été créé.</p> : null}
       {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La progression a été mise à jour.</p> : null}
       {params.success === "assigned" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">L’objectif a été attribué au membre sélectionné.</p> : null}
-      {params.success === "team-created" || params.success === "team-member" || params.success === "team-assigned" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">{params.success === "team-created" ? "Équipe créée." : params.success === "team-member" ? "Membre ajouté à l’équipe." : "Objectif attribué à l’équipe."}</p> : null}
+      {params.success === "team-created" || params.success === "team-member" || params.success === "team-assigned" || params.success === "team-member-removed" || params.success === "team-archived" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">{params.success === "team-created" ? "Équipe créée." : params.success === "team-member" ? "Membre ajouté à l’équipe." : params.success === "team-assigned" ? "Objectif attribué à l’équipe." : params.success === "team-member-removed" ? "Membre retiré de l’équipe." : "Équipe archivée."}</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -179,6 +183,21 @@ export default async function GoalsPage({ searchParams }: PageProps) {
 
       {canManage ? (
         <Card>
+          <CardHeader><CardTitle className="text-base">Classement des performances</CardTitle><CardDescription>Classement des membres selon les objectifs qui leur sont attribués dans cet établissement. Les objectifs d’équipe comptent pour chaque membre actif de l’équipe.</CardDescription></CardHeader>
+          <CardContent>
+            {leaderboardResult.data?.length ? <div className="space-y-2">{leaderboardResult.data.map((entry, index) => (
+              <div key={entry.user_id} className="flex items-center gap-3 rounded-lg border p-3">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold">{index + 1}</span>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{entry.email ?? "Membre"}</p><p className="text-xs text-muted-foreground">{entry.completed_goals} objectif(s) atteint(s) sur {entry.assigned_goals} attribué(s)</p></div>
+                <div className="w-20 shrink-0 text-right"><p className="text-sm font-semibold tabular-nums">{Number(entry.completion_rate).toLocaleString("fr-FR")}%</p><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: Math.max(0, Math.min(100, Number(entry.completion_rate))) + "%" }}/></div></div>
+              </div>
+            ))}</div> : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Le classement apparaîtra lorsque des objectifs seront attribués à des membres.</p>}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {canManage ? (
+        <Card>
           <CardHeader><CardTitle className="text-base">Équipes et objectifs collectifs</CardTitle><CardDescription>Créez des équipes à partir des comptes actifs de l’entreprise, puis attribuez-leur des objectifs communs.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
             <form action={createGoalTeam} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
@@ -190,7 +209,8 @@ export default async function GoalsPage({ searchParams }: PageProps) {
               const memberIds = teamMembersByTeam.get(team.id) ?? [];
               return <div key={team.id} className="rounded-lg border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{team.name}</p>{team.description ? <p className="text-xs text-muted-foreground">{team.description}</p> : null}</div><Badge variant="secondary">{memberIds.length} membre(s)</Badge></div>
-                <p className="mt-2 text-xs text-muted-foreground">{memberIds.map((id) => memberLabels.get(id) ?? "Membre").join(", ") || "Aucun membre"}</p>
+                <div className="mt-2 flex flex-wrap gap-2">{memberIds.length ? memberIds.map((id) => <span key={id} className="inline-flex items-center gap-2 rounded-full bg-secondary px-2.5 py-1 text-xs">{memberLabels.get(id) ?? "Membre"}<form action={removeGoalTeamMember}><input type="hidden" name="team_id" value={team.id}/><input type="hidden" name="user_id" value={id}/><button type="submit" aria-label={"Retirer " + (memberLabels.get(id) ?? "ce membre")} className="font-semibold text-destructive hover:underline">×</button></form></span>) : <span className="text-xs text-muted-foreground">Aucun membre</span>}</div>
+                <form action={archiveGoalTeam} className="mt-3"><input type="hidden" name="team_id" value={team.id}/><Button type="submit" size="sm" variant="destructive">Archiver l’équipe</Button></form>
                 <form action={addGoalTeamMember} className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <input type="hidden" name="team_id" value={team.id}/>
                   <select name="user_id" required defaultValue="" className="h-10 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-sm"><option value="" disabled>Ajouter un membre actif…</option>{goalMembers.filter((member) => !memberIds.includes(member.user_id)).map((member) => <option key={member.user_id} value={member.user_id}>{member.email} · {member.role_name}</option>)}</select>
