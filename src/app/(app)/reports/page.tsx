@@ -24,10 +24,12 @@ type ReportSummary = {
   invoice_received_minor: string | number;
   other_revenue_minor: string | number;
   expenses_minor: string | number;
+  invoice_refunds_minor: string | number;
   sales_payment_count: string | number;
   invoice_payment_count: string | number;
   other_revenue_count: string | number;
   expense_count: string | number;
+  invoice_refund_count: string | number;
 };
 
 function dateInTimezone(timeZone: string): string {
@@ -63,10 +65,12 @@ function emptySummary(): ReportSummary {
     invoice_received_minor: 0,
     other_revenue_minor: 0,
     expenses_minor: 0,
+    invoice_refunds_minor: 0,
     sales_payment_count: 0,
     invoice_payment_count: 0,
     other_revenue_count: 0,
     expense_count: 0,
+    invoice_refund_count: 0,
   };
 }
 
@@ -184,7 +188,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
           ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(bucketFrom + "T00:00:00Z"))
           : `${bucketFrom.slice(8, 10)}/${bucketFrom.slice(5, 7)}–${bucketTo.slice(8, 10)}/${bucketTo.slice(5, 7)}`,
         receipts: Number(receipts),
-        expenses: Number(BigInt(bucket.expenses_minor ?? 0)),
+        expenses: Number(BigInt(bucket.expenses_minor ?? 0) + BigInt(bucket.invoice_refunds_minor ?? 0)),
       };
     }),
   );
@@ -193,8 +197,10 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const invoiceReceived = BigInt(summary.invoice_received_minor ?? 0);
   const otherRevenue = BigInt(summary.other_revenue_minor ?? 0);
   const expenses = BigInt(summary.expenses_minor ?? 0);
+  const invoiceRefunds = BigInt(summary.invoice_refunds_minor ?? 0);
+  const cashOutflows = expenses + invoiceRefunds;
   const cashInflows = salesReceived + invoiceReceived + otherRevenue;
-  const cashMovement = cashInflows - expenses;
+  const cashMovement = cashInflows - cashOutflows;
   const currency = context.activeOrganization.base_currency as CurrencyCode;
 
   const entries = [
@@ -224,6 +230,13 @@ export default async function ReportsPage({ searchParams }: PageProps) {
       amount: expenses,
       count: BigInt(summary.expense_count ?? 0),
       description: "Dépenses enregistrées sur la période.",
+      icon: ArrowDownRight,
+    },
+    {
+      label: "Remboursements de factures",
+      amount: invoiceRefunds,
+      count: BigInt(summary.invoice_refund_count ?? 0),
+      description: "Sorties réellement remboursées au titre des avoirs.",
       icon: ArrowDownRight,
     },
   ];
@@ -306,9 +319,9 @@ export default async function ReportsPage({ searchParams }: PageProps) {
         <Card>
           <CardContent className="flex items-center justify-between p-5">
             <div>
-              <p className="text-sm text-muted-foreground">Total des dépenses</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(expenses, currency)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{countLabel(BigInt(summary.expense_count ?? 0))}</p>
+              <p className="text-sm text-muted-foreground">Total des sorties</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(cashOutflows, currency)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Dépenses + remboursements ({countLabel(BigInt(summary.expense_count ?? 0) + BigInt(summary.invoice_refund_count ?? 0))})</p>
             </div>
             <span className="rounded-lg bg-secondary p-3 text-primary"><ArrowDownRight className="size-5" /></span>
           </CardContent>
@@ -318,7 +331,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
             <div>
               <p className="text-sm text-muted-foreground">Mouvement net de trésorerie</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(cashMovement, currency)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Encaissements moins dépenses</p>
+              <p className="mt-1 text-xs text-muted-foreground">Encaissements moins dépenses et remboursements</p>
             </div>
             <span className="rounded-lg bg-secondary p-3 text-primary"><ChartNoAxesCombined className="size-5" /></span>
           </CardContent>
@@ -334,6 +347,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
           { label: "Factures", value: Number(invoiceReceived), color: "var(--chart-2)" },
           { label: "Autres revenus", value: Number(otherRevenue), color: "var(--chart-3)" },
           { label: "Dépenses", value: Number(expenses), color: "var(--chart-5)" },
+          { label: "Remboursements", value: Number(invoiceRefunds), color: "var(--chart-4)" },
         ]}
       />
 
