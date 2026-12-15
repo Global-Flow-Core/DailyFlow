@@ -95,7 +95,7 @@ begin
  order by s.completed_goals desc,case when s.assigned_goals=0 then 0 else s.completed_goals::numeric/s.assigned_goals end desc,s.assigned_goals desc,u.email asc
  limit p_limit;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_goal_leaderboard(p_organization_id uuid, p_location_id uuid, p_limit integer DEFAULT 10)
  RETURNS TABLE(user_id uuid, email text, assigned_goals bigint, completed_goals bigint, completion_rate numeric)
@@ -147,7 +147,7 @@ begin
  order by coalesce(s.completed_goals,0) desc,case when coalesce(s.assigned_goals,0)=0 then 0 else s.completed_goals::numeric/s.assigned_goals end desc,coalesce(s.assigned_goals,0) desc,u.email asc
  limit p_limit;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_organization_goal_leaderboard(p_organization_id uuid, p_limit integer DEFAULT 10)
  RETURNS TABLE(user_id uuid, email text, assigned_goals bigint, completed_goals bigint, completion_rate numeric)
@@ -197,7 +197,7 @@ begin
  order by s.completed_goals desc,case when s.assigned_goals=0 then 0 else s.completed_goals::numeric/s.assigned_goals end desc,s.assigned_goals desc,u.email asc
  limit p_limit;
 end;
-$function$
+$function$;
 
 revoke all on function public.get_goal_leaderboard(uuid,uuid,integer) from public,anon;
 grant execute on function public.get_goal_leaderboard(uuid,uuid,integer) to authenticated,service_role;
