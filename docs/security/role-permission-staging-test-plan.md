@@ -139,3 +139,18 @@ Contrôle en lecture seule du projet isolé `DailyFlow-Staging` (`katjcbyrkredpf
 La protection SQL des colonnes financières est maintenant confirmée sur le staging, contrairement au constat historique du 14 décembre. Le document conserve ce constat comme historique, mais les privilèges actuels observés sont corrigés sur l'environnement isolé.
 
 Restent bloquants avant validation complète : créer/activer des membres de test pour les rôles `manager`, `employee` et `viewer`, exécuter les scénarios PostgREST/RPC avec leurs vrais JWT, revoir les fonctions SECURITY DEFINER signalées, activer la protection des mots de passe compromis et effectuer les tests interactifs authentifiés. Ne pas appliquer ces changements au projet Supabase de production.
+
+
+### Revue complémentaire des alertes SECURITY DEFINER et tables sans policy — 15 décembre 2026
+
+Contrôles de privilèges effectués en lecture seule sur le staging :
+
+- `private.document_counters`, `public.dailyflow_product_feedback` et `public.invitation_locations` ne disposent d'aucune policy RLS, mais les privilèges de table observés sont accordés uniquement à `service_role`. Aucun droit de table n'a été trouvé pour `anon` ou `authenticated`. L'alerte RLS sans policy est donc cohérente avec un accès serveur uniquement ; conserver cette restriction.
+- `public.process_calendar_reminders()` est exécutable par `service_role` uniquement ; ni `anon` ni `authenticated` ne peuvent l'appeler. Le traitement planifié n'est donc pas exposé aux utilisateurs connectés.
+- `public.current_platform_admin_level()` est accessible à `authenticated` et non à `anon`. Sa fonction SQL délègue à `private.current_platform_admin_level()` ; conserver l'examen de la fonction privée et de son contrôle d'identité.
+- `public.get_public_feedback_form(uuid)` et `public.submit_customer_feedback(...)` sont exécutables par `anon` et `authenticated`, conformément au parcours public d'avis. Leur exposition est intentionnelle, mais leur résistance au spam, aux appels automatisés et à l'énumération d'organisations doit encore être validée.
+- Les 45 fonctions SECURITY DEFINER signalées pour `authenticated` ne doivent pas être supprimées en bloc : plusieurs sont des RPC métier nécessaires. Chaque fonction doit être revue selon son contrôle `auth.uid()`, appartenance organisationnelle, permission métier, établissement et validation des paramètres. Les 48 fonctions SECURITY DEFINER du schéma public possèdent un `search_path` fixe.
+
+### CI du commit d'audit
+
+Le commit `de1a7832d6f42fd58ad52b53814528c0fe8f3a69` a passé ESLint, TypeScript, Vitest et la compilation Next.js. La mise à jour de ce document déclenche une nouvelle CI sur la branche d'intégration.
