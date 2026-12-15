@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Package, Tags } from "lucide-react";
 
-import { createProduct } from "@/app/actions/catalog";
+import { createProduct, updateProduct } from "@/app/actions/catalog";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
   const categoriesPromise = context.supabase.from("product_categories").select("id, name, is_active").eq("organization_id", context.activeOrganization.id).order("name");
   const productsPromise = context.supabase
     .from("products")
-    .select("id, name, sku, barcode, category_id, unit_code, price_minor, track_inventory, is_active, created_at")
+    .select("id, name, sku, barcode, category_id, unit_code, price_minor, track_inventory, is_active, description, created_at")
     .eq("organization_id", context.activeOrganization.id)
     .order("name");
   const [productsResult, categoriesResult] = await Promise.all([productsPromise, categoriesPromise]);
@@ -88,6 +88,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
         }
       />
 
+      {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le produit a été mis à jour.</p> : null}
       {params.success === "created" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           Le produit a été ajouté au catalogue.
@@ -228,6 +229,29 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                         <p className="mt-0.5 text-xs text-muted-foreground">
                           {product.sku || "Sans SKU"}{product.barcode ? " · " + product.barcode : ""}
                         </p>
+                        {canManage ? (
+                          <details className="mt-2 max-w-lg rounded-lg border border-border/70 p-2">
+                            <summary className="cursor-pointer text-xs font-medium text-primary">Modifier le produit</summary>
+                            <form action={updateProduct} className="mt-3 grid gap-2 sm:grid-cols-2">
+                              <input type="hidden" name="product_id" value={product.id} />
+                              <label className="grid gap-1 text-xs">Nom<Input name="name" required minLength={2} maxLength={180} defaultValue={product.name} /></label>
+                              <label className="grid gap-1 text-xs">SKU<Input name="sku" maxLength={64} defaultValue={product.sku ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Code-barres<Input name="barcode" maxLength={64} defaultValue={product.barcode ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Catégorie
+                                <select name="category_id" defaultValue={product.category_id ?? ""} className="h-9 rounded-md border border-input bg-card px-2 text-sm">
+                                  <option value="">Sans catégorie</option>
+                                  {categories.filter((category) => category.is_active).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                                </select>
+                              </label>
+                              <label className="grid gap-1 text-xs">Prix ({currency})<Input name="price" type="number" min="0" step={exponent === 0 ? "1" : "0.01"} required defaultValue={(Number(product.price_minor) / 10 ** exponent).toFixed(exponent)} /></label>
+                              <label className="grid gap-1 text-xs">Unité<Input name="unit_code" maxLength={24} defaultValue={product.unit_code} /></label>
+                              <label className="grid gap-1 text-xs sm:col-span-2">Description<Input name="description" maxLength={1000} defaultValue={product.description ?? ""} /></label>
+                              <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="track_inventory" defaultChecked={product.track_inventory} className="size-4 accent-primary" /> Suivi du stock</label>
+                              <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="is_active" defaultChecked={product.is_active} className="size-4 accent-primary" /> Produit actif</label>
+                              <div className="sm:col-span-2"><Button size="sm" type="submit">Enregistrer les modifications</Button></div>
+                            </form>
+                          </details>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {product.category_id ? categoryNames.get(product.category_id) ?? "—" : "—"}
