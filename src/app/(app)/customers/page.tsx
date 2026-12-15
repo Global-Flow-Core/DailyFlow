@@ -31,7 +31,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
     ),
     context.supabase
       .from("customers")
-      .select("id, customer_type, name, company_name, email, phone, tax_number, city, country_code, is_active, created_at")
+      .select("id, customer_type, name, company_name, email, phone, tax_number, address_line, city, country_code, notes, is_active, created_at")
       .eq("organization_id", context.activeOrganization.id)
       .order("name"),
   ]);
@@ -266,7 +266,9 @@ export default async function CustomersPage({ searchParams }: PageProps) {
                               <label className="grid gap-1 text-xs">E-mail<Input name="email" type="email" defaultValue={customer.email ?? ""} /></label>
                               <label className="grid gap-1 text-xs">Téléphone<Input name="phone" maxLength={40} defaultValue={customer.phone ?? ""} /></label>
                               <label className="grid gap-1 text-xs">Numéro fiscal<Input name="tax_number" maxLength={80} defaultValue={customer.tax_number ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Adresse<Input name="address_line" maxLength={240} defaultValue={customer.address_line ?? ""} /></label>
                               <label className="grid gap-1 text-xs">Ville<Input name="city" maxLength={120} defaultValue={customer.city ?? ""} /></label>
+                              <label className="grid gap-1 text-xs">Notes<Input name="notes" maxLength={1000} defaultValue={customer.notes ?? ""} /></label>
                               <label className="grid gap-1 text-xs">Pays<Input name="country_code" maxLength={2} defaultValue={customer.country_code ?? context.activeOrganization.country_code} /></label>
                               <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="is_active" defaultChecked={customer.is_active} className="size-4 accent-primary" /> Client actif</label>
                               <Button size="sm" type="submit">Enregistrer</Button>
