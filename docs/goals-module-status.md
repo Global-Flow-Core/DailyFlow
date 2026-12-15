@@ -37,7 +37,8 @@ Branche de développement : `integration/phase-3-finance-admin`
 - Les affectations, notifications, équipes et historiques sont filtrés par les permissions de domaine de l’objectif ; un membre sans accès finance ou stock ne peut pas consulter les métadonnées de ces objectifs.
 - L’ajout d’un membre à une équipe déjà affectée à un objectif vérifie également ses permissions avant de l’autoriser.
 - Une notification personnelle est créée à chaque attribution et apparaît dans le centre de notifications existant.
-- Un traitement planifié toutes les heures envoie les rappels trois jours avant l'échéance, les alertes de retard et les alertes d'objectif atteint.
+- Un traitement planifié toutes les heures recalcule les objectifs automatiques de ventes, chiffre d’affaires, dépenses et stock ; il envoie les rappels trois jours avant l'échéance, les alertes de retard, d'objectif atteint et de dépassement de plafond de dépenses.
+- Les rappels et alertes incluent les membres affectés directement et les membres des équipes affectées.
 - Les objectifs automatiques de ventes sont recalculés par le traitement planifié et passent à « atteint » lorsque la cible est atteinte.
 - Les alertes sont dédupliquées par objectif, destinataire et type.
 - L’historique des objectifs est protégé par RLS et consultable par les utilisateurs disposant de `goals.read` sur l’établissement autorisé. Les écritures directes sont interdites ; les événements sont générés par des triggers privés.
@@ -55,13 +56,14 @@ Branche de développement : `integration/phase-3-finance-admin`
 
 ## Environnement et validation
 
-- Migrations `20261215250000_company_goals_foundation.sql` à `20261215360000_goal_owner_assignment_permissions.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage et protection des métadonnées.
+- Migrations `20261215250000_company_goals_foundation.sql` à `20261215370000_goal_finance_stock_automation.sql` appliquées à DailyFlow-Staging uniquement, y compris les nouvelles migrations de métriques, permissions d’affichage, protection des métadonnées et automatisation des objectifs financiers/stock.
 - Vérification SQL complémentaire des notifications : RLS activé, lecture contrôlée, écritures directes refusées et RPC de lecture réservée aux utilisateurs authentifiés.
 - Traitement planifié confirmé dans `cron.job` : actif, exécution chaque heure. Appel manuel de vérification effectué en staging.
 - Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
 - Vérification SQL des équipes : RLS sur les trois tables, écritures directes refusées, fonctions RPC sécurisées et accès authentifié contrôlé.
 - Vérification SQL de l’historique : RLS activé, lecture autorisée, insertions/modifications directes refusées, triggers installés et fonction privée non exécutable par les clients.
 - Vérification SQL des nouveaux objectifs automatiques : RPC sécurisée, accès `anon` refusé, droits authentifiés contrôlés, RLS des objectifs, affectations, notifications et historiques vérifié.
+- Test réel en staging : un administrateur ayant accès aux stocks voit les objectifs de stock, mais ne voit pas les objectifs financiers sans permission finance ; l’affectation d’un objectif stock à son équipe est acceptée et l’affectation d’un objectif financier est refusée.
 - Vérifications SQL effectuées : RLS activé, lecture authentifiée autorisée, écritures directes refusées, RPC réservées aux utilisateurs authentifiés, fonctions SECURITY DEFINER avec `search_path` vide.
 - Aucune modification de Supabase production, aucun merge et aucun déploiement production.
 - Les tests CI et la recette manuelle sur Preview restent requis avant validation utilisateur.
