@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Boxes, History, MapPin, Package } from "lucide-react";
 
-import { recordInventoryMovement } from "@/app/actions/inventory";
+import { recordInventoryMovement, transferInventory } from "@/app/actions/inventory";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,6 +66,8 @@ export default async function StockPage({ searchParams }: PageProps) {
     invalid: "Vérifiez le produit, le type de mouvement et la quantité.",
     insufficient: "Le stock disponible est insuffisant pour cette opération.",
     save: "Le mouvement n'a pas pu être enregistré. Réessayez.",
+    "transfer-invalid": "Vérifiez le produit, l’établissement de destination et la quantité du transfert.",
+    "transfer-insufficient": "Le stock disponible est insuffisant pour effectuer ce transfert.",
   };
 
   if (!context.activeLocation) {
@@ -174,6 +176,7 @@ export default async function StockPage({ searchParams }: PageProps) {
         }
       />
 
+      {params.success === "transferred" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le transfert a été effectué. Les deux établissements et leurs historiques de stock ont été mis à jour.</p> : null}
       {params.success === "movement-recorded" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           Le mouvement de stock a été enregistré.
@@ -344,6 +347,48 @@ export default async function StockPage({ searchParams }: PageProps) {
             )}
           </CardContent>
         </Card>
+        {context.locations.length > 1 ? (
+          <Card className="overflow-hidden border-border/70 shadow-sm">
+            <CardHeader className="border-b bg-gradient-to-r from-muted/30 to-chart-2/[0.04]">
+              <CardTitle className="text-base">Transférer du stock</CardTitle>
+              <CardDescription>Déplacez des quantités entre deux établissements accessibles. Le retrait et l’entrée sont enregistrés dans une seule transaction.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {activeProducts.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Aucun produit suivi en stock à transférer.</p>
+              ) : (
+                <form action={transferInventory} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    Produit *
+                    <select name="product_id" required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                      {activeProducts.map((product) => <option key={product.id} value={product.id}>{product.name}{product.sku ? " · " + product.sku : ""}</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    Établissement de destination *
+                    <select name="destination_location_id" required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                      <option value="">Choisir un établissement</option>
+                      {context.locations.filter((location) => location.id !== locationId).map((location) => (
+                        <option key={location.id} value={location.id}>{location.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    Quantité à transférer *
+                    <Input name="quantity" type="number" min="0.001" step="0.001" required placeholder="Ex. 5" />
+                  </label>
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    Note
+                    <Input name="note" maxLength={500} placeholder="Motif ou référence" />
+                  </label>
+                  <div className="sm:col-span-2 xl:col-span-4">
+                    <Button type="submit">Confirmer le transfert</Button>
+                  </div>
+                </form>
+              )}
+            </CardContent>
+          </Card>
+        ) : null}
       ) : (
         <Card>
           <CardContent className="flex items-center gap-3 p-4">
