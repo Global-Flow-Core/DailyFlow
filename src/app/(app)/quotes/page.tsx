@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, FileText } from "lucide-react";
 
 import { convertQuoteToInvoice, createQuote, updateQuoteStatus } from "@/app/actions/finance";
+import { DocumentItemsEditor } from "@/components/finance/document-items-editor";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ export default async function QuotesPage({ searchParams }: PageProps) {
   const quotes=quotesData??[];
   const customers=customersData??[];
   const quoteIds=quotes.map(item=>item.id);
-  const {data:itemRows,error:itemError}=quoteIds.length ? await context.supabase.from("quote_items").select("id,quote_id,description,quantity,line_total_minor").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("quote_id",quoteIds) : {data:[],error:null};
+  const {data:itemRows,error:itemError}=quoteIds.length ? await context.supabase.from("quote_items").select("id,quote_id,description,quantity,unit_price_minor,discount_minor,tax_rate_bps,tax_minor,line_total_minor").eq("organization_id",context.activeOrganization.id).eq("location_id",context.activeLocation.id).in("quote_id",quoteIds) : {data:[],error:null};
   if (itemError) throw new Error("Impossible de charger les lignes des devis.");
   const customerNames=new Map(customers.map(customer=>[customer.id,customer.company_name||customer.name]));
   const itemsByQuote=new Map<string,typeof itemRows>();
@@ -66,15 +67,13 @@ export default async function QuotesPage({ searchParams }: PageProps) {
     {canManage ? <Card><CardHeader><CardTitle className="text-base">Créer un devis</CardTitle><CardDescription>Le devis est envoyé dès sa création. Son numéro est attribué automatiquement.</CardDescription></CardHeader><CardContent>
       <form action={createQuote} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <label className="grid gap-1.5 text-sm font-medium">Client (facultatif)<select name="customer_id" defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="">Client non renseigné</option>{customers.map(customer=><option key={customer.id} value={customer.id}>{customer.company_name||customer.name}</option>)}</select></label>
-        <label className="grid gap-1.5 text-sm font-medium">Désignation *<Input name="description" required maxLength={250} placeholder="Prestation ou produit"/></label>
-        <label className="grid gap-1.5 text-sm font-medium">Quantité *<Input name="quantity" type="number" min="0.001" max="1000000" step="0.001" defaultValue="1" required/></label>
-        <label className="grid gap-1.5 text-sm font-medium">Prix unitaire ({currency}) *<Input name="unit_price" type="number" min="0.01" step={currency==="XOF"||currency==="XAF"?"1":"0.01"} required/></label>
+        <DocumentItemsEditor currency={currency} documentLabel="devis" />
         <label className="grid gap-1.5 text-sm font-medium">Date d&apos;émission *<Input name="issue_date" type="date" required/></label>
         <label className="grid gap-1.5 text-sm font-medium">Valide jusqu&apos;au *<Input name="valid_until" type="date" required/></label>
         <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">Notes<Input name="notes" maxLength={1000} placeholder="Conditions ou précisions facultatives"/></label>
         <div className="sm:col-span-2 xl:col-span-3"><Button type="submit">Créer et envoyer le devis</Button></div>
       </form>
-      <p className="mt-3 text-xs text-muted-foreground">Cette première version crée une ligne par devis. L&apos;éditeur multi-lignes, les taxes et les remises détaillées seront ajoutés ensuite.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Les montants définitifs, remises et taxes sont recalculés et validés par le serveur avant émission.</p>
     </CardContent></Card>:null}
 
     <Card><CardHeader><CardTitle className="text-base">Historique des devis</CardTitle><CardDescription>{quotes.length} devis affiché(s), maximum 200 pour cet établissement.</CardDescription></CardHeader><CardContent>
@@ -88,7 +87,7 @@ export default async function QuotesPage({ searchParams }: PageProps) {
               <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{quote.quote_number}</p><Badge variant={quote.status==="accepted"?"default":quote.status==="rejected"||quote.status==="cancelled"?"destructive":"outline"}>{status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{quote.customer_id?customerNames.get(quote.customer_id)??"Client":"Client non renseigné"}</p><p className="mt-1 text-xs text-muted-foreground">Émis le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(quote.issue_date+"T12:00:00"))} · Valide jusqu&apos;au {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium"}).format(new Date(quote.valid_until+"T12:00:00"))}</p></div>
               <p className="text-lg font-semibold tabular-nums">{formatMoney(Number(quote.total_minor),quote.currency as CurrencyCode)}</p>
             </div>
-            {items.length?<div className="mt-3 space-y-1 border-t pt-3">{items.map(item=><div key={item.id} className="flex justify-between gap-3 text-sm"><span>{item.description} × {item.quantity}</span><span className="font-medium tabular-nums">{formatMoney(Number(item.line_total_minor),quote.currency as CurrencyCode)}</span></div>)}</div>:null}
+            {items.length?<div className="mt-3 space-y-1 border-t pt-3">{items.map(item=><div key={item.id} className="flex justify-between gap-3 text-sm"><span className="min-w-0"><span className="block">{item.description} × {item.quantity}</span><span className="block text-xs text-muted-foreground">PU {formatMoney(Number(item.unit_price_minor),quote.currency as CurrencyCode)} · Remise {formatMoney(Number(item.discount_minor),quote.currency as CurrencyCode)} · Taxe {Number(item.tax_rate_bps)/100}% ({formatMoney(Number(item.tax_minor),quote.currency as CurrencyCode)})</span></span><span className="shrink-0 font-medium tabular-nums">{formatMoney(Number(item.line_total_minor),quote.currency as CurrencyCode)}</span></div>)}</div>:null}
             {canManage&&quote.status==="sent"&&!expired?<div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
               <form action={updateQuoteStatus}><input type="hidden" name="quote_id" value={quote.id}/><input type="hidden" name="new_status" value="accepted"/><Button size="sm" type="submit">Accepter</Button></form>
               <form action={updateQuoteStatus}><input type="hidden" name="quote_id" value={quote.id}/><input type="hidden" name="new_status" value="rejected"/><Button size="sm" variant="outline" type="submit">Refuser</Button></form>
