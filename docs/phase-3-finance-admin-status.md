@@ -9,7 +9,7 @@ Branche : `integration/phase-3-finance-admin`
 
 Un défaut a été corrigé pendant l'audit : la validation des dates personnalisées de la page Finances utilisait une expression régulière incorrectement échappée, ce qui rejetait les dates valides. La validation utilise maintenant le motif ISO correct. Les formulaires de factures et devis ont été étendus aux lignes multiples avec remises et taxes ; des vues A4 imprimables permettent l'enregistrement PDF depuis le navigateur.
 
-Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Aucun changement de production, merge vers `main` ou déploiement manuel.
+Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` : journal d'audit et RPC d'annulation des factures non réglées. Aucun changement de production, merge vers `main` ou déploiement manuel.
 
 ## Fonctionnalités déjà présentes dans le code
 
@@ -37,6 +37,8 @@ Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Au
 - Lignes de facture stockées séparément.
 - Paiements partiels et suivi du solde restant.
 - Historique des règlements et statuts.
+- Annulation des factures non réglées uniquement, après confirmation ; la base refuse l'annulation si un paiement a déjà été reçu.
+- Journal d'audit des annulations avec acteur, horodatage et état avant/après, consultable avec `finance.read`.
 
 ### Devis
 - Création et numérotation automatique.
@@ -64,9 +66,11 @@ Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Au
 - [x] Éditeur multi-lignes pour les factures et devis (jusqu'à 100 lignes par document).
 - [x] Remises et taxes par ligne, recalculées et validées côté serveur avec arrondis en unités monétaires mineures.
 - [x] Vue imprimable A4 des factures et devis, avec action « Imprimer / Enregistrer en PDF » du navigateur. Le PDF est produit par la fonction d'impression du navigateur, pas par un moteur PDF serveur.
-- [x] Annulation sécurisée des factures non réglées uniquement, avec confirmation utilisateur et journal d'audit (acteur, date, valeurs avant/après).\n- [ ] Modification contrôlée des factures et gestion des avoirs/remboursements pour les factures déjà partiellement ou totalement réglées.
+- [x] Annulation sécurisée des factures non réglées uniquement, avec confirmation utilisateur et journal d'audit (acteur, date, valeurs avant/après).
+- [ ] Modification contrôlée des factures et gestion des avoirs/remboursements pour les factures déjà partiellement ou totalement réglées.
 - [ ] Modification, archivage et suivi des budgets.
-- [x] Validation stricte des dates calendaires pour les dépenses et autres revenus (refus des dates impossibles, pas seulement du format ISO).\n- [ ] Filtres de recherche, statuts et périodes dans les historiques.
+- [x] Validation stricte des dates calendaires pour les dépenses et autres revenus (refus des dates impossibles, pas seulement du format ISO).
+- [ ] Filtres de recherche, statuts et périodes dans les historiques.
 - [ ] Vérifier les cas de factures échues, paiements partiels, paiements excédentaires et devis expirés.
 - [ ] Renforcer les tests automatisés des calculs monétaires, permissions, dates et conversions devis-facture.
 - [ ] Vérifier la cohérence des indicateurs et des rapports sur plusieurs établissements.
@@ -79,7 +83,9 @@ Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Au
 - [ ] Vérifier que les rapports ne comptent pas deux fois les ventes ou paiements de factures.
 - [ ] Créer un budget, enregistrer des dépenses et vérifier le réalisé et les dépassements.
 - [ ] Créer une facture avec plusieurs lignes, remises et taxes ; vérifier les arrondis.
-- [ ] Enregistrer plusieurs paiements partiels et vérifier le solde.\n- [ ] Vérifier qu'une facture non réglée peut être annulée avec confirmation et qu'une trace d'audit est visible.\n- [ ] Vérifier qu'une facture partiellement payée ou payée ne peut pas être annulée.
+- [ ] Enregistrer plusieurs paiements partiels et vérifier le solde.
+- [ ] Vérifier qu'une facture non réglée peut être annulée avec confirmation et qu'une trace d'audit est visible.
+- [ ] Vérifier qu'une facture partiellement payée ou payée ne peut pas être annulée.
 - [ ] Imprimer une facture et un devis en PDF depuis iPhone et ordinateur, puis vérifier la mise en page A4.
 - [ ] Créer un devis, changer son statut, le convertir et vérifier qu'une seule facture est créée.
 - [ ] Vérifier les accès du propriétaire, d'un gestionnaire autorisé et d'un employé sans permission financière.
@@ -91,7 +97,7 @@ Aucune migration Supabase nouvelle n'a été appliquée pendant cette étape. Au
 
 - Code : `integration/phase-3-finance-admin`.
 - Supabase de staging : `DailyFlow-Staging` (`katjcbyrkredpfytafue`).
-- Les migrations financières existantes sont présentes dans DailyFlow-Staging ; aucune migration nouvelle n'a été nécessaire pour l'éditeur multi-lignes et les vues imprimables.
+- La migration `20261215210000_cancel_unpaid_invoices_with_audit.sql` est appliquée à DailyFlow-Staging uniquement ; elle crée le journal d'audit et la RPC d'annulation sécurisée.
 - Variables Vercel `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` configurées uniquement pour la Preview de `integration/phase-3-finance-admin`, pointant vers DailyFlow-Staging.
 - Variables de production et projet Supabase de production non modifiés.
 - Aucun déploiement manuel Vercel, aucun merge vers `main`, aucun déploiement de production.
