@@ -92,7 +92,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   }));
   const metricValues = new Map(metricResults);
 
-  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult, leaderboardResult, locationsResult, campaignLinksResult, assignmentEventsResult] = await Promise.all([
+  const [assignmentsResult, membersResult, teamsResult, teamMembersResult, teamAssignmentsResult, auditResult, productsResult, leaderboardResult, organizationLeaderboardResult, locationsResult, campaignLinksResult, assignmentEventsResult] = await Promise.all([
     context.supabase.from("goal_assignments").select("goal_id,user_id").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id),
     canManage ? context.supabase.rpc("list_goal_members", { p_organization_id: context.activeOrganization.id }) : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_teams").select("id,name,description").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name"),
@@ -101,6 +101,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
     context.supabase.from("goal_audit_events").select("id,goal_id,event_type,old_values,new_values,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).order("created_at", { ascending: false }).limit(100),
     permissions.has("stock.read") ? context.supabase.from("products").select("id,name,unit_code").eq("organization_id", context.activeOrganization.id).eq("track_inventory", true).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
     canManage ? context.supabase.rpc("get_goal_leaderboard", { p_organization_id: context.activeOrganization.id, p_location_id: context.activeLocation.id, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
+    canManage ? context.supabase.rpc("get_organization_goal_leaderboard", { p_organization_id: context.activeOrganization.id, p_limit: 10 }) : Promise.resolve({ data: [], error: null }),
     canManage ? context.supabase.from("locations").select("id,name").eq("organization_id", context.activeOrganization.id).eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
     context.supabase.from("goal_campaign_locations").select("campaign_id,location_id,goal_id").eq("organization_id", context.activeOrganization.id),
     canManage ? context.supabase.from("goal_assignment_events").select("id,goal_id,target_user_id,team_id,event_type,created_at").eq("organization_id", context.activeOrganization.id).eq("location_id", context.activeLocation.id).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [], error: null }),
@@ -110,7 +111,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   if (teamsResult.error || teamMembersResult.error || teamAssignmentsResult.error) throw new Error("Impossible de charger les équipes.");
   if (auditResult.error) throw new Error("Impossible de charger l’historique des objectifs.");
   if (productsResult.error) throw new Error("Impossible de charger les produits suivis en stock.");
-  if (leaderboardResult.error) throw new Error("Impossible de charger le classement des objectifs.");
+  if (leaderboardResult.error || organizationLeaderboardResult.error) throw new Error("Impossible de charger le classement des objectifs.");
   if (locationsResult.error || campaignLinksResult.error) throw new Error("Impossible de charger les objectifs multi-établissements.");
   if (assignmentEventsResult.error) throw new Error("Impossible de charger l’historique des affectations.");
   const campaignLinks = campaignLinksResult.data ?? [];
@@ -154,6 +155,7 @@ export default async function GoalsPage({ searchParams }: PageProps) {
   type GoalTeam = { id: string; name: string; description: string | null };
   const goalTeams = (teamsResult.data ?? []) as GoalTeam[];
   const leaderboardEntries = (leaderboardResult.data ?? []) as Array<{ user_id: string; email: string | null; assigned_goals: number; completed_goals: number; completion_rate: number }>;
+  const organizationLeaderboardEntries = (organizationLeaderboardResult.data ?? []) as Array<{ user_id: string; email: string | null; assigned_goals: number; completed_goals: number; completion_rate: number }>;
   const teamMembersByTeam = new Map<string, string[]>();
   for (const item of teamMembersResult.data ?? []) {
     const current = teamMembersByTeam.get(item.team_id) ?? [];
@@ -295,6 +297,12 @@ export default async function GoalsPage({ searchParams }: PageProps) {
               {entries.length ? <div className="mt-2 space-y-2">{entries.map((entry,index) => <div key={entry.user_id} className="flex items-center gap-2 text-sm"><span className="w-6 text-xs text-muted-foreground">{index+1}.</span><span className="min-w-0 flex-1 truncate">{entry.email ?? "Membre"}</span><span className="shrink-0 tabular-nums text-xs">{entry.completed_goals}/{entry.assigned_goals} · {Number(entry.completion_rate).toLocaleString("fr-FR")}%</span></div>)}</div> : <p className="mt-2 text-xs text-muted-foreground">Le classement apparaîtra après les premières affectations.</p>}
             </div>;
           })}
+        </CardContent>
+      </Card> : null}
+      {canManage ? <Card>
+        <CardHeader><CardTitle className="text-base">Classement général de l’entreprise</CardTitle><CardDescription>Classement consolidé sur tous les établissements auxquels vous avez accès. Les objectifs d’équipe et individuels sont fusionnés sans doublons.</CardDescription></CardHeader>
+        <CardContent>
+          {organizationLeaderboardEntries.length ? <div className="space-y-2">{organizationLeaderboardEntries.map((entry,index) => <div key={entry.user_id} className="flex items-center gap-3 rounded-lg border p-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold">{index+1}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{entry.email ?? "Membre"}</p><p className="text-xs text-muted-foreground">{entry.completed_goals} objectif(s) atteint(s) sur {entry.assigned_goals} attribué(s)</p></div><div className="w-20 shrink-0 text-right"><p className="text-sm font-semibold tabular-nums">{Number(entry.completion_rate).toLocaleString("fr-FR")}%</p><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: Math.max(0,Math.min(100,Number(entry.completion_rate))) + "%" }}/></div></div></div>)}</div> : <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Le classement général apparaîtra après les premières affectations.</p>}
         </CardContent>
       </Card> : null}
       {canManage ? (
