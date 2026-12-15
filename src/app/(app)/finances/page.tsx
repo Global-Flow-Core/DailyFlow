@@ -17,11 +17,13 @@ type FinanceSummary = {
   invoice_received_minor: number | string;
   other_revenue_minor: number | string;
   expenses_minor: number | string;
+  sale_refunds_minor: number | string;
   invoice_refunds_minor: number | string;
   sales_payment_count: number | string;
   invoice_payment_count: number | string;
   other_revenue_count: number | string;
   expense_count: number | string;
+  sale_refund_count: number | string;
   invoice_refund_count: number | string;
 };
 type TrendPoint = { label: string; revenue: number; expenses: number; net: number };
@@ -37,6 +39,31 @@ function datePartsInTimezone(timeZone: string) {
   return { year: Number(values.year), month: Number(values.month), day: Number(values.day) };
 }
 function isoDate(date: Date) { return date.toISOString().slice(0, 10); }
+function addIsoDays(value: string, days: number) {
+  const date = new Date(value + "T00:00:00.000Z");
+  date.setUTCDate(date.getUTCDate() + days);
+  return isoDate(date);
+}
+function startOfDayUtc(value: string, timeZone: string) {
+  const [year, month, day] = value.split("-").map(Number);
+  const targetUtc = Date.UTC(year, month - 1, day);
+  let guess = targetUtc;
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const parts = Object.fromEntries(formatter.formatToParts(new Date(guess)).map((part) => [part.type, part.value]));
+    const localAsUtc = Date.UTC(
+      Number(parts.year), Number(parts.month) - 1, Number(parts.day),
+      Number(parts.hour), Number(parts.minute), Number(parts.second),
+    );
+    const next = targetUtc - (localAsUtc - guess);
+    if (next === guess) break;
+    guess = next;
+  }
+  return new Date(guess).toISOString();
+}
 function isValidDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
@@ -55,13 +82,13 @@ function cashIn(row: FinanceSummary) {
   return Number(row.sales_received_minor) + Number(row.invoice_received_minor) + Number(row.other_revenue_minor);
 }
 function cashOut(row: FinanceSummary) {
-  return Number(row.expenses_minor) + Number(row.invoice_refunds_minor);
+  return Number(row.expenses_minor) + Number(row.sale_refunds_minor) + Number(row.invoice_refunds_minor);
 }
 function emptySummary(): FinanceSummary {
   return {
     sales_received_minor: 0, invoice_received_minor: 0, other_revenue_minor: 0, expenses_minor: 0,
     sales_payment_count: 0, invoice_payment_count: 0, other_revenue_count: 0, expense_count: 0,
-    invoice_refunds_minor: 0, invoice_refund_count: 0,
+    sale_refunds_minor: 0, sale_refund_count: 0, invoice_refunds_minor: 0, invoice_refund_count: 0,
   };
 }
 const numberFormat = new Intl.NumberFormat("fr-FR");
@@ -117,11 +144,14 @@ export default async function FinancesPage({ searchParams }: PageProps) {
   const summary = (summaryResult.data?.[0] ?? emptySummary()) as FinanceSummary;
   const receipts = cashIn(summary);
   const expensesTotal = Number(summary.expenses_minor);
-  const refundsTotal = Number(summary.invoice_refunds_minor);
+  const saleRefundsTotal = Number(summary.sale_refunds_minor);
+  const invoiceRefundsTotal = Number(summary.invoice_refunds_minor);
+  const refundsTotal = saleRefundsTotal + invoiceRefundsTotal;
   const cashOutTotal = expensesTotal + refundsTotal;
   const net = receipts - cashOutTotal;
   const operations = Number(summary.sales_payment_count) + Number(summary.invoice_payment_count)
-    + Number(summary.other_revenue_count) + Number(summary.expense_count) + Number(summary.invoice_refund_count);
+    + Number(summary.other_revenue_count) + Number(summary.expense_count)
+    + Number(summary.sale_refund_count) + Number(summary.invoice_refund_count);
   const currency = context.activeOrganization.base_currency as CurrencyCode;
 
   // Six to twelve real intervals are calculated inside the selected period.
@@ -187,6 +217,8 @@ export default async function FinancesPage({ searchParams }: PageProps) {
     : [];
   const comparisonRows = comparison.filter((row): row is NonNullable<typeof row> => row !== null);
 
+  const refundStart = startOfDayUtc(from, timezone);
+  const refundEndExclusive = startOfDayUtc(addIsoDays(to, 1), timezone);
   const [expenseResult, revenueResult, refundResult] = selectedLocationId
     ? await Promise.all([
         context.supabase.from("expenses").select("id, category, description, vendor, amount_minor, currency, expense_date")
@@ -196,12 +228,21 @@ export default async function FinancesPage({ searchParams }: PageProps) {
           .eq("organization_id", context.activeOrganization.id).eq("location_id", selectedLocationId)
           .gte("revenue_date", from).lte("revenue_date", to).order("revenue_date", { ascending: false }).limit(100),
         context.supabase.from("invoice_refunds").select("id, amount_minor, refunded_at, reference").eq("organization_id", context.activeOrganization.id).eq("location_id", selectedLocationId)
-          .gte("refunded_at", from).lte("refunded_at", to).order("refunded_at", { ascending: false }).limit(100),
+          .gte("refunded_at", refundStart).lt("refunded_at", refundEndExclusive).order("refunded_at", { ascending: false }).limit(100),
       ])
     : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+  const saleReturnResult = selectedLocationId && permissions.has("finances.read")
+    ? await context.supabase.from("sale_returns")
+        .select("id, return_number, refund_amount_minor, refund_method, refund_reference, created_at")
+        .eq("organization_id", context.activeOrganization.id).eq("location_id", selectedLocationId)
+        .gt("refund_amount_minor", 0).gte("created_at", refundStart).lt("created_at", refundEndExclusive)
+        .order("created_at", { ascending: false }).limit(100)
+    : { data: [], error: null };
+  if (saleReturnResult.error) throw new Error("Impossible de charger les remboursements des ventes.");
   const expenseRows = expenseResult.data ?? [];
   const revenueRows = revenueResult.data ?? [];
   const refundRows = refundResult.data ?? [];
+  const saleReturnRows = saleReturnResult.data ?? [];
   const categoryTotals = new Map<string, number>();
   for (const item of expenseRows) categoryTotals.set(item.category, (categoryTotals.get(item.category) ?? 0) + Number(item.amount_minor));
   const expenseCategories = [...categoryTotals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
@@ -210,6 +251,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
     ...expenseRows.map((item) => ({ id: item.id, date: item.expense_date, label: item.description, category: item.category, amount: Number(item.amount_minor), positive: false })),
     ...revenueRows.map((item) => ({ id: item.id, date: item.revenue_date, label: item.description, category: item.category, amount: Number(item.amount_minor), positive: true })),
     ...refundRows.map((item) => ({ id: item.id, date: item.refunded_at, label: "Remboursement de facture" + (item.reference ? " · " + item.reference : ""), category: "Avoir / remboursement", amount: Number(item.amount_minor), positive: false })),
+    ...saleReturnRows.map((item) => ({ id: item.id, date: item.created_at, label: "Remboursement de vente · " + item.return_number, category: "Retour de vente", amount: Number(item.refund_amount_minor), positive: false })),
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
 
   const periodLabel = new Intl.DateTimeFormat("fr-FR", { timeZone: timezone, dateStyle: "medium" }).format(new Date(from + "T12:00:00"))
@@ -260,7 +302,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
         <Card><CardContent className="p-5"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Revenus encaissés</p><span className="rounded-lg bg-emerald-500/10 p-2.5 text-emerald-600"><TrendingUp className="size-5" /></span></div><p className="mt-3 text-2xl font-semibold tabular-nums">{formatMoney(receipts, currency)}</p><p className="mt-1 text-xs text-muted-foreground">Ventes, factures et autres revenus réellement encaissés.</p></CardContent></Card>
         <Card><CardContent className="p-5"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Dépenses</p><span className="rounded-lg bg-rose-500/10 p-2.5 text-rose-600"><TrendingDown className="size-5" /></span></div><p className="mt-3 text-2xl font-semibold tabular-nums">{formatMoney(expensesTotal, currency)}</p><p className="mt-1 text-xs text-muted-foreground">{Number(summary.expense_count)} dépense(s) enregistrée(s).</p></CardContent></Card>
         <Card><CardContent className="p-5"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Solde net de trésorerie</p><span className="rounded-lg bg-primary/10 p-2.5 text-primary"><Wallet className="size-5" /></span></div><p className="mt-3 text-2xl font-semibold tabular-nums">{formatMoney(net, currency)}</p><p className="mt-1 text-xs text-muted-foreground">Encaissements moins dépenses et remboursements.</p></CardContent></Card>
-        <Card><CardContent className="p-5"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Remboursements</p><span className="rounded-lg bg-rose-500/10 p-2.5 text-rose-600"><ArrowDownRight className="size-5" /></span></div><p className="mt-3 text-2xl font-semibold tabular-nums">{formatMoney(refundsTotal, currency)}</p><p className="mt-1 text-xs text-muted-foreground">{Number(summary.invoice_refund_count)} remboursement(s) effectué(s).</p></CardContent></Card>
+        <Card><CardContent className="p-5"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Remboursements</p><span className="rounded-lg bg-rose-500/10 p-2.5 text-rose-600"><ArrowDownRight className="size-5" /></span></div><p className="mt-3 text-2xl font-semibold tabular-nums">{formatMoney(refundsTotal, currency)}</p><p className="mt-1 text-xs text-muted-foreground">{Number(summary.sale_refund_count) + Number(summary.invoice_refund_count)} remboursement(s) de ventes et factures.</p></CardContent></Card>
       </div>
 
       <Card>
