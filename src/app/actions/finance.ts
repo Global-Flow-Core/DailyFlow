@@ -57,7 +57,7 @@ export async function createExpense(formData: FormData) {
     category.length < 1 || category.length > 80 ||
     description.length < 1 || description.length > 500 ||
     vendor.length > 180 || reference.length > 160 ||
-    amount === null || !/^\d{4}-\d{2}-\d{2}$/.test(expenseDate) ||
+    amount === null || !isValidISODate(expenseDate) ||
     !PAYMENT_METHODS.includes(paymentMethod as (typeof PAYMENT_METHODS)[number])
   ) redirect("/expenses?error=invalid");
 
@@ -100,7 +100,7 @@ export async function createOtherRevenue(formData: FormData) {
     category.length < 1 || category.length > 80 ||
     description.length < 1 || description.length > 500 ||
     source.length > 180 || reference.length > 160 ||
-    amount === null || !/^\d{4}-\d{2}-\d{2}$/.test(revenueDate) ||
+    amount === null || !isValidISODate(revenueDate) ||
     !PAYMENT_METHODS.includes(paymentMethod as (typeof PAYMENT_METHODS)[number])
   ) redirect("/revenues?error=invalid");
 
