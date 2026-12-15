@@ -154,3 +154,18 @@ Contrôles de privilèges effectués en lecture seule sur le staging :
 ### CI du commit d'audit
 
 Le commit `de1a7832d6f42fd58ad52b53814528c0fe8f3a69` a passé ESLint, TypeScript, Vitest et la compilation Next.js. La mise à jour de ce document déclenche une nouvelle CI sur la branche d'intégration.
+
+
+### Revue ciblée des fonctions du portail d'avis — 15 décembre 2026
+
+Revue en lecture seule des définitions SQL réellement déployées sur `DailyFlow-Staging`, et comparaison avec les migrations du dépôt.
+
+- `get_public_feedback_form(uuid)` est volontairement accessible à `anon` et `authenticated`. Elle renvoie le nom de l'organisation et les établissements actifs pour l'UUID fourni ; elle ne renvoie ni adresse e-mail de notification ni données d'avis.
+- `submit_customer_feedback(...)` est volontairement accessible à `anon` et `authenticated`. Elle vérifie le champ honeypot `p_website`, les longueurs et formats, la note (1–5), le type d'avis, l'existence de l'organisation et l'appartenance de l'établissement à cette organisation avant insertion.
+- Les deux fonctions ont `SECURITY DEFINER` avec `search_path` vide/fixé, et les ACL observées limitent l'exécution aux rôles explicitement attendus (`anon`, `authenticated`, `service_role` selon la fonction).
+- Aucun mécanisme de limitation de débit, CAPTCHA ou vérification de défi n'apparaît dans ces définitions SQL ni dans la migration du portail. Le honeypot est une mesure anti-robot basique, pas une protection suffisante contre les soumissions automatisées ou le spam distribué.
+- `submit_dailyflow_feedback(...)`, qui collecte les retours privés sur le produit DailyFlow, exige `auth.uid()` et la permission `members.manage`; son exécution est réservée à `authenticated`.
+
+**Décision de sécurité :** ne pas ajouter un pseudo-rate-limit SQL basé uniquement sur l'organisation ou l'adresse e-mail, car cela pourrait bloquer les vrais clients et ne permet pas d'identifier de façon fiable l'adresse IP du demandeur depuis cet appel RPC. Avant ouverture publique du portail, placer la soumission derrière une couche serveur/Edge contrôlée qui applique un rate limit par IP et par fenêtre temporelle, un contrôle anti-automatisation (par exemple CAPTCHA/Turnstile si retenu), puis appelle la fonction SQL. Conserver les validations SQL existantes comme défense en profondeur.
+
+Aucune modification de schéma ni aucune donnée n'a été écrite dans Supabase pendant cette revue.
