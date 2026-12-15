@@ -299,7 +299,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
         </CardHeader>
         <CardContent className="space-y-2">
           {activity.length === 0 ? <p className="text-sm text-muted-foreground">Aucune activité enregistrée pour le moment.</p> : activity.map((event) => (
-            <div key={event.id} className="flex flex-col gap-1 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div key={event.id} className="flex flex-col gap-2 rounded-xl border bg-gradient-to-br from-card to-muted/20 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:justify-between">
               <div><p className="text-sm font-medium">{event.summary}</p><p className="text-xs text-muted-foreground">Acteur : {event.actor_id ? "Membre · " + event.actor_id.slice(0,8) + "…" : "Système"} · {event.visibility}</p></div>
               <time className="text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString("fr-FR")}</time>
             </div>
