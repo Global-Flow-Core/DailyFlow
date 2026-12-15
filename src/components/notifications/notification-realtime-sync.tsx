@@ -29,7 +29,8 @@ export function NotificationRealtimeSync({
 
   useEffect(() => {
     const supabase = createClient();
-    let alertTimeout: ReturnType<typeof setTimeout> | undefined;
+    let messageTimeout: ReturnType<typeof setTimeout> | undefined;
+    let calendarTimeout: ReturnType<typeof setTimeout> | undefined;
     const unlockAudio = () => unlockMessageAudio();
     window.addEventListener("pointerdown", unlockAudio, { once: true });
     window.addEventListener("keydown", unlockAudio, { once: true });
@@ -55,8 +56,8 @@ export function NotificationRealtimeSync({
           ) {
             if (notification.notification_type === "new_message") {
               setMessageAlert(true);
-              if (alertTimeout) clearTimeout(alertTimeout);
-              alertTimeout = setTimeout(() => setMessageAlert(false), 6500);
+              if (messageTimeout) clearTimeout(messageTimeout);
+              messageTimeout = setTimeout(() => setMessageAlert(false), 6500);
               if (soundEnabled) playMessageSound(sound, volume);
             }
           }
@@ -84,8 +85,8 @@ export function NotificationRealtimeSync({
                 tag: "dailyflow-calendar-" + (payload.new as { id?: string }).id,
               });
             }
-            if (alertTimeout) clearTimeout(alertTimeout);
-            alertTimeout = setTimeout(() => setCalendarAlert(null), 8000);
+            if (calendarTimeout) clearTimeout(calendarTimeout);
+            calendarTimeout = setTimeout(() => setCalendarAlert(null), 8000);
             if (soundEnabled) playMessageSound(sound, volume);
           }
         },
@@ -93,7 +94,8 @@ export function NotificationRealtimeSync({
       .subscribe();
 
     return () => {
-      if (alertTimeout) clearTimeout(alertTimeout);
+      if (messageTimeout) clearTimeout(messageTimeout);
+      if (calendarTimeout) clearTimeout(calendarTimeout);
       window.removeEventListener("pointerdown", unlockAudio);
       window.removeEventListener("keydown", unlockAudio);
       void supabase.removeChannel(channel);
