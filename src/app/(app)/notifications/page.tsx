@@ -90,7 +90,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
       : Promise.resolve({ count: 0, error: null }),
     canReadGoals
       ? context.supabase.from("goal_notifications")
-          .select("id,title,message,created_at,read_at,goal_id")
+          .select("id,title,message,notification_type,created_at,read_at,goal_id")
           .eq("organization_id", context.activeOrganization.id)
           .eq("recipient_id", context.user.id)
           .order("created_at", { ascending: false })
@@ -164,7 +164,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
             {(calendarNotifications ?? []).length ? (calendarNotifications ?? []).map((notification) => (
               <div key={notification.id} className={`flex flex-col gap-3 rounded-xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:justify-between ${notification.read_at ? "bg-gradient-to-br from-card to-muted/20" : "border-primary/30 bg-gradient-to-br from-primary/[0.06] to-card"}`}>
                 <Link href="/calendar?view=personal" className="min-w-0 flex-1 hover:underline">
-                  <span className="flex flex-wrap items-center gap-2 font-medium">{notification.title}{!notification.read_at ? <Badge variant="info">Nouveau</Badge> : null}</span>
+                  <span className="flex flex-wrap items-center gap-2 font-medium">{notification.title}{!notification.read_at ? <Badge variant="info">Nouveau</Badge> : null}<Badge variant={notification.notification_type === "goal_overdue" ? "destructive" : notification.notification_type === "goal_completed" ? "success" : "secondary"}>{notification.notification_type === "goal_assigned" ? "Attribution" : notification.notification_type === "goal_due_soon" ? "Échéance proche" : notification.notification_type === "goal_overdue" ? "En retard" : "Objectif atteint"}</Badge></span>
                   <span className="mt-1 block text-sm text-muted-foreground">Début : {dateLabel(notification.starts_at)}</span>
                 </Link>
                 {!notification.read_at ? (
