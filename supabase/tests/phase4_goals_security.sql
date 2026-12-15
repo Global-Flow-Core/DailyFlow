@@ -245,6 +245,9 @@ begin
   if not (select relrowsecurity from pg_class where oid='public.goal_team_assignment_members'::regclass) then
     raise exception 'goal_team_assignment_members_rls_not_enabled';
   end if;
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='goal_team_assignment_members' and policyname='goal_team_assignment_members_deny_client_read' and qual='false' and roles @> array['authenticated']::name[]) then
+    raise exception 'goal_team_assignment_snapshot_deny_policy_missing';
+  end if;
   if has_table_privilege('authenticated','public.goal_team_assignment_members','SELECT')
      or has_table_privilege('authenticated','public.goal_team_assignment_members','INSERT')
      or has_table_privilege('authenticated','public.goal_team_assignment_members','UPDATE')
