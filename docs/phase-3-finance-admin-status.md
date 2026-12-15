@@ -76,7 +76,8 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - [x] Validation stricte des dates calendaires pour les dépenses et autres revenus (refus des dates impossibles, pas seulement du format ISO).
 - [x] Filtres de période, catégorie et mode de paiement dans les historiques de dépenses et revenus.
 - [x] Filtres de recherche par numéro, statuts et périodes dans les historiques de factures et devis.
-- [ ] Vérifier les cas de factures échues, paiements partiels, paiements excédentaires et devis expirés.
+- [ ] Vérifier les cas de factures échues, paiements partiels et paiements excédentaires.
+- [x] Refuser côté base l'acceptation d'un devis expiré, même par appel direct de la RPC ; conserver le refus et l'annulation possibles après expiration.
 - [ ] Renforcer les tests automatisés des calculs monétaires, permissions, dates et conversions devis-facture.
 - [ ] Vérifier la cohérence des indicateurs et des rapports sur plusieurs établissements.
 - [ ] Recette manuelle sur iPhone et ordinateur.
@@ -118,3 +119,14 @@ La Phase 3 ne sera clôturée qu'après implémentation des éléments restants,
 - Restauration du droit d'exécution de `private.is_active_org_member(uuid, uuid)` pour le rôle `authenticated`, nécessaire à l'évaluation des politiques RLS du calendrier. Le schéma `private` n'est pas exposé par l'API Data.
 - Migration appliquée et vérifiée sur DailyFlow-Staging uniquement. Vérifications SQL : lecture du seuil de stock = autorisée ; exécution du helper RLS calendrier = autorisée ; lecture de `calendar_events` = autorisée.
 - Production inchangée. Validation visuelle des pages encore à effectuer sur la Preview par l'utilisateur.
+
+
+## Protection des devis expirés — 16 décembre 2026
+
+- La RPC `update_quote_status` verrouille désormais le devis avant changement de statut et refuse explicitement le passage à `accepted` si `valid_until` est antérieur à la date courante.
+- Le refus et l'annulation d'un devis envoyé restent possibles après expiration afin de permettre le nettoyage du suivi commercial.
+- La page affiche aussi les devis déjà acceptés mais dont la date de validité est dépassée comme « Expiré » et masque l'action de conversion.
+- L'action serveur présente un message explicite lorsqu'une acceptation est rejetée par la base.
+- Migration `20261216000000_prevent_accepting_expired_quotes.sql` appliquée à DailyFlow-Staging uniquement.
+- Le test SQL `phase3_quote_security.sql` confirme RLS, privilèges RPC, configuration `SECURITY DEFINER` / `search_path` vide et présence du garde-fou d'expiration.
+- Aucun changement de production, aucun merge et aucun déploiement.
