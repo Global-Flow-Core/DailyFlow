@@ -298,6 +298,7 @@ describe("sécurité des catégories du catalogue", () => {
     path.join(migrationDirectory, "20261215200000_align_category_rls_permissions.sql"),
     "utf8",
   );
+  const categoryRoleGrants = readDefaultGrants();
 
   it("utilise les permissions categories.read et categories.manage dans les règles RLS", () => {
     expect(categoryRlsMigration).toContain("'categories.read'");
@@ -307,7 +308,7 @@ describe("sécurité des catégories du catalogue", () => {
   });
 
   it("ne permet pas à un employé de modifier les catégories sans categories.manage", () => {
-    const employee = permissionsFor("employee");
+    const employee = new Set(categoryRoleGrants.filter((grant) => grant.role === "employee").map((grant) => grant.permission));
     expect(employee.has("categories.read")).toBe(true);
     expect(employee.has("categories.manage")).toBe(false);
     expect(categoryRlsMigration).toMatch(/for update[\s\S]*private\.has_permission\(organization_id, 'categories\.manage'\)/);
