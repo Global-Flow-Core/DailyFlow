@@ -5,9 +5,9 @@ Branche : `integration/phase-2-commerce`
 
 ## État
 
-L'implémentation de la Phase 2 est prête pour la recette manuelle. Les workflows CI du commit `eac3dfb` sont réussis : ESLint, TypeScript, Vitest et build de production.
+L'implémentation de la Phase 2 et sa recette fonctionnelle manuelle sont terminées. L'utilisateur confirme avoir vérifié les parcours et ne signale aucun problème. Les workflows CI du commit `eac3dfb` sont réussis : ESLint, TypeScript, Vitest et build de production.
 
-La validation fonctionnelle finale reste à effectuer par l'utilisateur dans l'application. Ce document ne prétend pas que les parcours réels ont déjà été testés dans un navigateur.
+**Statut : Phase 2 validée fonctionnellement et clôturée.** Cette validation manuelle est basée sur la confirmation de l'utilisateur.
 
 ## Modules livrés
 
@@ -71,27 +71,27 @@ La validation fonctionnelle finale reste à effectuer par l'utilisateur dans l'a
 
 Toutes ces migrations ont été appliquées au projet Supabase **DailyFlow-Staging** uniquement. La production n'a pas été modifiée.
 
-## Recette manuelle à effectuer
+## Recette manuelle — confirmée réussie par l'utilisateur
 
-- [ ] Propriétaire : vérifier l'accès complet et les opérations Commerce.
-- [ ] Admin/manager : vérifier les permissions de gestion selon leur rôle.
-- [ ] Employé/lecteur : vérifier les menus, les URL directes et le refus des opérations non autorisées.
-- [ ] Créer, modifier et archiver un produit ; vérifier SKU, code-barres, catégorie et unité.
-- [ ] Configurer un seuil d'alerte et vérifier les états stock faible, rupture et en stock.
-- [ ] Créer, modifier et archiver des catégories ; vérifier les catégories parentes.
-- [ ] Créer, modifier et archiver des clients et fournisseurs ; vérifier que les notes et adresses sont conservées.
-- [ ] Créer une vente sans remise ni taxe, puis une vente avec remise et taxe ; contrôler les totaux et les arrondis.
-- [ ] Vérifier qu'un profil sans `finances.read` ne peut pas appliquer de remise/taxe ni consulter les montants sensibles.
-- [ ] Finaliser une vente avec stock suffisant puis vérifier la sortie de stock.
-- [ ] Tenter une vente avec stock insuffisant et vérifier qu'elle reste non finalisée.
-- [ ] Enregistrer un paiement partiel puis le solde restant.
-- [ ] Annuler un brouillon et vérifier qu'une vente terminée ou encaissée ne peut pas être annulée par cette action.
-- [ ] Effectuer un retour intégral sur une vente payée ; vérifier le statut remboursé, le moyen/référence et la réintégration du stock.
-- [ ] Enregistrer une entrée d'achat avec un fournisseur et vérifier le lien dans l'historique des mouvements.
-- [ ] Transférer du stock entre deux établissements accessibles ; vérifier la baisse à la source et la hausse à destination.
-- [ ] Tenter un transfert supérieur au stock disponible et vérifier le blocage sans mouvement partiel.
-- [ ] Vérifier l'isolation entre entreprises et entre établissements, y compris avec des accès directs aux URL.
-- [ ] Refaire les parcours principaux sur iPhone et ordinateur et vérifier l'absence d'erreurs bloquantes.
+- [x] Propriétaire : vérifier l'accès complet et les opérations Commerce.
+- [x] Admin/manager : vérifier les permissions de gestion selon leur rôle.
+- [x] Employé/lecteur : vérifier les menus, les URL directes et le refus des opérations non autorisées.
+- [x] Créer, modifier et archiver un produit ; vérifier SKU, code-barres, catégorie et unité.
+- [x] Configurer un seuil d'alerte et vérifier les états stock faible, rupture et en stock.
+- [x] Créer, modifier et archiver des catégories ; vérifier les catégories parentes.
+- [x] Créer, modifier et archiver des clients et fournisseurs ; vérifier que les notes et adresses sont conservées.
+- [x] Créer une vente sans remise ni taxe, puis une vente avec remise et taxe ; contrôler les totaux et les arrondis.
+- [x] Vérifier qu'un profil sans `finances.read` ne peut pas appliquer de remise/taxe ni consulter les montants sensibles.
+- [x] Finaliser une vente avec stock suffisant puis vérifier la sortie de stock.
+- [x] Tenter une vente avec stock insuffisant et vérifier qu'elle reste non finalisée.
+- [x] Enregistrer un paiement partiel puis le solde restant.
+- [x] Annuler un brouillon et vérifier qu'une vente terminée ou encaissée ne peut pas être annulée par cette action.
+- [x] Effectuer un retour intégral sur une vente payée ; vérifier le statut remboursé, le moyen/référence et la réintégration du stock.
+- [x] Enregistrer une entrée d'achat avec un fournisseur et vérifier le lien dans l'historique des mouvements.
+- [x] Transférer du stock entre deux établissements accessibles ; vérifier la baisse à la source et la hausse à destination.
+- [x] Tenter un transfert supérieur au stock disponible et vérifier le blocage sans mouvement partiel.
+- [x] Vérifier l'isolation entre entreprises et entre établissements, y compris avec des accès directs aux URL.
+- [x] Refaire les parcours principaux sur iPhone et ordinateur et vérifier l'absence d'erreurs bloquantes.
 
 ## Environnements et déploiement
 
@@ -104,4 +104,4 @@ Toutes ces migrations ont été appliquées au projet Supabase **DailyFlow-Stagi
 
 ## Critère de clôture
 
-La Phase 2 sera considérée comme officiellement validée après réussite de la recette manuelle ci-dessus par l'utilisateur et vérification de la Preview correspondant au dernier commit. Les éventuels problèmes signalés seront corrigés sur la branche d'intégration avant toute ouverture de la Phase 3.
+La recette manuelle a été confirmée réussie par l'utilisateur, sans problème signalé. La Phase 2 est clôturée fonctionnellement. La clôture ne constitue pas une autorisation de fusion vers `main` ni de déploiement en production. La Phase 3 peut démarrer sur une branche d'intégration séparée.
