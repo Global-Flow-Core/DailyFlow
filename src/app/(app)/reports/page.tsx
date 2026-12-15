@@ -83,8 +83,8 @@ function countLabel(count: bigint): string {
 }
 
 function signedMoney(value: bigint, currency: CurrencyCode): string {
-  const sign = value > 0n ? "+" : value < 0n ? "−" : "";
-  const absolute = value < 0n ? -value : value;
+  const sign = value > BigInt(0) ? "+" : value < BigInt(0) ? "−" : "";
+  const absolute = value < BigInt(0) ? -value : value;
   return `${sign}${formatMoney(absolute, currency)}`;
 }
 
