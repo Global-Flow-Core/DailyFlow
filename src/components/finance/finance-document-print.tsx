@@ -63,7 +63,7 @@ export function FinanceDocumentPrint(props: Props) {
   const customerName = props.customer?.company_name || props.customer?.name || "Client non renseigné";
 
   return (
-    <main className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-8 print:max-w-none print:space-y-5 print:p-0 print:text-black">
+    <main className="df-print-document mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-8 print:max-w-none print:space-y-5 print:p-0 print:text-black">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href={props.kind === "Facture" ? "/invoices" : "/quotes"} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Retour</Link>
         <PrintDocumentButton />
