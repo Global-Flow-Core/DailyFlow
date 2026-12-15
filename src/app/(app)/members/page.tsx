@@ -318,7 +318,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
           ) : invitations.map((invitation) => {
             const status = invitation.status;
             return (
-              <div key={invitation.id} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div key={invitation.id} className="flex flex-col gap-3 rounded-xl border bg-gradient-to-br from-card to-muted/20 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-1">
                   <p className="break-all text-sm font-medium">{invitation.email ?? invitation.phone ?? "Coordonnée non renseignée"}</p>
                   <p className="text-xs text-muted-foreground">{rolesById.get(invitation.role_id)?.name ?? "Rôle non identifié"}</p>
