@@ -122,7 +122,7 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 - [x] Indexer les clés étrangères des journaux d'audit financiers et des remboursements.
 - [x] Tests de sécurité SQL des tables d'avoirs/remboursements, des privilèges directs, des RPC et de la configuration \`SECURITY DEFINER\` / \`search_path\` vide.
 - [x] Refuser côté base l'acceptation d'un devis expiré, même par appel direct de la RPC ; conserver le refus et l'annulation possibles après expiration.
-- [ ] Renforcer les tests automatisés des calculs monétaires, permissions, dates et conversions devis-facture.
+- [ ] Renforcer les tests automatisés des calculs monétaires et conversions devis-facture ; les scénarios transactionnels de dates, permissions et rapprochement des factures/budgets sont couverts par les scripts Staging.
 - [x] Vérifier le rapprochement des encaissements et remboursements de factures sur deux établissements et le périmètre consolidé ; vérifier l'isolation des budgets et dépenses par établissement.
 - [ ] Recette manuelle sur iPhone et ordinateur.
 
@@ -172,6 +172,16 @@ La Phase 3 ne sera clôturée qu'après implémentation des éléments restants,
 - La RPC interne `private.update_quote_status_internal` applique la même règle côté base, en validant le fuseau depuis `pg_timezone_names` et en comparant `valid_until` à la date locale. Le wrapper public `SECURITY INVOKER` reste inchangé.
 - Migration `20261216190000_quote_expiry_organization_timezone.sql` appliquée à Staging uniquement.
 - Le test `phase3_quote_security.sql` vérifie le garde-fou, l'usage de la date locale et l'absence de `current_date` dans cette décision. Test exécuté avec succès sur Staging.
+
+## Rapprochement transactionnel des factures et budgets — 16 décembre 2026
+
+- `supabase/tests/phase3_invoice_reconciliation_scenarios.sql` vérifie les factures échues, paiements partiels, refus de trop-perçu, paiements antérieurs à l'émission, avoirs remboursés en plusieurs versements, refus des remboursements antidatés/excessifs et impossibilité d'utiliser un encaissement futur pour financer un remboursement passé.
+- Le même scénario rapproche les encaissements, remboursements et nombres d'opérations sur deux établissements et sur le périmètre consolidé.
+- `supabase/tests/phase3_budget_reconciliation_scenarios.sql` vérifie les chevauchements de budgets, l'agrégation des dépenses réelles, l'isolation entre établissements, l'audit des modifications de plafond et la conservation des réalisés après archivage.
+- Les deux scripts ont été exécutés avec succès sur Staging. Ils utilisent des transactions terminées par `ROLLBACK` ; aucun enregistrement QA n'est conservé.
+- La page Finances inclut désormais les remboursements de ventes dans les sorties, le solde net, les tendances, les comparaisons et le nombre de mouvements. Les remboursements de ventes récents sont listés lorsque le rôle dispose du droit historique `finances.read`.
+- Les historiques de remboursements de factures et de ventes utilisent des bornes temporelles UTC calculées à partir du fuseau de l'entreprise et une borne supérieure exclusive, afin de ne pas omettre les opérations du dernier jour.
+- Les requêtes des mouvements récents échouent explicitement si une source ne peut pas être chargée, au lieu de présenter un historique partiel.
 
 ## Protection des devis expirés — 16 décembre 2026
 
