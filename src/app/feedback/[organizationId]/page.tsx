@@ -65,7 +65,9 @@ export default async function PublicFeedbackPage({
           <section className="rounded-2xl border bg-card p-5 shadow-xl shadow-primary/5 sm:p-8">
             {query.error ? (
               <p role="alert" className="mb-5 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-                Votre avis n&apos;a pas pu être envoyé. Vérifiez les champs puis réessayez.
+                {query.error === "rate_limit"
+                  ? "Trop de tentatives ont été effectuées depuis cette connexion. Réessayez dans 15 minutes."
+                  : "Votre avis n&apos;a pas pu être envoyé. Vérifiez les champs puis réessayez."}
               </p>
             ) : null}
             <form action={submitCustomerFeedback} className="space-y-5">
