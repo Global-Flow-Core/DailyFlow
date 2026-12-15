@@ -30,7 +30,7 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
   await requireModuleReadPermission("invoices");
   const [context, params] = await Promise.all([
     getActiveBusinessContext(),
-    searchParams ?? Promise.resolve({}),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
   ]);
   const permissions = await getUserPermissionCodes(context.supabase,context.activeOrganization.id,context.user.id);
   const canRead = permissions.has("finance.read");
