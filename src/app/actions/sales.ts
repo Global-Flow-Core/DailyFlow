@@ -268,3 +268,52 @@ export async function voidSaleDraft(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/sales?success=sale-cancelled");
 }
+
+
+export async function refundCompletedSale(formData: FormData) {
+  const saleId = readText(formData, "sale_id");
+  const refundMethod = readText(formData, "refund_method");
+  const refundReference = readText(formData, "refund_reference");
+  const notes = readText(formData, "refund_notes");
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saleId)
+      || !["cash", "mobile_money", "bank_transfer", "card", "other"].includes(refundMethod)
+      || refundReference.length > 160 || notes.length > 500) {
+    redirect("/sales?error=refund-invalid");
+  }
+
+  const context = await getActiveBusinessContext();
+  if (!context.activeLocation) redirect("/sales?error=no-location");
+
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  if (!permissions.has("sales.update") || !permissions.has("finances.read")) {
+    redirect("/sales?error=forbidden");
+  }
+
+  const { error } = await context.supabase.rpc("refund_completed_sale", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_sale_id: saleId,
+    p_refund_method: refundMethod,
+    p_refund_reference: refundReference || null,
+    p_notes: notes || null,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/sales?error=forbidden");
+    if (error.message.includes("sale_already_refunded")) redirect("/sales?error=already-refunded");
+    if (error.message.includes("sale_not_completed")) redirect("/sales?error=already-completed");
+    if (error.message.includes("sale_has_no_confirmed_payment")) redirect("/sales?error=refund-unpaid");
+    redirect("/sales?error=refund");
+  }
+
+  revalidatePath("/sales");
+  revalidatePath("/stock");
+  revalidatePath("/products");
+  revalidatePath("/dashboard");
+  redirect("/sales?success=sale-refunded");
+}
