@@ -24,8 +24,14 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
     activeLocation,
     supabase,
   } = await getActiveBusinessContext();
-  const permissionCodes = await getUserPermissionCodes(supabase, activeOrganization.id, user.id);
-  const { data: savedAppearance } = await supabase.from("user_interface_preferences").select("color_mode, accent_color, interface_style, density, sidebar_style, message_sound_enabled, message_sound, message_sound_volume").eq("user_id", user.id).maybeSingle();
+  const [permissionCodes, appearanceResult] = await Promise.all([
+    getUserPermissionCodes(supabase, activeOrganization.id, user.id),
+    supabase.from("user_interface_preferences")
+      .select("color_mode, accent_color, interface_style, density, sidebar_style, message_sound_enabled, message_sound, message_sound_volume")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+  const savedAppearance = appearanceResult.data;
   const appearance = { ...DEFAULT_INTERFACE_PREFERENCES, ...(savedAppearance ?? {}) } as InterfacePreferences;
   const allowedModuleSlugs = MODULES.filter((module) => permissionCodes.has(moduleReadPermission(module.slug))).map((module) => module.slug);
   const navigationModuleSlugs = allowedModuleSlugs.filter((slug) => !["permissions", "notifications", "expenses", "revenues"].includes(slug));
