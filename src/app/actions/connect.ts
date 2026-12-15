@@ -105,7 +105,8 @@ export async function markCommunicationNotificationRead(formData: FormData) {
   const { error } = await context.supabase.from("communication_notifications")
     .update({ read_at: new Date().toISOString() })
     .eq("id", notificationId)
-    .eq("recipient_id", context.user.id);
+    .eq("recipient_id", context.user.id)
+    .is("read_at", null);
   if (error) fail("save");
   revalidatePath("/connect");
   revalidatePath("/notifications");
