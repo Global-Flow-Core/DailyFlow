@@ -160,6 +160,23 @@ begin
       and policyname='goal_team_assignments_read_authorized' and qual like '%finance.read%' and qual like '%stock.read%') then
     raise exception 'goal_sensitive_metadata_rls_missing';
   end if;
+  if has_function_privilege('anon','public.remove_goal_team_member(uuid,uuid,uuid)','EXECUTE')
+     or has_function_privilege('anon','public.archive_goal_team(uuid,uuid)','EXECUTE')
+     or has_function_privilege('anon','public.get_goal_leaderboard(uuid,uuid,integer)','EXECUTE') then
+    raise exception 'anon_goal_team_admin_rpc_execution_must_be_revoked';
+  end if;
+  if not has_function_privilege('authenticated','public.remove_goal_team_member(uuid,uuid,uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.archive_goal_team(uuid,uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.get_goal_leaderboard(uuid,uuid,integer)','EXECUTE') then
+    raise exception 'authenticated_goal_team_admin_rpc_grants_missing';
+  end if;
+  if (select count(*) from pg_proc p where p.oid in (
+    'public.remove_goal_team_member(uuid,uuid,uuid)'::regprocedure,
+    'public.archive_goal_team(uuid,uuid)'::regprocedure,
+    'public.get_goal_leaderboard(uuid,uuid,integer)'::regprocedure
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 3 then
+    raise exception 'goal_team_admin_rpc_security_configuration_invalid';
+  end if;
   if not exists(select 1 from public.permissions where code='goals.read')
      or not exists(select 1 from public.permissions where code='goals.manage') then
     raise exception 'goal_permissions_missing';
