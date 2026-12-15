@@ -15,11 +15,9 @@ export function NotificationBell({
   organizationId: string;
   userId: string;
 }) {
-  const [count, setCount] = useState(initialCount);
-
-  useEffect(() => {
-    setCount(initialCount);
-  }, [initialCount, organizationId, userId]);
+  const scope = organizationId + ":" + userId;
+  const [countState, setCountState] = useState({ scope, count: initialCount });
+  const count = countState.scope === scope ? countState.count : initialCount;
 
   useEffect(() => {
     const supabase = createClient();
@@ -35,7 +33,7 @@ export function NotificationBell({
         }, (payload) => {
           const row = payload.new as { organization_id?: string; recipient_id?: string; read_at?: string | null };
           if (row.organization_id === organizationId && row.recipient_id === userId && !row.read_at) {
-            setCount((current) => current + 1);
+            setCountState((current) => ({ scope, count: (current.scope === scope ? current.count : initialCount) + 1 }));
           }
         })
         .on("postgres_changes", {
@@ -46,7 +44,7 @@ export function NotificationBell({
         }, (payload) => {
           const row = payload.new as { organization_id?: string; recipient_id?: string; read_at?: string | null };
           if (row.organization_id === organizationId && row.recipient_id === userId && row.read_at) {
-            setCount((current) => Math.max(0, current - 1));
+            setCountState((current) => ({ scope, count: Math.max(0, (current.scope === scope ? current.count : initialCount) - 1) }));
           }
         });
     }
