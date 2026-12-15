@@ -23,10 +23,15 @@ Branche de développement : `integration/phase-3-finance-admin`
 - La lecture est limitée à l'organisation et à l'établissement autorisé.
 - Les écritures passent par des RPC contrôlées ; aucune écriture directe sur la table n'est accordée aux clients.
 - Les montants de ventes ne sont pas exposés par ce module : le compteur automatique ne lit que le nombre de ventes validées.
+- Les responsables peuvent attribuer un objectif actif à un compte membre actif de l'entreprise.
+- Les affectations sont liées à `organization_members.user_id`, et non aux fiches RH `employees`.
+- La liste des membres est fournie par une RPC sécurisée et n'est visible qu'aux utilisateurs disposant de `goals.manage`.
+- Les affectations sont consultables selon les permissions d'objectifs et l'accès à l'établissement.
 
 ## À développer ensuite
 
-- Affecter un objectif à un employé ou à une équipe.
+- Ajouter la gestion de plusieurs affectations, la révocation et la réattribution des objectifs.
+- Créer un véritable système d'équipes avant de permettre les affectations collectives.
 - Décliner un objectif d'entreprise en objectifs par établissement et par membre.
 - Ajouter des objectifs automatiques de stock et de finance avec vérification des permissions correspondantes.
 - Historique des changements de cible et de progression.
@@ -35,7 +40,8 @@ Branche de développement : `integration/phase-3-finance-admin`
 
 ## Environnement et validation
 
-- Migration `20261215250000_company_goals_foundation.sql` appliquée à DailyFlow-Staging uniquement.
+- Migrations `20261215250000_company_goals_foundation.sql` et `20261215260000_goal_member_assignments.sql` appliquées à DailyFlow-Staging uniquement.
+- Vérification SQL des affectations : RLS activé, lecture authentifiée, écritures directes refusées, RPC refusées à `anon`, RPC autorisées à `authenticated`, `SECURITY DEFINER` et `search_path` vide.
 - Vérifications SQL effectuées : RLS activé, lecture authentifiée autorisée, écritures directes refusées, RPC réservées aux utilisateurs authentifiés, fonctions SECURITY DEFINER avec `search_path` vide.
 - Aucune modification de Supabase production, aucun merge et aucun déploiement production.
 - Les tests CI et la recette manuelle sur Preview restent requis avant validation utilisateur.
