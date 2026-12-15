@@ -7,6 +7,12 @@ declare
   v_refund_definition text;
   v_payment_definition text;
 begin
+  if to_regclass('public.invoice_audit_actor_id_idx') is null
+     or to_regclass('public.invoice_credit_notes_created_by_idx') is null
+     or to_regclass('public.invoice_refunds_created_by_idx') is null
+     or to_regclass('public.invoice_refunds_credit_note_fk_idx') is null then
+    raise exception 'invoice_audit_foreign_key_indexes_missing';
+  end if;
   foreach v_table in array v_tables loop
     if not (select relrowsecurity from pg_class where oid=to_regclass('public.'||v_table)) then
       raise exception 'invoice_rls_missing_on_%',v_table;
