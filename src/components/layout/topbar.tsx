@@ -17,6 +17,7 @@ export function Topbar({
   activeLocationId,
   unreadNotificationCount = 0,
   canOpenNotifications = false,
+  canOpenLocations = false,
   organizationId,
   userId,
 }: {
@@ -27,6 +28,7 @@ export function Topbar({
   activeLocationId?: string;
   unreadNotificationCount?: number;
   canOpenNotifications?: boolean;
+  canOpenLocations?: boolean;
   organizationId: string;
   userId: string;
 }) {
@@ -42,12 +44,14 @@ export function Topbar({
             activeOrganizationId={activeOrganizationId}
           />
           <LocationSwitcher locations={locations} activeLocationId={activeLocationId} />
-          <Link
-            href="/locations"
-            className="hidden items-center gap-1 text-xs text-muted-foreground hover:text-foreground xl:inline-flex"
-          >
-            Gérer les sites
-          </Link>
+          {canOpenLocations ? (
+            <Link
+              href="/locations"
+              className="hidden items-center gap-1 text-xs text-muted-foreground hover:text-foreground xl:inline-flex"
+            >
+              Gérer les sites
+            </Link>
+          ) : null}
           {userEmail ? (
             <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground 2xl:block">
               {userEmail}
@@ -55,14 +59,16 @@ export function Topbar({
           ) : null}
         </div>
         <div className="flex items-center gap-1 sm:gap-2">
-          <Link
-            href="/locations"
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
-            aria-label="Gérer les établissements"
-            title="Gérer les établissements"
-          >
-            <MapPinned className="size-4" />
-          </Link>
+          {canOpenLocations ? (
+            <Link
+              href="/locations"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
+              aria-label="Gérer les établissements"
+              title="Gérer les établissements"
+            >
+              <MapPinned className="size-4" />
+            </Link>
+          ) : null}
           {canOpenNotifications ? (
             <NotificationBell initialCount={unreadNotificationCount} organizationId={organizationId} userId={userId} />
           ) : null}
