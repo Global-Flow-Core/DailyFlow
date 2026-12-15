@@ -56,7 +56,7 @@ export function NotificationBell({
   return (
     <Link
       href="/notifications"
-      className="relative inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+      className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       aria-label={count > 0 ? "Notifications, " + count + " non lues" : "Notifications"}
       title="Notifications"
     >
