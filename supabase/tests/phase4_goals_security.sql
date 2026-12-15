@@ -336,8 +336,16 @@ begin
     raise exception 'goal_performance_history_rpc_grants_invalid';
   end if;
   if (select count(*) from pg_proc p where p.oid='public.get_goal_performance_history(uuid,uuid,uuid,date,date)'::regprocedure
+    and not p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
+    raise exception 'goal_performance_history_public_wrapper_must_be_invoker';
+  end if;
+  if (select count(*) from pg_proc p where p.oid='private.get_goal_performance_history_internal(uuid,uuid,uuid,date,date)'::regprocedure
     and p.prosecdef and p.proconfig @> array['search_path=""']) <> 1 then
-    raise exception 'goal_performance_history_rpc_security_configuration_invalid';
+    raise exception 'goal_performance_history_private_helper_security_invalid';
+  end if;
+  if has_function_privilege('anon','private.get_goal_performance_history_internal(uuid,uuid,uuid,date,date)','EXECUTE')
+     or not has_function_privilege('authenticated','private.get_goal_performance_history_internal(uuid,uuid,uuid,date,date)','EXECUTE') then
+    raise exception 'goal_performance_history_private_helper_grants_invalid';
   end if;
   if exists(select 1 from pg_constraint where conrelid='public.goal_performance_snapshots'::regclass
     and conname='goal_performance_snapshots_goal_fk') then
