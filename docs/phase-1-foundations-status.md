@@ -32,6 +32,7 @@ Branche de travail : `integration/phase-1-foundations`
 - Les liens de gestion des établissements sont masqués lorsque le membre n'a pas accès au module.
 - Les rappels du calendrier utilisent le fuseau horaire de l'entreprise à la création ; les vues mensuelles tiennent compte des décalages UTC.
 - Les notifications d'événements collectifs respectent les permissions effectives, y compris les rôles personnalisés.
+- Les événements et rappels du calendrier sont également révoqués lorsque l'adhésion d'un membre devient inactive.
 - Le bouton rapide du calendrier est positionné au-dessus de la barre de navigation mobile.
 
 ## 1C — Expérience utilisateur et responsive
