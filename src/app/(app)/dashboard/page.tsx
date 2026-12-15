@@ -52,12 +52,18 @@ function money(minor: number, currency: string) {
 export default async function DashboardPage() {
   await requireModuleReadPermission("dashboard");
   const context = await getActiveBusinessContext();
-  const permissions = await getUserPermissionCodes(
-    context.supabase,
-    context.activeOrganization.id,
-    context.user.id,
-  );
-  const { data: dashboardPreferences } = await context.supabase.from("user_interface_preferences").select("dashboard_widget_order, dashboard_hidden_widgets, dashboard_shortcuts").eq("user_id", context.user.id).maybeSingle();
+  const [permissions, preferencesResult] = await Promise.all([
+    getUserPermissionCodes(
+      context.supabase,
+      context.activeOrganization.id,
+      context.user.id,
+    ),
+    context.supabase.from("user_interface_preferences")
+      .select("dashboard_widget_order, dashboard_hidden_widgets, dashboard_shortcuts")
+      .eq("user_id", context.user.id)
+      .maybeSingle(),
+  ]);
+  const dashboardPreferences = preferencesResult.data;
   const canSeeFinancialDashboard = permissions.has("finances.read") && permissions.has("sales.read");
   const allowedWidgets = canSeeFinancialDashboard
     ? ["context", "kpis", "analytics", "finance_details", "shortcuts"]
