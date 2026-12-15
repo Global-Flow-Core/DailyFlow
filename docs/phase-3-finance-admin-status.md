@@ -68,7 +68,7 @@ Une migration de staging a été ajoutée et appliquée à `DailyFlow-Staging` :
 
 - [x] Éditeur multi-lignes pour les factures et devis (jusqu'à 100 lignes par document).
 - [x] Remises et taxes par ligne, recalculées et validées côté serveur avec arrondis en unités monétaires mineures.
-- [x] Vue imprimable A4 des factures, devis et avoirs, avec action « Imprimer / Enregistrer en PDF » du navigateur. Le PDF est produit par la fonction d'impression du navigateur, pas par un moteur PDF serveur.
+- [x] Vue imprimable A4 des factures, devis et avoirs, avec action « Imprimer / Enregistrer en PDF » du navigateur. Les impressions de factures intègrent les avoirs et remboursements associés. Le PDF est produit par la fonction d'impression du navigateur, pas par un moteur PDF serveur.
 - [x] Annulation sécurisée des factures non réglées uniquement, avec confirmation utilisateur et journal d'audit (acteur, date, valeurs avant/après).
 - [x] Émission d'avoirs partiels ou totaux sur les factures émises, avec numérotation dédiée et motif obligatoire ; la facture d'origine et ses règlements restent conservés.
 - [x] Enregistrement des remboursements réellement effectués, rattachés à un avoir, avec mode, date et référence ; plafonds vérifiés en base selon les paiements nets et le montant crédité.
