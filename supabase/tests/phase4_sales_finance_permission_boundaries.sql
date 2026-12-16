@@ -9,6 +9,7 @@ declare
   v_location_access text;
   v_accept_invite text;
   v_org_admin_access text;
+  v_link_account text;
 begin
   select pg_get_functiondef('public.complete_sale(uuid,uuid,uuid,bigint,text,text)'::regprocedure)
     into v_complete;
@@ -26,6 +27,8 @@ begin
     into v_accept_invite;
   select pg_get_functiondef('private.can_manage_org(uuid)'::regprocedure)
     into v_org_admin_access;
+  select pg_get_functiondef('private.link_employee_account_internal(uuid,uuid,uuid)'::regprocedure)
+    into v_link_account;
 
   if position('auth.uid()' in v_complete) = 0
      or position('sales.update' in v_complete) = 0
@@ -99,8 +102,13 @@ begin
     raise exception 'Accepted employee invitations must copy only invited locations to member access';
   end if;
 
-  if position("r.code in ('owner','admin')" in v_org_admin_access) = 0 then
+  if position('r.code in (''owner'',''admin'')' in v_org_admin_access) = 0 then
     raise exception 'Organization-wide location bypass must be restricted to owner/admin roles';
+  end if;
+
+  if position('private.can_access_location' in v_link_account) = 0
+     or position('employee_account_already_linked' in v_link_account) = 0 then
+    raise exception 'Employee account linking must enforce location scope and prevent duplicate account links';
   end if;
 end;
 $$;
