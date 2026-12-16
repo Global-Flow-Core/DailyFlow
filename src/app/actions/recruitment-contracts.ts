@@ -123,12 +123,11 @@ export async function createEmployeeContract(formData: FormData) {
   const startDate = field(formData, "start_date");
   const endDate = field(formData, "end_date");
   const reference = field(formData, "reference");
-  const notes = field(formData, "notes");
   if (!UUID.test(employeeId) || !UUID.test(locationId)
     || !["permanent", "fixed_term", "temporary", "internship", "contractor"].includes(contractType)
     || !positionTitle || positionTitle.length > 160 || !validDate(startDate)
     || (endDate && (!validDate(endDate) || endDate < startDate))
-    || reference.length > 80 || notes.length > 3000) redirect("/contracts?error=invalid");
+    || reference.length > 80) redirect("/contracts?error=invalid");
   const { error } = await context.supabase.rpc("create_employee_contract", {
     p_organization_id: context.activeOrganization.id,
     p_employee_id: employeeId,
@@ -138,7 +137,6 @@ export async function createEmployeeContract(formData: FormData) {
     p_start_date: startDate,
     p_end_date: endDate || null,
     p_reference: reference || null,
-    p_notes: notes || null,
   });
   if (error) redirect("/contracts?error=contract");
   revalidatePath("/contracts");
