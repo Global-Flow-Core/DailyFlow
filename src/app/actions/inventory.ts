@@ -40,13 +40,13 @@ export async function recordInventoryMovement(formData: FormData) {
   }
 
   const enteredQuantity = Number(quantityRaw);
-  if (!Number.isFinite(enteredQuantity) || Math.abs(enteredQuantity) > 99_999_999_999) {
+  if (!Number.isSafeInteger(enteredQuantity) || Math.abs(enteredQuantity) > 99_999_999_999) {
     redirect("/stock?error=invalid");
   }
 
   let quantityDelta: number;
   if (movementType === "adjustment") {
-    quantityDelta = Math.round(enteredQuantity * 1000) / 1000;
+    quantityDelta = enteredQuantity;
   } else {
     if (enteredQuantity <= 0) {
       redirect("/stock?error=invalid");
@@ -105,8 +105,7 @@ export async function transferInventory(formData: FormData) {
   const quantity = Number(rawQuantity);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(destinationLocationId)
       || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)
-      || !Number.isFinite(quantity) || quantity <= 0 || quantity > 99999999
-      || Math.abs(quantity * 1000 - Math.round(quantity * 1000)) > 0.000001
+      || !Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 99999999
       || note.length > 500) {
     redirect("/stock?error=transfer-invalid");
   }
