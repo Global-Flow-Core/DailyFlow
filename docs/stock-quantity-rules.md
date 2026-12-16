@@ -38,7 +38,7 @@ Les opérations sur un produit dont le stock est encore décimal sont bloquées 
 Les règles sont vérifiées à plusieurs niveaux :
 - formulaires et actions serveur ;
 - fonctions SQL d'ajout, de vente, de transfert et de comptage ;
-- contraintes PostgreSQL sur les lignes de vente, retours, mouvements, transferts, seuils et niveaux de stock.
+- contraintes PostgreSQL sur les lignes de vente, retours, comptages physiques, mouvements, transferts, seuils et niveaux de stock.
 
 Les contraintes correspondant aux données historiques encore décimales restent non validées tant que les comptages physiques et l'historique n'ont pas été régularisés. Elles s'appliquent néanmoins aux nouvelles écritures.
 
