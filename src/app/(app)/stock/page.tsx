@@ -18,7 +18,7 @@ type PageProps = {
 };
 
 function formatQuantity(value: number): string {
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.trunc(value));
 }
 
 function movementLabel(type: string): string {
@@ -63,10 +63,10 @@ export default async function StockPage({ searchParams }: PageProps) {
   const errorMessages: Record<string, string> = {
     "no-location": "Sélectionnez d'abord un établissement.",
     forbidden: "Votre rôle ne permet pas d'enregistrer un mouvement de stock.",
-    invalid: "Vérifiez le produit, le type de mouvement et la quantité.",
+    invalid: "La quantité doit être un nombre entier. Pour un ajustement, indiquez un entier positif ou négatif.",
     insufficient: "Le stock disponible est insuffisant pour cette opération.",
     save: "Le mouvement n'a pas pu être enregistré. Réessayez.",
-    "transfer-invalid": "Vérifiez le produit, l’établissement de destination et la quantité du transfert.",
+    "transfer-invalid": "La quantité à transférer doit être un nombre entier positif (1, 2, 10…). Vérifiez aussi l’établissement choisi.",
     "transfer-insufficient": "Le stock disponible est insuffisant pour effectuer ce transfert.",
   };
 
@@ -138,12 +138,12 @@ export default async function StockPage({ searchParams }: PageProps) {
   const productById = new Map(allProducts.map((product) => [product.id, product]));
   const outOfStockCount = activeProducts.filter((product) => {
     const level = levelByProduct.get(product.id);
-    return Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0) <= 0;
+    return Math.trunc(Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0)) <= 0;
   }).length;
   const lowStockCount = activeProducts.filter((product) => {
     const threshold = Number(product.low_stock_threshold ?? 0);
     const level = levelByProduct.get(product.id);
-    const available = Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0);
+    const available = Math.trunc(Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0));
     return threshold > 0 && available > 0 && available <= threshold;
   }).length;
   const availableProducts = activeProducts
@@ -151,8 +151,8 @@ export default async function StockPage({ searchParams }: PageProps) {
       id: product.id,
       name: product.name,
       unit: product.unit_code,
-      available: Number(levelByProduct.get(product.id)?.quantity_on_hand ?? 0) -
-        Number(levelByProduct.get(product.id)?.quantity_reserved ?? 0),
+      available: Math.trunc(Number(levelByProduct.get(product.id)?.quantity_on_hand ?? 0) -
+        Number(levelByProduct.get(product.id)?.quantity_reserved ?? 0)),
     }))
     .filter((product) => product.available > 0)
     .sort((a, b) => b.available - a.available)
@@ -427,8 +427,8 @@ export default async function StockPage({ searchParams }: PageProps) {
                 <tbody className="divide-y">
                   {products.map((product) => {
                     const level = levelByProduct.get(product.id);
-                    const onHand = Number(level?.quantity_on_hand ?? 0);
-                    const reserved = Number(level?.quantity_reserved ?? 0);
+                    const onHand = Math.trunc(Number(level?.quantity_on_hand ?? 0));
+                    const reserved = Math.trunc(Number(level?.quantity_reserved ?? 0));
                     const available = onHand - reserved;
                     return (
                       <tr key={product.id} className="transition-colors hover:bg-accent/40">
