@@ -28,6 +28,12 @@ begin
     where conname = 'inventory_transfers_quantity_whole_positive_check'
       and conrelid = 'public.inventory_transfers'::regclass
   ) then raise exception 'whole_inventory_transfer_constraint_missing'; end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'sale_return_items_quantity_whole_positive_check'
+      and conrelid = 'public.sale_return_items'::regclass
+      and convalidated
+  ) then raise exception 'whole_sale_return_quantity_constraint_missing'; end if;
 
   select c.relrowsecurity into v_rls_enabled
   from pg_class c where c.oid = 'public.inventory_stocktakes'::regclass;
