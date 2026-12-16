@@ -165,6 +165,7 @@ export async function completeSale(formData: FormData) {
 
   if (error) {
     if (error.code === "42501") redirect("/sales?error=forbidden");
+    if (error.message.includes("stock_requires_reconciliation")) redirect("/sales?error=stock-reconcile");
     if (error.message.includes("insufficient_stock")) redirect("/sales?error=stock");
     if (error.message.includes("product_not_available")) redirect("/sales?error=products");
     if (error.message.includes("sale_not_draft")) redirect("/sales?error=already-completed");
