@@ -16,6 +16,10 @@
 - RLS activé sur les nouvelles tables RH.
 - Les employés lisent uniquement leurs propres pointages, demandes et évaluations.
 - Les responsables voient les informations RH selon leurs permissions et leurs établissements.
+- La liaison d'un compte membre à une fiche employé exige désormais que le responsable puisse accéder à tous les établissements affectés à cette fiche.
+- Une même identité membre ne peut pas être liée à plusieurs fiches employé dans la même entreprise.
+- Les accès aux ventes séparent les métadonnées opérationnelles des montants, ces derniers étant fournis par une RPC soumise à `finances.read`.
+- Le calendrier limite les événements personnels à leur créateur et réserve les événements d'entreprise/affectés aux permissions prévues.
 - Les mutations passent par des RPC publiques SECURITY INVOKER qui appellent des helpers SECURITY DEFINER dans le schéma privé.
 - Les écritures directes des rôles `anon` et `authenticated` sur les tables RH sont révoquées.
 - Les migrations ont été appliquées et vérifiées uniquement sur Staging : `katjcbyrkredpfytafue`.
@@ -29,6 +33,7 @@
 - `phase4_employee_self_service_security.sql` — réussi.
 - `phase4_career_consent_security.sql` — réussi.
 - `phase4_recruitment_contracts_security.sql` — réussi.
+- `phase4_sales_finance_permission_boundaries.sql` — réussi sur Staging, y compris les contrôles de liaison de compte employé.
 
 ## Recette restante
 
@@ -38,4 +43,5 @@
 - Vérifier la contestation et la réponse à une évaluation.
 - Vérifier la création d'offres, le suivi des candidatures et les contrats par établissement.
 - Vérifier que les accès directs et les établissements non attribués sont refusés.
+- La CI GitHub du commit `3e33364` (branche et Pull Request) est réussie.
 - La Phase 4 ne sera considérée comme terminée qu'après CI verte et recette manuelle utilisateur.
