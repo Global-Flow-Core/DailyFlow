@@ -66,7 +66,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
   const errorMessages: Record<string, string> = {
     "no-location": "Sélectionnez d'abord un établissement.",
     forbidden: "Votre rôle ne permet pas de créer une vente.",
-    "invalid-items": "Vérifiez les produits et les quantités de la vente.",
+    "invalid-items": "Chaque quantité vendue doit être un nombre entier positif (1, 2, 10…). Vérifiez les produits.",
     products: "Un ou plusieurs produits ne sont plus disponibles dans le catalogue.",
     customer: "Le client sélectionné n'est plus disponible dans cette entreprise.",
     items: "Les lignes de vente n'ont pas pu être enregistrées ; le brouillon a été annulé.",
