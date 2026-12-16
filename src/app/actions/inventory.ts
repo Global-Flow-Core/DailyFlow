@@ -51,7 +51,7 @@ export async function recordInventoryMovement(formData: FormData) {
     if (enteredQuantity <= 0) {
       redirect("/stock?error=invalid");
     }
-    quantityDelta = Math.round(enteredQuantity * 1000) / 1000;
+    quantityDelta = enteredQuantity;
   }
 
   if (quantityDelta === 0 || (movementType === "purchase" && !supplierId)) {
