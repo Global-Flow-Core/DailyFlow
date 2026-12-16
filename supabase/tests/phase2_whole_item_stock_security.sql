@@ -82,6 +82,16 @@ begin
     where n.nspname='public' and p.proname='complete_sale'
       and p.prosrc like '%stock_requires_reconciliation%'
   ) then raise exception 'sale_stock_reconciliation_guard_missing'; end if;
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='create_goal'
+      and p.prosrc like '%p_goal_type=''stock_quantity'' and p_target_value<>trunc(p_target_value)%'
+  ) then raise exception 'whole_stock_goal_target_validation_missing'; end if;
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='create_goal_campaign'
+      and p.prosrc like '%p_goal_type=''stock_quantity'' and p_target_value<>trunc(p_target_value)%'
+  ) then raise exception 'whole_stock_campaign_target_validation_missing'; end if;
 
   select p.prosecdef, p.proconfig into v_security_definer, v_search_path
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
