@@ -1,14 +1,16 @@
 -- Read-only assertions for Phase 4B HR operations.
 do $$
 declare
-  v_proc regprocedure;
-  v_expected regprocedure[] := array[
-    'public.link_employee_account(uuid,uuid,uuid)'::regprocedure,
-    'public.record_employee_attendance(uuid,uuid,uuid,text)'::regprocedure,
-    'public.create_employee_leave_request(uuid,uuid,uuid,text,date,date,text)'::regprocedure,
-    'public.review_employee_leave_request(uuid,uuid,text,text)'::regprocedure,
-    'public.create_employee_review(uuid,uuid,uuid,date,date,integer,text,text,text)'::regprocedure
+  v_public regprocedure;
+  v_private regprocedure;
+  v_names text[] := array[
+    'link_employee_account(uuid,uuid,uuid)',
+    'record_employee_attendance(uuid,uuid,uuid,text)',
+    'create_employee_leave_request(uuid,uuid,uuid,text,date,date,text)',
+    'review_employee_leave_request(uuid,uuid,text,text)',
+    'create_employee_review(uuid,uuid,uuid,date,date,integer,text,text,text)'
   ];
+  v_name text;
 begin
   if not (select relrowsecurity from pg_class where oid='public.employee_attendance'::regclass)
      or not (select relrowsecurity from pg_class where oid='public.employee_leave_requests'::regclass)
@@ -31,12 +33,20 @@ begin
     raise exception 'hr_operation_table_grants_not_least_privilege';
   end if;
 
-  foreach v_proc in array v_expected loop
-    if not (select prosecdef from pg_proc where oid=v_proc)
-       or not ((select proconfig from pg_proc where oid=v_proc) @> array['search_path=""'])
-       or has_function_privilege('anon',v_proc,'EXECUTE')
-       or not has_function_privilege('authenticated',v_proc,'EXECUTE') then
-      raise exception 'hr_operation_rpc_security_configuration_invalid: %',v_proc;
+  foreach v_name in array v_names loop
+    v_public := ('public.' || v_name)::regprocedure;
+    v_private := ('private.' || replace(v_name,'(', '_internal('))::regprocedure;
+    if (select prosecdef from pg_proc where oid=v_public)
+       or not ((select proconfig from pg_proc where oid=v_public) @> array['search_path=""'])
+       or has_function_privilege('anon',v_public,'EXECUTE')
+       or not has_function_privilege('authenticated',v_public,'EXECUTE') then
+      raise exception 'hr_public_rpc_must_be_invoker_and_restricted: %',v_public;
+    end if;
+    if not (select prosecdef from pg_proc where oid=v_private)
+       or not ((select proconfig from pg_proc where oid=v_private) @> array['search_path=""'])
+       or has_function_privilege('anon',v_private,'EXECUTE')
+       or not has_function_privilege('authenticated',v_private,'EXECUTE') then
+      raise exception 'hr_private_helper_security_configuration_invalid: %',v_private;
     end if;
   end loop;
 
