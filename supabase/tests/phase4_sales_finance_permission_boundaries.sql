@@ -59,5 +59,24 @@ begin
   ) then
     raise exception 'The default employee role must not have finance permissions';
   end if;
+
+  if not has_column_privilege('authenticated', 'public.sales', 'id', 'SELECT')
+     or not has_column_privilege('authenticated', 'public.sales', 'status', 'SELECT') then
+    raise exception 'Authenticated users must read operational sale metadata';
+  end if;
+
+  if has_column_privilege('authenticated', 'public.sales', 'total_minor', 'SELECT')
+     or has_column_privilege('authenticated', 'public.sales', 'paid_minor', 'SELECT')
+     or has_column_privilege('authenticated', 'public.sales', 'discount_minor', 'SELECT')
+     or has_column_privilege('authenticated', 'public.sales', 'tax_minor', 'SELECT')
+     or has_column_privilege('authenticated', 'public.sales', 'subtotal_minor', 'SELECT') then
+    raise exception 'Financial sales columns must not be directly selectable by authenticated users';
+  end if;
+
+  if position('finances.read' in pg_get_functiondef(
+    'public.get_sales_financial_rows(uuid,uuid)'::regprocedure
+  )) = 0 then
+    raise exception 'Financial sales RPC must retain its permission check';
+  end if;
 end;
 $$;
