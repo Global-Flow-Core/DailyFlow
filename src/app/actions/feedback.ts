@@ -9,7 +9,6 @@ import { redirect } from "next/navigation";
 
 import { getUserPermissionCodes } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
-import { createClient } from "@/lib/supabase/server";
 
 function field(formData: FormData, key: string, max: number): string {
   const value = formData.get(key);
@@ -238,7 +237,7 @@ export async function submitCustomerFeedback(formData: FormData) {
     redirect(`/feedback/${organizationId}?error=submit`);
   }
 
-  const { data: publicForm } = await supabase.rpc("get_public_feedback_form", {
+  const { data: publicForm } = await admin.rpc("get_public_feedback_form", {
     p_organization_id: organizationId,
   });
   const locations = Array.isArray(publicForm?.locations) ? publicForm.locations : [];
