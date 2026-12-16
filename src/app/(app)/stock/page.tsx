@@ -209,7 +209,7 @@ export default async function StockPage({ searchParams }: PageProps) {
       ) : null}
       {stockToReconcileCount > 0 ? (
         <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
-          {stockToReconcileCount} produit(s) ont une ancienne quantité décimale. Faites un comptage physique pour confirmer le nombre réel avant de poursuivre les ventes ou transferts.
+          {stockToReconcileCount} produit(s) ont une ancienne quantité décimale. {canManage ? "Faites un comptage physique pour confirmer le nombre réel avant de poursuivre les opérations." : "Demandez au responsable de confirmer les quantités réellement présentes."}
         </p>
       ) : null}
       {params.error ? (
@@ -302,7 +302,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                 </div>
               </>
             ) : (
-              <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Aucun produit avec suivi de stock.</div>
+              <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">{stockToReconcileCount > 0 ? "Les quantités existantes doivent être confirmées par un comptage physique avant d’afficher les statistiques." : "Aucun produit avec suivi de stock."}</div>
             )}
           </CardContent>
         </Card>
