@@ -1,0 +1,36 @@
+# DailyFlow — Phase 4 RH & gestion des accès
+
+## Périmètre présent sur `integration/phase-4-hr-access`
+
+- Annuaire RH multi-établissements et archivage des départs (fondation antérieure).
+- Rôles, permissions par entreprise, invitations et accès par établissement.
+- Calendriers d'entreprise/personnels, rappels et notifications.
+- DailyFlow Connect : annonces, conversations et sondages.
+- Objectifs, affectations individuelles/équipes, progression et récompenses.
+- Liaison d'une fiche employé à un compte membre DailyFlow.
+- Espace RH personnel : pointage d'arrivée/départ, demandes de congés et consultation des évaluations.
+- Console RH : liaison des comptes, traitement des congés, consultation des pointages et création d'évaluations.
+
+## Sécurité et données
+
+- RLS activé sur les nouvelles tables RH.
+- Les employés lisent uniquement leurs propres pointages, demandes et évaluations.
+- Les responsables voient les informations RH selon leurs permissions et leurs établissements.
+- Les mutations passent par des RPC publiques SECURITY INVOKER qui appellent des helpers SECURITY DEFINER dans le schéma privé.
+- Les écritures directes des rôles `anon` et `authenticated` sur les tables RH sont révoquées.
+- Les migrations ont été appliquées et vérifiées uniquement sur Staging : `katjcbyrkredpfytafue`.
+- La base de production n'a pas été modifiée.
+
+## Tests de sécurité Staging
+
+- `phase4_employee_directory_security.sql` — réussi.
+- `phase4_goals_security.sql` — réussi.
+- `phase4_hr_operations_security.sql` — réussi.
+- `phase4_employee_self_service_security.sql` — réussi.
+
+## Recette restante
+
+- Vérifier le parcours employeur : lier un membre, consulter les pointages, approuver/refuser les congés et créer une évaluation.
+- Vérifier le parcours employé sur iPhone et ordinateur : arrivée/départ, demande de congé et visibilité limitée à ses propres données.
+- Vérifier que les accès directs et les établissements non attribués sont refusés.
+- La Phase 4 ne sera considérée comme terminée qu'après CI verte et recette manuelle utilisateur.
