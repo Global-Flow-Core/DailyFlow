@@ -155,29 +155,34 @@ export default async function StockPage({ searchParams }: PageProps) {
   }).length;
   const supplierNames = new Map((suppliersResult.data ?? []).map((supplier) => [supplier.id, supplier.name]));
   const productById = new Map(allProducts.map((product) => [product.id, product]));
-  const outOfStockCount = activeProducts.filter((product) => {
+  const countableProducts = activeProducts.filter((product) => {
     const level = levelByProduct.get(product.id);
-    return Math.trunc(Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0)) <= 0;
+    return Number.isSafeInteger(Number(level?.quantity_on_hand ?? 0))
+      && Number.isSafeInteger(Number(level?.quantity_reserved ?? 0));
+  });
+  const outOfStockCount = countableProducts.filter((product) => {
+    const level = levelByProduct.get(product.id);
+    return Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0) <= 0;
   }).length;
-  const lowStockCount = activeProducts.filter((product) => {
+  const lowStockCount = countableProducts.filter((product) => {
     const threshold = Number(product.low_stock_threshold ?? 0);
     const level = levelByProduct.get(product.id);
-    const available = Math.trunc(Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0));
+    const available = Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0);
     return threshold > 0 && available > 0 && available <= threshold;
   }).length;
-  const availableProducts = activeProducts
+  const availableProducts = countableProducts
     .map((product) => ({
       id: product.id,
       name: product.name,
       unit: product.unit_code,
-      available: Math.trunc(Number(levelByProduct.get(product.id)?.quantity_on_hand ?? 0) -
-        Number(levelByProduct.get(product.id)?.quantity_reserved ?? 0)),
+      available: Number(levelByProduct.get(product.id)?.quantity_on_hand ?? 0) -
+        Number(levelByProduct.get(product.id)?.quantity_reserved ?? 0),
     }))
     .filter((product) => product.available > 0)
     .sort((a, b) => b.available - a.available)
     .slice(0, 6);
   const maxAvailable = Math.max(1, ...availableProducts.map((product) => product.available));
-  const inStockCount = activeProducts.length - outOfStockCount;
+  const inStockCount = countableProducts.length - outOfStockCount;
 
   return (
     <div className="space-y-6">
@@ -213,7 +218,7 @@ export default async function StockPage({ searchParams }: PageProps) {
         </p>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Card className="border-border/70 bg-gradient-to-br from-card to-primary/[0.045] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <CardContent className="flex items-center justify-between gap-4 p-5">
             <div>
@@ -255,10 +260,22 @@ export default async function StockPage({ searchParams }: PageProps) {
             <div>
               <p className="text-sm text-muted-foreground">Produits disponibles</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{inStockCount}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Avec une quantité disponible positive</p>
+              <p className="mt-1 text-xs text-muted-foreground">Avec une quantité entière positive</p>
             </div>
             <span className="flex size-10 items-center justify-center rounded-lg bg-chart-2/10 text-chart-2">
               <Package className="size-5" aria-hidden="true" />
+            </span>
+          </CardContent>
+        </Card>
+        <Card className="border-border/70 bg-gradient-to-br from-card to-chart-3/[0.055] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <CardContent className="flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">À régulariser</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{stockToReconcileCount}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Comptage physique nécessaire</p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-chart-3/10 text-chart-3">
+              <Boxes className="size-5" aria-hidden="true" />
             </span>
           </CardContent>
         </Card>
@@ -268,15 +285,15 @@ export default async function StockPage({ searchParams }: PageProps) {
         <Card className="overflow-hidden border-border/70 shadow-sm">
           <CardHeader className="border-b bg-muted/20">
             <CardTitle className="text-base">État du stock</CardTitle>
-            <CardDescription>Répartition des produits suivis dans cet établissement.</CardDescription>
+            <CardDescription>Répartition des produits dont les quantités sont déjà en nombres entiers.</CardDescription>
           </CardHeader>
           <CardContent>
-            {activeProducts.length > 0 ? (
+            {countableProducts.length > 0 ? (
               <>
-                <div className="mx-auto flex size-40 items-center justify-center rounded-full" style={{ background: `conic-gradient(var(--chart-2) 0% ${inStockCount / activeProducts.length * 100}%, var(--chart-5) ${inStockCount / activeProducts.length * 100}% 100%)` }}>
+                <div className="mx-auto flex size-40 items-center justify-center rounded-full" style={{ background: `conic-gradient(var(--chart-2) 0% ${inStockCount / countableProducts.length * 100}%, var(--chart-5) ${inStockCount / countableProducts.length * 100}% 100%)` }}>
                   <div className="flex size-24 flex-col items-center justify-center rounded-full bg-card text-center">
-                    <span className="text-2xl font-semibold tabular-nums">{activeProducts.length}</span>
-                    <span className="text-xs text-muted-foreground">Produits suivis</span>
+                    <span className="text-2xl font-semibold tabular-nums">{countableProducts.length}</span>
+                    <span className="text-xs text-muted-foreground">Quantités entières</span>
                   </div>
                 </div>
                 <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
