@@ -34,7 +34,7 @@ begin
       and policyname='employee_career_history_read_authorized'
       and qual like '%auth.uid%' and qual like '%career.employer.read%')
      or not exists(select 1 from pg_policies where schemaname='public' and tablename='employee_reviews'
-      and policyname='employee_reviews_read_authorized' and qual like '%career.employer.read%')
+      and policyname='employee_reviews_read_authorized' and qual like '%has_active_career_share%')
      or not exists(select 1 from pg_policies where schemaname='public' and tablename='employee_review_disputes'
       and policyname='employee_review_disputes_read_authorized' and qual like '%auth.uid%') then
     raise exception 'career_consent_or_employee_read_policies_missing';
@@ -47,6 +47,12 @@ begin
      or exists(select 1 from public.role_permissions rp join public.roles r on r.id=rp.role_id
       join public.permissions p on p.id=rp.permission_id where r.code='employee' and p.code='career.manage') then
     raise exception 'employee_career_permissions_not_least_privilege';
+  end if;
+
+  if not (select prosecdef from pg_proc where oid='private.has_active_career_share(uuid,uuid)'::regprocedure)
+     or not ((select proconfig from pg_proc where oid='private.has_active_career_share(uuid,uuid)'::regprocedure) @> array['search_path=""'])
+     or has_function_privilege('anon','private.has_active_career_share(uuid,uuid)'::regprocedure,'EXECUTE') then
+    raise exception 'career_shared_review_policy_helper_security_invalid';
   end if;
 
   foreach v_name in array v_names loop
