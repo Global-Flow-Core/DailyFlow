@@ -21,6 +21,10 @@ function formatQuantity(value: number): string {
   return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value);
 }
 
+function formatHistoricalQuantity(value: number): string {
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(value);
+}
+
 function movementLabel(type: string): string {
   const labels: Record<string, string> = {
     opening: "Stock initial",
@@ -94,7 +98,7 @@ export default async function StockPage({ searchParams }: PageProps) {
 
   const organizationId = context.activeOrganization.id;
   const locationId = context.activeLocation.id;
-  const [productsResult, levelsResult, movementsResult] = await Promise.all([
+  const [productsResult, levelsResult, movementsResult, stocktakesResult] = await Promise.all([
     context.supabase
       .from("products")
       .select("id, name, sku, unit_code, low_stock_threshold, track_inventory, is_active")
@@ -112,9 +116,16 @@ export default async function StockPage({ searchParams }: PageProps) {
       .eq("location_id", locationId)
       .order("created_at", { ascending: false })
       .limit(20),
+    context.supabase
+      .from("inventory_stocktakes")
+      .select("id, product_id, previous_quantity, counted_quantity, difference, note, created_at")
+      .eq("organization_id", organizationId)
+      .eq("location_id", locationId)
+      .order("created_at", { ascending: false })
+      .limit(10),
   ]);
 
-  if (productsResult.error || levelsResult.error || movementsResult.error) {
+  if (productsResult.error || levelsResult.error || movementsResult.error || stocktakesResult.error) {
     throw new Error("Impossible de charger les informations de stock.");
   }
 
@@ -135,6 +146,7 @@ export default async function StockPage({ searchParams }: PageProps) {
   const activeProducts = products.filter((product) => product.is_active);
   const levels = levelsResult.data ?? [];
   const movements = movementsResult.data ?? [];
+  const stocktakes = stocktakesResult.data ?? [];
   const levelByProduct = new Map(levels.map((level) => [level.product_id, level]));
   const stockToReconcileCount = activeProducts.filter((product) => {
     const level = levelByProduct.get(product.id);
@@ -501,6 +513,40 @@ export default async function StockPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
 
+      {stocktakes.length > 0 ? (
+        <Card className="overflow-hidden border-border/70 shadow-sm">
+          <CardHeader className="border-b bg-muted/20">
+            <CardTitle className="text-base">Historique des inventaires physiques</CardTitle>
+            <CardDescription>Les derniers comptages enregistrés, avec conservation de l’ancienne quantité.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="df-table-scroll overflow-x-auto rounded-xl border border-border/70" role="region" aria-label="Historique des inventaires physiques" tabIndex={0}>
+              <table className="w-full min-w-[680px] text-left text-sm">
+                <thead className="bg-muted/70 text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-medium">Date</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Produit</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Ancienne valeur</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Quantité comptée</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Note</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {stocktakes.map((stocktake) => (
+                    <tr key={stocktake.id}>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(stocktake.created_at))}</td>
+                      <td className="px-4 py-3 font-medium">{productById.get(stocktake.product_id)?.name ?? "Produit"}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatHistoricalQuantity(Number(stocktake.previous_quantity))}</td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatQuantity(Number(stocktake.counted_quantity))}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{stocktake.note || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
       <Card className="overflow-hidden border-border/70 shadow-sm">
         <CardHeader className="border-b bg-muted/20">
           <div className="flex items-center gap-2">
