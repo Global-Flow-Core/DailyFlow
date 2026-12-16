@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CalendarCheck, ClipboardList, Clock3, Star, Users } from "lucide-react";
 
 import { createEmployeePerformanceReview, linkEmployeeAccount, reviewEmployeeLeave } from "@/app/actions/hr-operations";
+import { createCareerHistory } from "@/app/actions/career";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ export default async function HrManagementPage() {
   const canManageHr = permissions.has("hr.manage");
   const canReviewLeaves = permissions.has("leaves.manage");
   const canCreateReviews = permissions.has("reviews.manage");
+  const canManageCareer = permissions.has("career.manage");
 
   const [employeesResult, leavesResult, attendanceResult, assignmentsResult, membersResult] = await Promise.all([
     context.supabase.from("employees")
@@ -67,7 +69,7 @@ export default async function HrManagementPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Gestion RH" description="Suivez les présences, traitez les demandes de congés et évaluez les collaborateurs." badge={<Badge variant="info">Phase 4 — Ressources humaines</Badge>} />
-      <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href="/employees"><Users className="mr-2 size-4" /> Annuaire des employés</Link></Button><Button asChild variant="outline"><Link href="/myhr"><ClipboardList className="mr-2 size-4" /> Mon espace RH</Link></Button></div>
+      <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href="/employees"><Users className="mr-2 size-4" /> Annuaire des employés</Link></Button><Button asChild variant="outline"><Link href="/myhr"><ClipboardList className="mr-2 size-4" /> Mon espace RH</Link></Button><Button asChild variant="outline"><Link href="/career">Carrière / Talent</Link></Button></div>
 
       {canManageHr ? <Card>
         <CardHeader><CardTitle>Associer les comptes DailyFlow</CardTitle><CardDescription>Reliez chaque fiche RH au compte membre correspondant pour activer son espace personnel.</CardDescription></CardHeader>
@@ -140,6 +142,32 @@ export default async function HrManagementPage() {
               </form>
             </details>;
           }) : <p className="text-sm text-muted-foreground">Votre rôle ne permet pas de créer des évaluations.</p>}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Historique professionnel vérifié</CardTitle><CardDescription>Ajoutez une expérience au dossier d&apos;un employé. Elle ne sera partagée avec un futur employeur qu&apos;après son autorisation.</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          {canManageCareer ? employees.filter((employee) => employee.user_id).map((employee) => {
+            const locations = assignmentsByEmployee.get(employee.id) ?? [];
+            return <details key={employee.id} className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">{employee.first_name} {employee.last_name} · {employee.employee_number}</summary>
+              <form action={createCareerHistory} className="mt-3 grid gap-3 sm:grid-cols-2">
+                <input type="hidden" name="employee_id" value={employee.id} />
+                <label className="grid gap-1 text-xs font-medium">Établissement
+                  <select name="location_id" required defaultValue={locations.find((location) => location.primary)?.id ?? locations[0]?.id ?? ""} className="h-10 rounded-md border border-input bg-card px-3 text-sm">{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
+                </label>
+                <label className="grid gap-1 text-xs font-medium">Intitulé du poste<Input name="job_title" required maxLength={160} /></label>
+                <label className="grid gap-1 text-xs font-medium">Département<Input name="department" maxLength={120} /></label>
+                <label className="grid gap-1 text-xs font-medium">Type de contrat
+                  <select name="employment_type" defaultValue="permanent" className="h-10 rounded-md border border-input bg-card px-3 text-sm"><option value="permanent">CDI</option><option value="fixed_term">CDD</option><option value="temporary">Temporaire</option><option value="intern">Stagiaire</option><option value="contractor">Prestataire</option></select>
+                </label>
+                <label className="grid gap-1 text-xs font-medium">Date de début<Input name="start_date" type="date" required /></label>
+                <label className="grid gap-1 text-xs font-medium">Date de fin (facultative)<Input name="end_date" type="date" /></label>
+                <label className="grid gap-1 text-xs font-medium sm:col-span-2">Résumé de l&apos;expérience<textarea name="summary" maxLength={2000} rows={3} className="rounded-md border border-input bg-card p-3 text-sm" /></label>
+                <div className="sm:col-span-2"><Button type="submit">Enregistrer l&apos;expérience</Button></div>
+              </form>
+            </details>;
+          }) : <p className="text-sm text-muted-foreground">Votre rôle ne permet pas d&apos;ajouter des expériences professionnelles.</p>}
+          {canManageCareer && unlinkedEmployees.length > 0 ? <p className="text-xs text-muted-foreground">Reliez d&apos;abord les comptes DailyFlow des employés avant d&apos;ajouter leur parcours professionnel.</p> : null}
         </CardContent>
       </Card>
       <p className="text-xs text-muted-foreground">Les données RH sont séparées des données financières. Les employés ne voient que leur propre profil, leurs pointages, leurs demandes et leurs évaluations.</p>
