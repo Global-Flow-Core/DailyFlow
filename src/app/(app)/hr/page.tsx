@@ -72,7 +72,7 @@ export default async function HrManagementPage() {
       {canManageHr ? <Card>
         <CardHeader><CardTitle>Associer les comptes DailyFlow</CardTitle><CardDescription>Reliez chaque fiche RH au compte membre correspondant pour activer son espace personnel.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
-          {unlinkedEmployees.length === 0 ? <p className="text-sm text-muted-foreground">Toutes les fiches actives sont associées à un compte, ou aucune fiche n'est à relier.</p> :
+          {unlinkedEmployees.length === 0 ? <p className="text-sm text-muted-foreground">Toutes les fiches actives sont associées à un compte, ou aucune fiche n&apos;est à relier.</p> :
             unlinkedEmployees.map((employee) => <form key={employee.id} action={linkEmployeeAccount} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <input type="hidden" name="employee_id" value={employee.id} />
               <div><p className="text-sm font-medium">{employee.first_name} {employee.last_name}</p><p className="text-xs text-muted-foreground">{employee.employee_number}</p></div>
@@ -84,7 +84,7 @@ export default async function HrManagementPage() {
               </label>
               <Button type="submit" size="sm">Associer</Button>
             </form>)}
-          <p className="text-xs text-muted-foreground">Un compte ne peut être associé qu'à une seule fiche employé dans cette entreprise. Le lien n'accorde pas de droits financiers ni de droits de gestion.</p>
+          <p className="text-xs text-muted-foreground">Un compte ne peut être associé qu&apos;à une seule fiche employé dans cette entreprise. Le lien n&apos;accorde pas de droits financiers ni de droits de gestion.</p>
         </CardContent>
       </Card> : null}
 
@@ -134,7 +134,7 @@ export default async function HrManagementPage() {
                 <label className="grid gap-1 text-xs font-medium">Début de période<Input name="period_start" type="date" required /></label>
                 <label className="grid gap-1 text-xs font-medium">Fin de période<Input name="period_end" type="date" required /></label>
                 <label className="grid gap-1 text-xs font-medium sm:col-span-2">Points forts<textarea name="strengths" required maxLength={3000} rows={3} className="rounded-md border border-input bg-card p-3 text-sm" /></label>
-                <label className="grid gap-1 text-xs font-medium sm:col-span-2">Axes d'amélioration<textarea name="improvement_areas" required maxLength={3000} rows={3} className="rounded-md border border-input bg-card p-3 text-sm" /></label>
+                <label className="grid gap-1 text-xs font-medium sm:col-span-2">Axes d&apos;amélioration<textarea name="improvement_areas" required maxLength={3000} rows={3} className="rounded-md border border-input bg-card p-3 text-sm" /></label>
                 <label className="grid gap-1 text-xs font-medium sm:col-span-2">Commentaire du responsable<textarea name="manager_comments" maxLength={3000} rows={2} className="rounded-md border border-input bg-card p-3 text-sm" /></label>
                 <div className="sm:col-span-2"><Button type="submit">Enregistrer l'évaluation</Button></div>
               </form>
