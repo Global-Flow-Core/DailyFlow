@@ -149,11 +149,12 @@ export default async function StockPage({ searchParams }: PageProps) {
   const movements = movementsResult.data ?? [];
   const stocktakes = stocktakesResult.data ?? [];
   const levelByProduct = new Map(levels.map((level) => [level.product_id, level]));
-  const stockToReconcileCount = activeProducts.filter((product) => {
+  const productsToReconcile = activeProducts.filter((product) => {
     const level = levelByProduct.get(product.id);
     return !Number.isSafeInteger(Number(level?.quantity_on_hand ?? 0))
       || !Number.isSafeInteger(Number(level?.quantity_reserved ?? 0));
-  }).length;
+  });
+  const stockToReconcileCount = productsToReconcile.length;
   const supplierNames = new Map((suppliersResult.data ?? []).map((supplier) => [supplier.id, supplier.name]));
   const productById = new Map(allProducts.map((product) => [product.id, product]));
   const countableProducts = activeProducts.filter((product) => {
@@ -210,7 +211,7 @@ export default async function StockPage({ searchParams }: PageProps) {
       ) : null}
       {stockToReconcileCount > 0 ? (
         <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
-          {stockToReconcileCount} produit(s) ont une ancienne quantité décimale. {canManage ? "Faites un comptage physique pour confirmer le nombre réel avant de poursuivre les opérations." : "Demandez au responsable de confirmer les quantités réellement présentes."}
+          <strong>{stockToReconcileCount} produit(s) à régulariser :</strong> {productsToReconcile.map((product) => product.name).join(", ")}. {canManage ? "Ne les arrondissez pas. Comptez les articles réellement présents, puis saisissez le nombre entier dans « Inventaire physique »." : "Ne les arrondissez pas. Demandez au responsable de compter les articles réellement présents."}
         </p>
       ) : null}
       {params.error ? (
