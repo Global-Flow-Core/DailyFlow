@@ -34,6 +34,12 @@ begin
       and conrelid = 'public.sale_return_items'::regclass
       and convalidated
   ) then raise exception 'whole_sale_return_quantity_constraint_missing'; end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'inventory_stocktakes_counted_quantity_whole_nonnegative_check'
+      and conrelid = 'public.inventory_stocktakes'::regclass
+      and convalidated
+  ) then raise exception 'whole_stocktake_count_constraint_missing'; end if;
 
   select c.relrowsecurity into v_rls_enabled
   from pg_class c where c.oid = 'public.inventory_stocktakes'::regclass;
