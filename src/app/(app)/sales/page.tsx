@@ -73,6 +73,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
     currency: "La devise de l'entreprise n'est pas valide.",
     save: "La vente n'a pas pu être créée. Réessayez.",
     stock: "Stock insuffisant : le brouillon est conservé. Ajoutez du stock puis réessayez.",
+    "stock-reconcile": "Une ancienne quantité décimale est encore enregistrée. Le responsable doit confirmer le nombre réel dans le module Stock avant de finaliser cette vente.",
     complete: "La vente n'a pas pu être finalisée. Le brouillon est conservé.",
     "already-completed": "Cette vente a déjà été finalisée.",
     cancel: "Le brouillon n’a pas pu être annulé.",
