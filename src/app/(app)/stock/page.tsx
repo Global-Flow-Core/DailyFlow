@@ -135,13 +135,13 @@ export default async function StockPage({ searchParams }: PageProps) {
   const activeProducts = products.filter((product) => product.is_active);
   const levels = levelsResult.data ?? [];
   const movements = movementsResult.data ?? [];
+  const levelByProduct = new Map(levels.map((level) => [level.product_id, level]));
   const stockToReconcileCount = activeProducts.filter((product) => {
     const level = levelByProduct.get(product.id);
     return !Number.isSafeInteger(Number(level?.quantity_on_hand ?? 0))
       || !Number.isSafeInteger(Number(level?.quantity_reserved ?? 0));
   }).length;
   const supplierNames = new Map((suppliersResult.data ?? []).map((supplier) => [supplier.id, supplier.name]));
-  const levelByProduct = new Map(levels.map((level) => [level.product_id, level]));
   const productById = new Map(allProducts.map((product) => [product.id, product]));
   const outOfStockCount = activeProducts.filter((product) => {
     const level = levelByProduct.get(product.id);
