@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, PiggyBank, TrendingDown } from "lucide-react";
 
-import { createBudget } from "@/app/actions/finance";
+import { createBudget, updateBudgetTarget } from "@/app/actions/finance";
 import { PageHeader } from "@/components/page-header";
+import { BudgetArchiveButton } from "@/components/finance/budget-archive-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
-import { formatMoney, type CurrencyCode } from "@/lib/money";
+import { currencyExponent, formatMoney, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Budgets" };
@@ -22,6 +23,9 @@ const errors: Record<string, string> = {
   invalid: "Vérifiez la catégorie, le montant et les dates.",
   overlap: "Un budget actif existe déjà pour cette catégorie sur une période qui se chevauche.",
   save: "Le budget n'a pas pu être enregistré. Réessayez.",
+  "not-active": "Ce budget est déjà archivé ou n'est plus disponible.",
+  archive: "Le budget n'a pas pu être archivé. Réessayez.",
+  update: "Le budget n'a pas pu être modifié. Réessayez.",
 };
 
 function percent(actual: number, planned: number) {
@@ -59,6 +63,19 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
 
   if (error) throw new Error("Impossible de charger les budgets.");
   const budgets = data ?? [];
+  const budgetIds = budgets.map((item) => item.budget_id);
+  const { data: auditRows, error: auditError } = budgetIds.length
+    ? await context.supabase.from("budget_audit_events")
+        .select("id,budget_id,actor_id,previous_values,new_values,created_at")
+        .eq("organization_id", context.activeOrganization.id)
+        .eq("location_id", context.activeLocation.id)
+        .in("budget_id", budgetIds)
+        .order("created_at", { ascending: false })
+        .limit(200)
+    : { data: [], error: null };
+  if (auditError) throw new Error("Impossible de charger l'historique des budgets.");
+  const auditByBudget = new Map<string, NonNullable<typeof auditRows>>();
+  for (const event of auditRows ?? []) auditByBudget.set(event.budget_id, [...(auditByBudget.get(event.budget_id) ?? []), event]);
   const plannedTotal = budgets.filter((item) => item.status === "active").reduce((sum, item) => sum + Number(item.budget_amount_minor), 0);
   const actualTotal = budgets.filter((item) => item.status === "active").reduce((sum, item) => sum + Number(item.actual_amount_minor), 0);
   const overBudgetCount = budgets.filter((item) => item.status === "active" && Number(item.actual_amount_minor) > Number(item.budget_amount_minor)).length;
@@ -72,6 +89,8 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
         actions={<Link href="/finances" className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent">Finances <ArrowUpRight className="size-4"/></Link>}
       />
       {params.success === "created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le budget a été créé.</p> : null}
+      {params.success === "archived" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le budget a été archivé. Son historique et ses dépenses réelles sont conservés.</p> : null}
+      {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le montant cible et la note ont été modifiés. La modification est enregistrée dans l&#39;audit.</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -119,7 +138,32 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
                       <div className="text-left sm:text-right"><p className="font-semibold tabular-nums">{formatMoney(actual, item.currency as CurrencyCode)} / {formatMoney(planned, item.currency as CurrencyCode)}</p><p className="text-xs text-muted-foreground">{item.expense_count} dépense(s) · {ratio}% utilisé</p></div>
                     </div>
                     <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"><div className={over ? "h-full rounded-full bg-destructive" : "h-full rounded-full bg-primary"} style={{ width: Math.min(ratio, 100) + "%" }}/></div>
+                    {canManage && item.status === "active" ? (
+                      <form action={updateBudgetTarget} className="mt-3 grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
+                        <input type="hidden" name="budget_id" value={item.budget_id}/>
+                        <label className="grid gap-1 text-xs font-medium">Nouveau plafond ({item.currency})
+                          <Input name="amount" type="number" min="1" step={currencyExponent(item.currency as CurrencyCode) === 0 ? "1" : "0.01"} required defaultValue={(planned / 10 ** currencyExponent(item.currency as CurrencyCode)).toFixed(currencyExponent(item.currency as CurrencyCode))}/>
+                        </label>
+                        <label className="grid gap-1 text-xs font-medium">Note
+                          <Input name="notes" maxLength={500} defaultValue={item.notes ?? ""} placeholder="Note facultative"/>
+                        </label>
+                        <Button type="submit" variant="outline" size="sm">Enregistrer</Button>
+                      </form>
+                    ) : null}
+                    {canManage && item.status === "active" ? <div className="mt-2 flex justify-end"><BudgetArchiveButton budgetId={item.budget_id}/></div> : null}
                     {over ? <p className="mt-2 text-xs text-destructive">Dépassement : {formatMoney(actual-planned, item.currency as CurrencyCode)}.</p> : <p className="mt-2 text-xs text-muted-foreground">Reste disponible : {formatMoney(planned-actual, item.currency as CurrencyCode)}.</p>}
+                    {(auditByBudget.get(item.budget_id) ?? []).length > 0 ? (
+                      <div className="mt-3 border-t pt-3">
+                        <p className="mb-1 text-xs font-medium text-muted-foreground">Historique des modifications</p>
+                        {(auditByBudget.get(item.budget_id) ?? []).map((event) => {
+                          const previous = event.previous_values as { amount_minor?: number };
+                          const next = event.new_values as { amount_minor?: number };
+                          return <p key={event.id} className="text-xs text-muted-foreground">
+                            {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.created_at))} · Plafond : {formatMoney(Number(previous.amount_minor ?? 0), item.currency as CurrencyCode)} → {formatMoney(Number(next.amount_minor ?? 0), item.currency as CurrencyCode)} · membre : {event.actor_id ? event.actor_id.slice(0, 8) : "compte supprimé"}
+                          </p>;
+                        })}
+                      </div>
+                    ) : null}
                   </div>
                 );
               })}

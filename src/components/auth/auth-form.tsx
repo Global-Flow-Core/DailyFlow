@@ -97,7 +97,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             type: "sms",
           });
           if (verifyError) throw verifyError;
-          router.replace(mode === "signup" && accountType === "employee" ? "/onboarding" : "/dashboard");
+          router.replace(mode === "signup" && accountType === "employee" ? "/onboarding" : "/workspace");
           router.refresh();
           return;
         }
@@ -118,7 +118,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       if (mode === "login") {
         const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
         if (authError) throw authError;
-        router.replace("/dashboard");
+        router.replace("/workspace");
         router.refresh();
         return;
       }
@@ -133,12 +133,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           password,
           options: {
             data: { full_name: fullName, account_type: accountType },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=/workspace`,
           },
         });
         if (authError) throw authError;
         if (data.session) {
-          router.replace(accountType === "employee" ? "/onboarding" : "/dashboard");
+          router.replace(accountType === "employee" ? "/onboarding" : "/workspace");
           router.refresh();
           return;
         }

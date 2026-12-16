@@ -5,11 +5,13 @@ on:
     branches:
       - main
       - "integration/phase-1-foundations"
+      - "integration/phase-2-commerce"
   push:
     branches:
       - main
       - "feature/**"
       - "integration/phase-1-foundations"
+      - "integration/phase-3-finance-admin"
 
 permissions:
   contents: read

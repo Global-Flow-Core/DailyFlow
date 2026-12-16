@@ -4,6 +4,7 @@ import { AlertTriangle, Bell, CheckCheck, MessageSquare, Vote } from "lucide-rea
 
 import { markAllCommunicationNotificationsRead, markCommunicationNotificationRead } from "@/app/actions/connect";
 import { markCalendarNotificationRead } from "@/app/actions/calendar";
+import { markGoalNotificationRead } from "@/app/actions/goals";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -62,7 +63,8 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   );
   const canReadConnect = permissions.has("connect.read");
   const canReadCalendar = permissions.has("calendar.read");
-  const [calendarResult, notificationsResult, unreadCountResult] = await Promise.all([
+  const canReadGoals = permissions.has("goals.read");
+  const [calendarResult, notificationsResult, unreadCountResult, goalNotificationsResult] = await Promise.all([
     canReadCalendar
       ? context.supabase.from("calendar_notifications")
           .select("id,event_id,title,starts_at,created_at,read_at")
@@ -86,8 +88,18 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
           .eq("recipient_id", context.user.id)
           .is("read_at", null)
       : Promise.resolve({ count: 0, error: null }),
+    canReadGoals
+      ? context.supabase.from("goal_notifications")
+          .select("id,title,message,notification_type,created_at,read_at,goal_id")
+          .eq("organization_id", context.activeOrganization.id)
+          .eq("recipient_id", context.user.id)
+          .order("created_at", { ascending: false })
+          .limit(50)
+      : Promise.resolve({ data: [], error: null }),
   ]);
   const calendarNotifications = calendarResult.data ?? [];
+  const goalNotifications = goalNotificationsResult.data ?? [];
+  const unreadGoalNotifications = goalNotifications.filter((item) => !item.read_at).length;
   const unreadCalendarCount = calendarNotifications.filter((item) => !item.read_at).length;
   const view = params.view === "unread" ? "unread" : "all";
   const priority = ["important", "polls", "messages"].includes(params.priority ?? "")
@@ -132,7 +144,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
     <div className="space-y-6">
       <PageHeader
         title="Centre de notifications"
-        description="Retrouvez les annonces, messages et sondages de vos espaces DailyFlow Connect."
+        description="Retrouvez les alertes, rappels, annonces et messages importants de votre entreprise."
         badge={<Badge variant="info">Historique</Badge>}
       />
 
@@ -167,7 +179,33 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         </Card>
       ) : null}
 
-      {!canReadConnect ? (canReadCalendar ? null : (
+      {canReadGoals ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Objectifs qui vous sont attribués</CardTitle>
+            <CardDescription>{unreadGoalNotifications} notification(s) non lue(s) liée(s) à vos objectifs.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {goalNotifications.length ? goalNotifications.map((notification) => (
+              <div key={notification.id} className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${notification.read_at ? "bg-muted/20" : "border-primary/30 bg-primary/[0.04]"}`}>
+                <Link href="/goals" className="min-w-0 flex-1 hover:underline">
+                  <span className="flex flex-wrap items-center gap-2 font-medium">{notification.title}{!notification.read_at ? <Badge variant="info">Nouveau</Badge> : null}<Badge variant={notification.notification_type === "goal_overdue" || notification.notification_type === "goal_limit_exceeded" || (notification.notification_type === "goal_team_risk" && notification.title.includes("retard")) ? "destructive" : notification.notification_type === "goal_completed" || notification.notification_type === "goal_reward" ? "success" : notification.notification_type === "goal_team_risk" ? "warning" : "secondary"}>{notification.notification_type === "goal_assigned" ? "Attribution" : notification.notification_type === "goal_due_soon" ? "Échéance proche" : notification.notification_type === "goal_overdue" ? "En retard" : notification.notification_type === "goal_limit_exceeded" ? "Plafond dépassé" : notification.notification_type === "goal_team_risk" ? "Vigilance équipe" : notification.notification_type === "goal_reward" ? "Récompense" : "Objectif atteint"}</Badge></span>
+                  <span className="mt-1 block text-sm text-muted-foreground">{notification.message}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{dateLabel(notification.created_at)}</span>
+                </Link>
+                {!notification.read_at ? (
+                  <form action={markGoalNotificationRead}>
+                    <input type="hidden" name="notification_id" value={notification.id} />
+                    <Button type="submit" size="sm" variant="outline">Marquer comme lu</Button>
+                  </form>
+                ) : <Badge variant="secondary">Lu</Badge>}
+              </div>
+            )) : <p className="py-4 text-center text-sm text-muted-foreground">Aucune notification liée aux objectifs.</p>}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {!canReadConnect ? (canReadCalendar || canReadGoals ? null : (
         <Card>
           <CardContent className="py-10 text-center">
             <Bell className="mx-auto mb-3 size-8 text-muted-foreground" />

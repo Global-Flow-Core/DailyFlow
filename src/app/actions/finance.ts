@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getUserPermissionCodes } from "@/lib/permissions";
-import { currencyExponent, type CurrencyCode } from "@/lib/money";
+import { parseMajorToMinor, type CurrencyCode } from "@/lib/money";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 const PAYMENT_METHODS = ["cash", "mobile_money", "bank_transfer", "card", "other"] as const;
@@ -15,14 +15,8 @@ function readText(formData: FormData, key: string): string {
 }
 
 function parseAmount(raw: string, currency: CurrencyCode): number | null {
-  if (!/^(?:\d+)(?:\.\d+)?$/.test(raw)) return null;
-  const amount = Number(raw);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  const exponent = currencyExponent(currency);
-  const fraction = raw.split(".")[1] ?? "";
-  if (fraction.length > exponent) return null;
-  const minor = Math.round(amount * 10 ** exponent);
-  return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
+  const minor = parseMajorToMinor(raw, currency);
+  return minor !== null && minor > 0 ? minor : null;
 }
 
 async function getFinanceWriteContext(path: string) {
@@ -57,7 +51,7 @@ export async function createExpense(formData: FormData) {
     category.length < 1 || category.length > 80 ||
     description.length < 1 || description.length > 500 ||
     vendor.length > 180 || reference.length > 160 ||
-    amount === null || !/^\d{4}-\d{2}-\d{2}$/.test(expenseDate) ||
+    amount === null || !isValidISODate(expenseDate) ||
     !PAYMENT_METHODS.includes(paymentMethod as (typeof PAYMENT_METHODS)[number])
   ) redirect("/expenses?error=invalid");
 
@@ -100,7 +94,7 @@ export async function createOtherRevenue(formData: FormData) {
     category.length < 1 || category.length > 80 ||
     description.length < 1 || description.length > 500 ||
     source.length > 180 || reference.length > 160 ||
-    amount === null || !/^\d{4}-\d{2}-\d{2}$/.test(revenueDate) ||
+    amount === null || !isValidISODate(revenueDate) ||
     !PAYMENT_METHODS.includes(paymentMethod as (typeof PAYMENT_METHODS)[number])
   ) redirect("/revenues?error=invalid");
 
@@ -129,6 +123,56 @@ export async function createOtherRevenue(formData: FormData) {
   redirect("/revenues?success=created");
 }
 
+
+export async function archiveBudget(formData: FormData) {
+  const context = await getFinanceWriteContext("/budgets");
+  const budgetId = readText(formData, "budget_id");
+  if (!/^[0-9a-f-]{36}$/i.test(budgetId)) redirect("/budgets?error=invalid");
+
+  const { error } = await context.supabase.rpc("archive_budget", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_budget_id: budgetId,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/budgets?error=forbidden");
+    if (error.code === "22023") redirect("/budgets?error=not-active");
+    redirect("/budgets?error=archive");
+  }
+
+  revalidatePath("/budgets");
+  revalidatePath("/finances");
+  revalidatePath("/dashboard");
+  redirect("/budgets?success=archived");
+}
+
+export async function updateBudgetTarget(formData: FormData) {
+  const context = await getFinanceWriteContext("/budgets");
+  const budgetId = readText(formData, "budget_id");
+  const amount = parseAmount(readText(formData, "amount"), context.currency);
+  const notes = readText(formData, "notes");
+  if (!/^[0-9a-f-]{36}$/i.test(budgetId) || amount === null || notes.length > 500) {
+    redirect("/budgets?error=invalid");
+  }
+
+  const { error } = await context.supabase.rpc("update_budget_target", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_budget_id: budgetId,
+    p_amount_minor: amount,
+    p_notes: notes || null,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/budgets?error=forbidden");
+    if (error.code === "22023") redirect("/budgets?error=not-active");
+    redirect("/budgets?error=update");
+  }
+  revalidatePath("/budgets");
+  revalidatePath("/finances");
+  revalidatePath("/dashboard");
+  redirect("/budgets?success=updated");
+}
 
 export async function createBudget(formData: FormData) {
   const context = await getFinanceWriteContext("/budgets");
@@ -178,6 +222,58 @@ export async function createBudget(formData: FormData) {
 }
 
 
+
+type DocumentItemInput = {
+  description: string;
+  quantity: number;
+  unit_price_minor: number;
+  discount_minor: number;
+  tax_rate_bps: number;
+};
+
+function parseNonNegativeAmount(raw: string, currency: CurrencyCode): number | null {
+  return parseMajorToMinor(raw, currency);
+}
+
+function parseDocumentItems(raw: string, currency: CurrencyCode): DocumentItemInput[] | null {
+  if (!raw || raw.length > 50_000) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 100) return null;
+
+  const result: DocumentItemInput[] = [];
+  for (const value of parsed) {
+    if (!value || typeof value !== "object") return null;
+    const item = value as Record<string, unknown>;
+    const description = typeof item.description === "string" ? item.description.trim() : "";
+    const quantityRaw = typeof item.quantity === "string" ? item.quantity : "";
+    const priceRaw = typeof item.unit_price === "string" ? item.unit_price : "";
+    const discountRaw = typeof item.discount === "string" && item.discount !== "" ? item.discount : "0";
+    const taxRaw = typeof item.tax_rate === "string" && item.tax_rate !== "" ? item.tax_rate : "0";
+    const quantity = Number(quantityRaw);
+    const unitPrice = parseNonNegativeAmount(priceRaw, currency);
+    const discount = parseNonNegativeAmount(discountRaw, currency);
+    if (
+      description.length < 1 || description.length > 250 ||
+      !/^(?:\d+)(?:\.\d{1,3})?$/.test(quantityRaw) ||
+      !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 ||
+      unitPrice === null || discount === null ||
+      !/^(?:\d{1,3})(?:\.\d{1,2})?$/.test(taxRaw)
+    ) return null;
+    const [whole, fraction = ""] = taxRaw.split(".");
+    const taxRateBps = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+    if (!Number.isInteger(taxRateBps) || taxRateBps < 0 || taxRateBps > 10_000) return null;
+    result.push({
+      description,
+      quantity,
+      unit_price_minor: unitPrice,
+      discount_minor: discount,
+      tax_rate_bps: taxRateBps,
+    });
+  }
+  return result;
+}
+
 function isValidISODate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
@@ -187,21 +283,15 @@ function isValidISODate(value: string): boolean {
 export async function createInvoice(formData: FormData) {
   const context = await getFinanceWriteContext("/invoices");
   const customerId = readText(formData, "customer_id");
-  const description = readText(formData, "description");
-  const quantityRaw = readText(formData, "quantity");
-  const quantity = Number(quantityRaw);
-  const unitPrice = parseAmount(readText(formData, "unit_price"), context.currency);
+  const items = parseDocumentItems(readText(formData, "items_json"), context.currency);
   const issueDate = readText(formData, "issue_date");
   const dueDate = readText(formData, "due_date");
   const notes = readText(formData, "notes");
 
-  if (
-    description.length < 1 || description.length > 250 ||
-    !/^(?:\d+)(?:\.\d{1,3})?$/.test(quantityRaw) ||
-    !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 ||
-    unitPrice === null || !isValidISODate(issueDate) || !isValidISODate(dueDate) ||
-    dueDate < issueDate || notes.length > 1000
-  ) redirect("/invoices?error=invalid");
+  if (!items || !isValidISODate(issueDate) || !isValidISODate(dueDate) ||
+      dueDate < issueDate || notes.length > 1000) {
+    redirect("/invoices?error=invalid");
+  }
 
   const { error } = await context.supabase.rpc("create_invoice", {
     p_organization_id: context.activeOrganization.id,
@@ -209,13 +299,7 @@ export async function createInvoice(formData: FormData) {
     p_customer_id: customerId || null,
     p_issue_date: issueDate,
     p_due_date: dueDate,
-    p_items: [{
-      description,
-      quantity,
-      unit_price_minor: unitPrice,
-      discount_minor: 0,
-      tax_rate_bps: 0,
-    }],
+    p_items: items,
     p_notes: notes || null,
   });
 
@@ -272,21 +356,15 @@ export async function recordInvoicePayment(formData: FormData) {
 export async function createQuote(formData: FormData) {
   const context = await getFinanceWriteContext("/quotes");
   const customerId = readText(formData, "customer_id");
-  const description = readText(formData, "description");
-  const quantityRaw = readText(formData, "quantity");
-  const quantity = Number(quantityRaw);
-  const unitPrice = parseAmount(readText(formData, "unit_price"), context.currency);
+  const items = parseDocumentItems(readText(formData, "items_json"), context.currency);
   const issueDate = readText(formData, "issue_date");
   const validUntil = readText(formData, "valid_until");
   const notes = readText(formData, "notes");
 
-  if (
-    description.length < 1 || description.length > 250 ||
-    !/^(?:\d+)(?:\.\d{1,3})?$/.test(quantityRaw) ||
-    !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 ||
-    unitPrice === null || !isValidISODate(issueDate) || !isValidISODate(validUntil) ||
-    validUntil < issueDate || notes.length > 1000
-  ) redirect("/quotes?error=invalid");
+  if (!items || !isValidISODate(issueDate) || !isValidISODate(validUntil) ||
+      validUntil < issueDate || notes.length > 1000) {
+    redirect("/quotes?error=invalid");
+  }
 
   const { error } = await context.supabase.rpc("create_quote", {
     p_organization_id: context.activeOrganization.id,
@@ -294,13 +372,7 @@ export async function createQuote(formData: FormData) {
     p_customer_id: customerId || null,
     p_issue_date: issueDate,
     p_valid_until: validUntil,
-    p_items: [{
-      description,
-      quantity,
-      unit_price_minor: unitPrice,
-      discount_minor: 0,
-      tax_rate_bps: 0,
-    }],
+    p_items: items,
     p_notes: notes || null,
   });
 
@@ -331,6 +403,7 @@ export async function updateQuoteStatus(formData: FormData) {
   });
   if (error) {
     if (error.code === "42501") redirect("/quotes?error=forbidden");
+    if (error.message.includes("quote_expired")) redirect("/quotes?error=expired");
     redirect("/quotes?error=invalid-status");
   }
   revalidatePath("/quotes");
@@ -358,4 +431,91 @@ export async function convertQuoteToInvoice(formData: FormData) {
   revalidatePath("/invoices");
   revalidatePath("/finances");
   redirect("/quotes?success=converted");
+}
+
+export async function cancelInvoice(formData: FormData) {
+  const context = await getFinanceWriteContext("/invoices");
+  const invoiceId = readText(formData, "invoice_id");
+  if (!/^[0-9a-f-]{36}$/i.test(invoiceId)) redirect("/invoices?error=invalid");
+
+  const { error } = await context.supabase.rpc("cancel_unpaid_invoice", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_invoice_id: invoiceId,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/invoices?error=forbidden");
+    if (error.code === "22023") redirect("/invoices?error=not-cancellable");
+    redirect("/invoices?error=cancel-save");
+  }
+
+  revalidatePath("/invoices");
+  revalidatePath("/finances");
+  revalidatePath("/dashboard");
+  redirect("/invoices?success=cancelled");
+}
+
+
+export async function createInvoiceCreditNote(formData: FormData) {
+  const context = await getFinanceWriteContext("/invoices");
+  const invoiceId = readText(formData, "invoice_id");
+  const amount = parseAmount(readText(formData, "amount"), context.currency);
+  const reason = readText(formData, "reason");
+  const issuedOn = readText(formData, "issued_on");
+  if (!/^[0-9a-f-]{36}$/i.test(invoiceId) || amount === null ||
+      reason.length < 3 || reason.length > 500 || !isValidISODate(issuedOn)) {
+    redirect("/invoices?error=invalid-credit-note");
+  }
+  const { error } = await context.supabase.rpc("create_invoice_credit_note", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_invoice_id: invoiceId,
+    p_amount_minor: amount,
+    p_reason: reason,
+    p_issued_on: issuedOn,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/invoices?error=forbidden");
+    if (error.code === "22023") redirect("/invoices?error=credit-note-invalid");
+    redirect("/invoices?error=credit-note-save");
+  }
+  revalidatePath("/invoices");
+  revalidatePath("/finances");
+  revalidatePath("/dashboard");
+  redirect("/invoices?success=credit-note");
+}
+
+export async function recordInvoiceRefund(formData: FormData) {
+  const context = await getFinanceWriteContext("/invoices");
+  const invoiceId = readText(formData, "invoice_id");
+  const creditNoteId = readText(formData, "credit_note_id");
+  const amount = parseAmount(readText(formData, "amount"), context.currency);
+  const paymentMethod = readText(formData, "payment_method");
+  const reference = readText(formData, "reference");
+  const refundedAt = readText(formData, "refunded_at");
+  if (!/^[0-9a-f-]{36}$/i.test(invoiceId) || !/^[0-9a-f-]{36}$/i.test(creditNoteId) ||
+      amount === null || !PAYMENT_METHODS.includes(paymentMethod as (typeof PAYMENT_METHODS)[number]) ||
+      !isValidISODate(refundedAt) || reference.length > 160) {
+    redirect("/invoices?error=invalid-refund");
+  }
+  const { error } = await context.supabase.rpc("record_invoice_refund", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_invoice_id: invoiceId,
+    p_credit_note_id: creditNoteId,
+    p_amount_minor: amount,
+    p_payment_method: paymentMethod,
+    p_reference: reference || null,
+    p_refunded_at: refundedAt,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/invoices?error=forbidden");
+    if (error.code === "22023") redirect("/invoices?error=refund-invalid");
+    redirect("/invoices?error=refund-save");
+  }
+  revalidatePath("/invoices");
+  revalidatePath("/finances");
+  revalidatePath("/dashboard");
+  redirect("/invoices?success=refund");
 }

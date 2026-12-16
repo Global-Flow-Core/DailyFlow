@@ -54,7 +54,7 @@ describe("AuthForm", () => {
     ).toBeInTheDocument();
   });
 
-  it("redirige vers le tableau de bord après une connexion valide", async () => {
+  it("redirige vers l’espace de travail après une connexion valide", async () => {
     render(<AuthForm mode="login" />);
 
     fireEvent.change(screen.getByLabelText("Adresse e-mail"), {
@@ -70,7 +70,7 @@ describe("AuthForm", () => {
         email: "client@example.com",
         password: "un-mot-de-passe-solide",
       });
-      expect(replaceMock).toHaveBeenCalledWith("/dashboard");
+      expect(replaceMock).toHaveBeenCalledWith("/workspace");
       expect(refreshMock).toHaveBeenCalled();
     });
   });

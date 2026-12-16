@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SUPPORTED_CURRENCIES, currencyExponent, formatMoney, fromMinorUnits } from "./money";
+import { SUPPORTED_CURRENCIES, currencyExponent, formatMoney, fromMinorUnits, parseMajorToMinor } from "./money";
 
 // Intl insère des espaces insécables : on les normalise pour comparer.
 const normalize = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
@@ -52,5 +52,30 @@ describe("formatMoney", () => {
   it("conserve le signe d'un montant négatif", () => {
     expect(normalize(formatMoney(-5000, "XOF"))).toContain("5 000 F CFA");
     expect(formatMoney(-5000, "XOF").startsWith("-")).toBe(true);
+  });
+});
+
+describe("parseMajorToMinor", () => {
+  it("convertit les montants XOF sans décimales", () => {
+    expect(parseMajorToMinor("125000", "XOF")).toBe(125000);
+    expect(parseMajorToMinor("125000.0", "XOF")).toBe(null);
+  });
+
+  it("convertit exactement les décimales des devises à deux chiffres", () => {
+    expect(parseMajorToMinor("1234.56", "EUR")).toBe(123456);
+    expect(parseMajorToMinor("0.01", "USD")).toBe(1);
+    expect(parseMajorToMinor("0.10", "GHS")).toBe(10);
+  });
+
+  it("refuse les précisions excessives, les formats invalides et les dépassements", () => {
+    expect(parseMajorToMinor("1.001", "EUR")).toBe(null);
+    expect(parseMajorToMinor("-1", "EUR")).toBe(null);
+    expect(parseMajorToMinor("1e3", "EUR")).toBe(null);
+    expect(parseMajorToMinor("90071992547409.92", "EUR")).toBe(null);
+  });
+
+  it("accepte zéro pour les remises", () => {
+    expect(parseMajorToMinor("0", "XOF")).toBe(0);
+    expect(parseMajorToMinor("0.00", "EUR")).toBe(0);
   });
 });

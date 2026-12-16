@@ -24,10 +24,14 @@ type ReportSummary = {
   invoice_received_minor: string | number;
   other_revenue_minor: string | number;
   expenses_minor: string | number;
+  sale_refunds_minor: string | number;
+  invoice_refunds_minor: string | number;
   sales_payment_count: string | number;
   invoice_payment_count: string | number;
   other_revenue_count: string | number;
   expense_count: string | number;
+  sale_refund_count: string | number;
+  invoice_refund_count: string | number;
 };
 
 function dateInTimezone(timeZone: string): string {
@@ -63,15 +67,25 @@ function emptySummary(): ReportSummary {
     invoice_received_minor: 0,
     other_revenue_minor: 0,
     expenses_minor: 0,
+    sale_refunds_minor: 0,
+    invoice_refunds_minor: 0,
     sales_payment_count: 0,
     invoice_payment_count: 0,
     other_revenue_count: 0,
     expense_count: 0,
+    sale_refund_count: 0,
+    invoice_refund_count: 0,
   };
 }
 
 function countLabel(count: bigint): string {
   return `${count.toString()} opération${count.toString() === "1" ? "" : "s"}`;
+}
+
+function signedMoney(value: bigint, currency: CurrencyCode): string {
+  const sign = value > BigInt(0) ? "+" : value < BigInt(0) ? "−" : "";
+  const absolute = value < BigInt(0) ? -value : value;
+  return `${sign}${formatMoney(absolute, currency)}`;
 }
 
 export default async function ReportsPage({ searchParams }: PageProps) {
@@ -162,7 +176,16 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const dayMs = 86_400_000;
   const totalDays = Math.floor((Date.parse(`${to}T00:00:00.000Z`) - startMs) / dayMs) + 1;
   const bucketCount = Math.min(6, totalDays);
-  const trendResults = await Promise.all(
+  const previousTo = new Date(startMs - dayMs).toISOString().slice(0, 10);
+  const previousFrom = new Date(startMs - totalDays * dayMs).toISOString().slice(0, 10);
+  const [previousResult, trendResults] = await Promise.all([
+    context.supabase.rpc("get_finance_report_summary", {
+      p_organization_id: context.activeOrganization.id,
+      p_location_id: selectedLocationId,
+      p_start_date: previousFrom,
+      p_end_date: previousTo,
+    }),
+    Promise.all(
     Array.from({ length: bucketCount }, async (_, index) => {
       const offsetStart = Math.floor((index * totalDays) / bucketCount);
       const offsetEnd = Math.floor(((index + 1) * totalDays) / bucketCount) - 1;
@@ -184,18 +207,33 @@ export default async function ReportsPage({ searchParams }: PageProps) {
           ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(bucketFrom + "T00:00:00Z"))
           : `${bucketFrom.slice(8, 10)}/${bucketFrom.slice(5, 7)}–${bucketTo.slice(8, 10)}/${bucketTo.slice(5, 7)}`,
         receipts: Number(receipts),
-        expenses: Number(BigInt(bucket.expenses_minor ?? 0)),
+        expenses: Number(BigInt(bucket.expenses_minor ?? 0) + BigInt(bucket.sale_refunds_minor ?? 0) + BigInt(bucket.invoice_refunds_minor ?? 0)),
       };
     }),
-  );
+  ),
+  ]);
+  if (previousResult.error || !previousResult.data?.[0]) {
+    throw new Error("Impossible de charger la comparaison avec la période précédente.");
+  }
+  if (trendResults.some((point) => point === null)) {
+    throw new Error("Impossible de charger l’évolution financière complète.");
+  }
+  const previousSummary = previousResult.data[0] as ReportSummary;
   const trendPoints = trendResults.filter((point): point is NonNullable<typeof point> => point !== null);
   const salesReceived = BigInt(summary.sales_received_minor ?? 0);
   const invoiceReceived = BigInt(summary.invoice_received_minor ?? 0);
   const otherRevenue = BigInt(summary.other_revenue_minor ?? 0);
   const expenses = BigInt(summary.expenses_minor ?? 0);
+  const saleRefunds = BigInt(summary.sale_refunds_minor ?? 0);
+  const invoiceRefunds = BigInt(summary.invoice_refunds_minor ?? 0);
+  const cashOutflows = expenses + saleRefunds + invoiceRefunds;
   const cashInflows = salesReceived + invoiceReceived + otherRevenue;
-  const cashMovement = cashInflows - expenses;
+  const cashMovement = cashInflows - cashOutflows;
+  const previousInflows = BigInt(previousSummary.sales_received_minor ?? 0) + BigInt(previousSummary.invoice_received_minor ?? 0) + BigInt(previousSummary.other_revenue_minor ?? 0);
+  const previousOutflows = BigInt(previousSummary.expenses_minor ?? 0) + BigInt(previousSummary.sale_refunds_minor ?? 0) + BigInt(previousSummary.invoice_refunds_minor ?? 0);
+  const previousMovement = previousInflows - previousOutflows;
   const currency = context.activeOrganization.base_currency as CurrencyCode;
+  const comparisonPeriodLabel = `${previousFrom} au ${previousTo}`;
 
   const entries = [
     {
@@ -224,6 +262,20 @@ export default async function ReportsPage({ searchParams }: PageProps) {
       amount: expenses,
       count: BigInt(summary.expense_count ?? 0),
       description: "Dépenses enregistrées sur la période.",
+      icon: ArrowDownRight,
+    },
+    {
+      label: "Remboursements de ventes",
+      amount: saleRefunds,
+      count: BigInt(summary.sale_refund_count ?? 0),
+      description: "Remboursements enregistrés sur les retours de ventes.",
+      icon: ArrowDownRight,
+    },
+    {
+      label: "Remboursements de factures",
+      amount: invoiceRefunds,
+      count: BigInt(summary.invoice_refund_count ?? 0),
+      description: "Sorties réellement remboursées au titre des avoirs.",
       icon: ArrowDownRight,
     },
   ];
@@ -299,6 +351,8 @@ export default async function ReportsPage({ searchParams }: PageProps) {
               <p className="text-sm text-muted-foreground">Total des encaissements</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(cashInflows, currency)}</p>
               <p className="mt-1 text-xs text-muted-foreground">Ventes + factures + autres revenus</p>
+              <p className="mt-2 text-xs font-medium text-muted-foreground">{signedMoney(cashInflows - previousInflows, currency)} vs période précédente</p>
+              <p className="text-[11px] text-muted-foreground">{comparisonPeriodLabel}</p>
             </div>
             <span className="rounded-lg bg-secondary p-3 text-primary"><ArrowUpRight className="size-5" /></span>
           </CardContent>
@@ -306,9 +360,11 @@ export default async function ReportsPage({ searchParams }: PageProps) {
         <Card>
           <CardContent className="flex items-center justify-between p-5">
             <div>
-              <p className="text-sm text-muted-foreground">Total des dépenses</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(expenses, currency)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{countLabel(BigInt(summary.expense_count ?? 0))}</p>
+              <p className="text-sm text-muted-foreground">Total des sorties</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(cashOutflows, currency)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Dépenses + remboursements ({countLabel(BigInt(summary.expense_count ?? 0) + BigInt(summary.sale_refund_count ?? 0) + BigInt(summary.invoice_refund_count ?? 0))})</p>
+              <p className="mt-2 text-xs font-medium text-muted-foreground">{signedMoney(cashOutflows - previousOutflows, currency)} vs période précédente</p>
+              <p className="text-[11px] text-muted-foreground">{comparisonPeriodLabel}</p>
             </div>
             <span className="rounded-lg bg-secondary p-3 text-primary"><ArrowDownRight className="size-5" /></span>
           </CardContent>
@@ -318,7 +374,9 @@ export default async function ReportsPage({ searchParams }: PageProps) {
             <div>
               <p className="text-sm text-muted-foreground">Mouvement net de trésorerie</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(cashMovement, currency)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Encaissements moins dépenses</p>
+              <p className="mt-1 text-xs text-muted-foreground">Encaissements moins dépenses et remboursements</p>
+              <p className="mt-2 text-xs font-medium text-muted-foreground">{signedMoney(cashMovement - previousMovement, currency)} vs période précédente</p>
+              <p className="text-[11px] text-muted-foreground">{comparisonPeriodLabel}</p>
             </div>
             <span className="rounded-lg bg-secondary p-3 text-primary"><ChartNoAxesCombined className="size-5" /></span>
           </CardContent>
@@ -334,6 +392,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
           { label: "Factures", value: Number(invoiceReceived), color: "var(--chart-2)" },
           { label: "Autres revenus", value: Number(otherRevenue), color: "var(--chart-3)" },
           { label: "Dépenses", value: Number(expenses), color: "var(--chart-5)" },
+          { label: "Remboursements", value: Number(saleRefunds + invoiceRefunds), color: "var(--chart-4)" },
         ]}
       />
 
