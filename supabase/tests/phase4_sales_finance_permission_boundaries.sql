@@ -6,6 +6,8 @@ declare
   v_payment text;
   v_void text;
   v_refund text;
+  v_location_access text;
+  v_accept_invite text;
 begin
   select pg_get_functiondef('public.complete_sale(uuid,uuid,uuid,bigint,text,text)'::regprocedure)
     into v_complete;
@@ -17,6 +19,10 @@ begin
     into v_void;
   select pg_get_functiondef('private.refund_completed_sale_internal(uuid,uuid,uuid,text,text,text)'::regprocedure)
     into v_refund;
+  select pg_get_functiondef('private.can_access_location(uuid)'::regprocedure)
+    into v_location_access;
+  select pg_get_functiondef('public.accept_employee_invitation(text)'::regprocedure)
+    into v_accept_invite;
 
   if position('auth.uid()' in v_complete) = 0
      or position('sales.update' in v_complete) = 0
@@ -77,6 +83,17 @@ begin
     'public.get_sales_financial_rows(uuid,uuid)'::regprocedure
   )) = 0 then
     raise exception 'Financial sales RPC must retain its permission check';
+  end if;
+
+  if position('member_locations' in v_location_access) = 0
+     or position('m.user_id' in v_location_access) = 0
+     or position('m.status=''active''' in v_location_access) = 0 then
+    raise exception 'Location access must be scoped to the authenticated active member assignments';
+  end if;
+
+  if position('invitation_locations' in v_accept_invite) = 0
+     or position('member_locations' in v_accept_invite) = 0 then
+    raise exception 'Accepted employee invitations must copy only invited locations to member access';
   end if;
 end;
 $$;
