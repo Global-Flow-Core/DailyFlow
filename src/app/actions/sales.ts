@@ -34,10 +34,10 @@ function parseItems(raw: string, canAdjustPricing: boolean): SaleItemInput[] | n
         return null;
       }
       const quantity = Number(record.quantity);
-      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 999999) {
+      if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 999999) {
         return null;
       }
-      const normalizedQuantity = Math.round(quantity * 1000) / 1000;
+      const normalizedQuantity = quantity;
       const discountPercent = Number(record.discountPercent ?? 0);
       const taxPercent = Number(record.taxPercent ?? 0);
       if (normalizedQuantity <= 0 || !Number.isFinite(discountPercent) || !Number.isFinite(taxPercent)
