@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarDays, Clock3, FileText, Star } from "lucide-react";
+import { CalendarDays, Clock3, Star } from "lucide-react";
 
 import { clockEmployeeAttendance, requestEmployeeLeave } from "@/app/actions/hr-operations";
 import { PageHeader } from "@/components/page-header";
