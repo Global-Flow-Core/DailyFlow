@@ -67,7 +67,7 @@ export default async function HrManagementPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Gestion RH" description="Suivez les présences, traitez les demandes de congés et évaluez les collaborateurs." badge={<Badge variant="info">Phase 4 — Ressources humaines</Badge>} />
-      <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href="/employees"><Users className="mr-2 size-4" /> Annuaire des employés</Link></Button><Button asChild variant="outline"><Link href="/my_hr"><ClipboardList className="mr-2 size-4" /> Mon espace RH</Link></Button></div>
+      <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href="/employees"><Users className="mr-2 size-4" /> Annuaire des employés</Link></Button><Button asChild variant="outline"><Link href="/myhr"><ClipboardList className="mr-2 size-4" /> Mon espace RH</Link></Button></div>
 
       {canManageHr ? <Card>
         <CardHeader><CardTitle>Associer les comptes DailyFlow</CardTitle><CardDescription>Reliez chaque fiche RH au compte membre correspondant pour activer son espace personnel.</CardDescription></CardHeader>
