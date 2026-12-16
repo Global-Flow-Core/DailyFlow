@@ -136,7 +136,7 @@ export default async function HrManagementPage() {
                 <label className="grid gap-1 text-xs font-medium sm:col-span-2">Points forts<textarea name="strengths" required maxLength={3000} rows={3} className="rounded-md border border-input bg-card p-3 text-sm" /></label>
                 <label className="grid gap-1 text-xs font-medium sm:col-span-2">Axes d&apos;amélioration<textarea name="improvement_areas" required maxLength={3000} rows={3} className="rounded-md border border-input bg-card p-3 text-sm" /></label>
                 <label className="grid gap-1 text-xs font-medium sm:col-span-2">Commentaire du responsable<textarea name="manager_comments" maxLength={3000} rows={2} className="rounded-md border border-input bg-card p-3 text-sm" /></label>
-                <div className="sm:col-span-2"><Button type="submit">Enregistrer l'évaluation</Button></div>
+                <div className="sm:col-span-2"><Button type="submit">Enregistrer l&apos;évaluation</Button></div>
               </form>
             </details>;
           }) : <p className="text-sm text-muted-foreground">Votre rôle ne permet pas de créer des évaluations.</p>}
