@@ -49,6 +49,23 @@ export async function createRecruitmentJob(formData: FormData) {
   redirect("/recruitment?success=job");
 }
 
+export async function updateRecruitmentJobStatus(formData: FormData) {
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("recruitment.manage")) redirect("/recruitment?error=forbidden");
+  const jobId = field(formData, "job_id");
+  const status = field(formData, "status");
+  if (!UUID.test(jobId) || !["draft", "open", "closed"].includes(status)) redirect("/recruitment?error=invalid");
+  const { error } = await context.supabase.rpc("update_recruitment_job_status", {
+    p_organization_id: context.activeOrganization.id,
+    p_job_id: jobId,
+    p_status: status,
+  });
+  if (error) redirect("/recruitment?error=status");
+  revalidatePath("/recruitment");
+  redirect("/recruitment?success=status");
+}
+
 export async function createRecruitmentApplication(formData: FormData) {
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
