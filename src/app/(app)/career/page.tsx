@@ -6,7 +6,6 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
@@ -56,7 +55,6 @@ export default async function CareerPage() {
   const ownReviews = reviews.filter((review) => ownReviewKeys.has(review.organization_id + ":" + review.employee_id));
   const sharedReviews = reviews.filter((review) => !ownReviewKeys.has(review.organization_id + ":" + review.employee_id) && review.organization_id !== context.activeOrganization.id);
   const ownDisputes = disputes.filter((dispute) => dispute.employee_user_id === context.user.id);
-  const sharedDisputes = disputes.filter((dispute) => dispute.employee_user_id !== context.user.id);
   const organizationById = new Map(context.organizations.map((organization) => [organization.id, organization.name]));
 
   return (
