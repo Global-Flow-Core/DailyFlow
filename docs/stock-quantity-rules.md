@@ -11,7 +11,7 @@ DailyFlow traite le stock physique comme un comptage d'articles entiers :
 - Seuil d'alerte : entier naturel ou zéro.
 - Objectif lié à la quantité d'un produit : entier positif.
 
-Les prix, montants, remises, taxes et pourcentages ne sont pas des quantités de stock et conservent leurs règles monétaires.
+Les prix, montants, remises, taxes et pourcentages ne sont pas des quantités de stock et conservent leurs règles monétaires. Les lignes de devis et de factures peuvent aussi représenter des prestations (heures, journées, etc.) : leurs quantités restent donc flexibles et ne modifient jamais le stock physique.
 
 ## Comportement d'une vente
 
