@@ -28,6 +28,7 @@
 - `phase4_hr_operations_security.sql` — réussi.
 - `phase4_employee_self_service_security.sql` — réussi.
 - `phase4_career_consent_security.sql` — réussi.
+- `phase4_recruitment_contracts_security.sql` — réussi.
 
 ## Recette restante
 
@@ -35,5 +36,6 @@
 - Vérifier le parcours employé sur iPhone et ordinateur : arrivée/départ, demande de congé et visibilité limitée à ses propres données.
 - Vérifier le partage de carrière avec consentement, son expiration et sa révocation.
 - Vérifier la contestation et la réponse à une évaluation.
+- Vérifier la création d'offres, le suivi des candidatures et les contrats par établissement.
 - Vérifier que les accès directs et les établissements non attribués sont refusés.
 - La Phase 4 ne sera considérée comme terminée qu'après CI verte et recette manuelle utilisateur.
