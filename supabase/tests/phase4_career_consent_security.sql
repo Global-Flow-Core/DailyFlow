@@ -34,7 +34,7 @@ begin
       and policyname='employee_career_history_read_authorized'
       and qual like '%auth.uid%' and qual like '%career.employer.read%')
      or not exists(select 1 from pg_policies where schemaname='public' and tablename='employee_reviews'
-      and policyname='employee_reviews_shared_career_read')
+      and policyname='employee_reviews_read_authorized' and qual like '%career.employer.read%')
      or not exists(select 1 from pg_policies where schemaname='public' and tablename='employee_review_disputes'
       and policyname='employee_review_disputes_read_authorized' and qual like '%auth.uid%') then
     raise exception 'career_consent_or_employee_read_policies_missing';
