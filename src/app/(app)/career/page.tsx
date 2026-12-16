@@ -25,7 +25,7 @@ export default async function CareerPage() {
 
   const [historyResult, reviewsResult, sharesResult, disputesResult, ownEmployeesResult] = await Promise.all([
     context.supabase.from("employee_career_history")
-      .select("id,organization_id,organization_name,employee_id,employee_user_id,location_name,job_title,department,employment_type,start_date,end_date,summary,created_at")
+      .select("id,organization_id,organization_name,employee_id,employee_user_id,employee_display_name,location_name,job_title,department,employment_type,start_date,end_date,summary,created_at")
       .order("start_date", { ascending: false }).limit(200),
     context.supabase.from("employee_reviews")
       .select("id,organization_id,employee_id,period_start,period_end,overall_rating,strengths,improvement_areas,manager_comments,created_at")
@@ -67,7 +67,7 @@ export default async function CareerPage() {
         <CardContent className="space-y-3">
           {ownHistory.length === 0 ? <p className="text-sm text-muted-foreground">Aucune expérience vérifiée n&apos;est encore associée à votre compte.</p> :
             ownHistory.map((item) => <div key={item.id} className="rounded-lg border p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-medium">{item.job_title}</p><p className="text-sm text-muted-foreground">{item.organization_name} · {item.location_name}</p></div><Badge variant="outline">{employmentLabels[item.employment_type] ?? item.employment_type}</Badge></div>
+              <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-medium">{item.employee_display_name} — {item.job_title}</p><p className="text-sm text-muted-foreground">{item.organization_name} · {item.location_name}</p></div><Badge variant="outline">{employmentLabels[item.employment_type] ?? item.employment_type}</Badge></div>
               <p className="mt-2 text-xs text-muted-foreground">{item.start_date} → {item.end_date ?? "En cours"}{item.department ? " · " + item.department : ""}</p>
               {item.summary ? <p className="mt-2 whitespace-pre-wrap text-sm">{item.summary}</p> : null}
               <p className="mt-2 text-xs text-muted-foreground">Expérience enregistrée par un employeur DailyFlow.</p>
@@ -78,7 +78,7 @@ export default async function CareerPage() {
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Share2 className="size-5" /> Autoriser une entreprise à consulter mon parcours</CardTitle><CardDescription>Vous choisissez l&apos;entreprise destinataire et la durée. Vous pouvez retirer l&apos;autorisation à tout moment.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
-          {ownHistory.length === 0 ? <p className="text-sm text-muted-foreground">Le partage sera disponible dès qu&apos;un employeur aura enregistré au moins une expérience vérifiée.</p> :
+          {ownHistory.length === 0 && ownReviews.length === 0 ? <p className="text-sm text-muted-foreground">Le partage sera disponible dès qu&apos;un employeur aura enregistré au moins une expérience vérifiée.</p> :
             <form action={shareCareerProfile} className="grid gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-end">
               <label className="grid gap-1.5 text-sm font-medium">Entreprise destinataire
                 <select name="target_organization_id" required defaultValue={context.activeOrganization.id} className="h-10 rounded-md border border-input bg-card px-3 text-sm">
@@ -120,7 +120,7 @@ export default async function CareerPage() {
             {review.manager_comments ? <p className="mt-3 text-sm">{review.manager_comments}</p> : null}
             {!ownDisputes.some((dispute) => dispute.review_id === review.id && dispute.status !== "resolved") ? <form action={submitCareerReviewDispute} className="mt-3 space-y-2"><input type="hidden" name="review_id" value={review.id} /><label className="grid gap-1 text-xs font-medium">Contester ou commenter cette évaluation<textarea name="message" required minLength={10} maxLength={3000} rows={2} className="rounded-md border border-input bg-card p-3 text-sm" placeholder="Expliquez votre désaccord ou apportez votre réponse." /></label><Button type="submit" size="sm" variant="outline">Envoyer ma réponse</Button></form> : null}
           </div>)}
-          {canReadShared ? sharedReviews.map((review) => <div key={review.id} className="rounded-lg border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{historyByEmployee.get(review.organization_id + ":" + review.employee_id)?.job_title ?? "Profil partagé"} · {review.period_start} → {review.period_end}</p><Badge variant="secondary">{review.overall_rating}/5</Badge></div><p className="mt-2 text-sm">{review.strengths}</p><p className="mt-1 text-sm text-muted-foreground">{review.improvement_areas}</p></div>) : null}
+          {canReadShared ? sharedReviews.map((review) => <div key={review.id} className="rounded-lg border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{historyByEmployee.get(review.organization_id + ":" + review.employee_id)?.employee_display_name + " — " + (historyByEmployee.get(review.organization_id + ":" + review.employee_id)?.job_title ?? "Profil partagé")} · {review.period_start} → {review.period_end}</p><Badge variant="secondary">{review.overall_rating}/5</Badge></div><p className="mt-2 text-sm">{review.strengths}</p><p className="mt-1 text-sm text-muted-foreground">{review.improvement_areas}</p></div>) : null}
         </CardContent>
       </Card>
 
