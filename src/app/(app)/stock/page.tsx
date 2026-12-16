@@ -586,7 +586,9 @@ export default async function StockPage({ searchParams }: PageProps) {
                         <td className="px-4 py-3 font-medium">{product?.name ?? "Produit"}</td>
                         <td className="px-4 py-3"><Badge variant="outline">{movementLabel(movement.movement_type)}</Badge></td>
                         <td className="px-4 py-3 text-right font-medium tabular-nums">
-                          {delta > 0 ? "+" : ""}{formatQuantity(delta)}
+                          {Number.isSafeInteger(delta)
+                            ? <>{delta > 0 ? "+" : ""}{formatQuantity(delta)}</>
+                            : <span className="text-amber-700" title={"Ancienne valeur enregistrée : " + formatHistoricalQuantity(delta)}>À régulariser</span>}
                         </td>
                         <td className="max-w-xs px-4 py-3 text-muted-foreground">{[movement.note, movement.supplier_id ? `Fournisseur : ${supplierNames.get(movement.supplier_id) ?? "inconnu"}` : null].filter(Boolean).join(" · ") || "—"}</td>
                       </tr>
