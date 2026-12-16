@@ -18,6 +18,10 @@ alter table public.inventory_levels
   add constraint inventory_levels_quantity_reserved_whole_check
   check (quantity_reserved >= 0 and quantity_reserved = trunc(quantity_reserved)) not valid;
 
+alter table public.inventory_levels
+  add constraint inventory_levels_quantity_on_hand_whole_check
+  check (quantity_on_hand >= 0 and quantity_on_hand = trunc(quantity_on_hand)) not valid;
+
 alter table public.products
   add constraint products_low_stock_threshold_whole_nonnegative_check
   check (low_stock_threshold >= 0 and low_stock_threshold = trunc(low_stock_threshold)) not valid;
@@ -33,3 +37,6 @@ comment on constraint inventory_transfers_quantity_whole_positive_check on publi
 
 comment on constraint products_low_stock_threshold_whole_nonnegative_check on public.products is
   'Le seuil d’alerte de stock est un nombre entier naturel.';
+
+comment on constraint inventory_levels_quantity_on_hand_whole_check on public.inventory_levels is
+  'Le stock physique est un nombre entier. Les anciennes lignes fractionnaires doivent être rapprochées avant validation complète de la contrainte.';
