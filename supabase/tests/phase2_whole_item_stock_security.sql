@@ -47,6 +47,36 @@ begin
     raise exception 'stocktake_rpc_grants_invalid';
   end if;
 
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='create_sale_draft'
+      and p.prosrc like '%v_quantity<>trunc(v_quantity)%'
+  ) then raise exception 'sale_rpc_whole_quantity_validation_missing'; end if;
+
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='record_inventory_movement'
+      and p.prosrc like '%p_quantity_delta <> trunc(p_quantity_delta)%'
+  ) then raise exception 'movement_rpc_whole_quantity_validation_missing'; end if;
+
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='record_supplier_inventory_purchase'
+      and p.prosrc like '%p_quantity<>trunc(p_quantity)%'
+  ) then raise exception 'purchase_rpc_whole_quantity_validation_missing'; end if;
+
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='transfer_inventory_between_locations'
+      and p.prosrc like '%p_quantity<>trunc(p_quantity)%'
+  ) then raise exception 'transfer_rpc_whole_quantity_validation_missing'; end if;
+
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='complete_sale'
+      and p.prosrc like '%stock_requires_reconciliation%'
+  ) then raise exception 'sale_stock_reconciliation_guard_missing'; end if;
+
   select p.prosecdef, p.proconfig into v_security_definer, v_search_path
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public' and p.proname='reconcile_inventory_stock';
