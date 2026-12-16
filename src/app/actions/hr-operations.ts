@@ -22,12 +22,12 @@ function validDate(input: string) {
 
 async function getLinkedEmployee(employeeId: string) {
   const context = await getActiveBusinessContext();
-  if (!UUID.test(employeeId)) redirect("/my_hr?error=invalid");
+  if (!UUID.test(employeeId)) redirect("/myhr?error=invalid");
   const { data, error } = await context.supabase.from("employees")
     .select("id").eq("id", employeeId)
     .eq("organization_id", context.activeOrganization.id)
     .eq("user_id", context.user.id).eq("status", "active").maybeSingle();
-  if (error || !data) redirect("/my_hr?error=forbidden");
+  if (error || !data) redirect("/myhr?error=forbidden");
   return context;
 }
 
@@ -36,16 +36,16 @@ export async function clockEmployeeAttendance(formData: FormData) {
   const locationId = value(formData, "location_id");
   const action = value(formData, "action");
   const context = await getLinkedEmployee(employeeId);
-  if (!UUID.test(locationId) || !["check_in", "check_out"].includes(action)) redirect("/my_hr?error=invalid");
+  if (!UUID.test(locationId) || !["check_in", "check_out"].includes(action)) redirect("/myhr?error=invalid");
   const { error } = await context.supabase.rpc("record_employee_attendance", {
     p_organization_id: context.activeOrganization.id,
     p_employee_id: employeeId,
     p_location_id: locationId,
     p_action: action,
   });
-  if (error) redirect("/my_hr?error=" + (error.code === "23505" ? "attendance_exists" : "attendance"));
-  revalidatePath("/my_hr");
-  redirect("/my_hr?success=attendance");
+  if (error) redirect("/myhr?error=" + (error.code === "23505" ? "attendance_exists" : "attendance"));
+  revalidatePath("/myhr");
+  redirect("/myhr?success=attendance");
 }
 
 export async function requestEmployeeLeave(formData: FormData) {
@@ -58,7 +58,7 @@ export async function requestEmployeeLeave(formData: FormData) {
   const context = await getLinkedEmployee(employeeId);
   if (!UUID.test(locationId) || !["annual", "sick", "unpaid", "parental", "exceptional", "other"].includes(leaveType)
     || !validDate(startDate) || !validDate(endDate) || endDate < startDate || reason.length > 1000) {
-    redirect("/my_hr?error=invalid");
+    redirect("/myhr?error=invalid");
   }
   const { error } = await context.supabase.rpc("create_employee_leave_request", {
     p_organization_id: context.activeOrganization.id,
@@ -69,10 +69,10 @@ export async function requestEmployeeLeave(formData: FormData) {
     p_end_date: endDate,
     p_reason: reason || null,
   });
-  if (error) redirect("/my_hr?error=" + (error.code === "23P01" ? "leave_overlap" : "leave"));
-  revalidatePath("/my_hr");
+  if (error) redirect("/myhr?error=" + (error.code === "23P01" ? "leave_overlap" : "leave"));
+  revalidatePath("/myhr");
   revalidatePath("/employees");
-  redirect("/my_hr?success=leave");
+  redirect("/myhr?success=leave");
 }
 
 export async function linkEmployeeAccount(formData: FormData) {
@@ -108,7 +108,7 @@ export async function reviewEmployeeLeave(formData: FormData) {
   });
   if (error) redirect("/employees?error=leave_review");
   revalidatePath("/employees");
-  revalidatePath("/my_hr");
+  revalidatePath("/myhr");
   redirect("/employees?success=leave_reviewed");
 }
 
@@ -141,6 +141,6 @@ export async function createEmployeePerformanceReview(formData: FormData) {
   });
   if (error) redirect("/employees?error=review");
   revalidatePath("/employees");
-  revalidatePath("/my_hr");
+  revalidatePath("/myhr");
   redirect("/employees?success=review");
 }
