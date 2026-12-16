@@ -82,6 +82,9 @@ export async function recordInventoryMovement(formData: FormData) {
     if (error.code === "42501") {
       redirect("/stock?error=forbidden");
     }
+    if (error.message.includes("stock_requires_reconciliation")) {
+      redirect("/stock?error=count-required");
+    }
     if (error.message.includes("insufficient_stock")) {
       redirect("/stock?error=insufficient");
     }
@@ -135,6 +138,7 @@ export async function transferInventory(formData: FormData) {
 
   if (error) {
     if (error.code === "42501") redirect("/stock?error=forbidden");
+    if (error.message.includes("stock_requires_reconciliation")) redirect("/stock?error=count-required");
     if (error.code === "P0001" || error.message.includes("insufficient_stock")) redirect("/stock?error=transfer-insufficient");
     redirect("/stock?error=transfer-invalid");
   }
