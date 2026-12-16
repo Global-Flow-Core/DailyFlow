@@ -178,7 +178,7 @@ export async function reconcileInventoryStock(formData: FormData) {
   if (error) {
     if (error.code === "42501") redirect("/stock?error=forbidden");
     if (error.message.includes("count_below_reserved_stock")) redirect("/stock?error=count-reserved");
-    if (error.message.includes("product_not_available")) redirect("/stock?error=count-invalid");
+    if (error.code === "22023" || error.message.includes("product_not_available")) redirect("/stock?error=count-invalid");
     redirect("/stock?error=save");
   }
 
