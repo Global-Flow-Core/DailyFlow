@@ -6,7 +6,7 @@ export type OrganizationSummary = {
   slug: string;
   country_code: string;
   base_currency: string;
-  timezone?: string;
+  timezone: string;
 };
 
 export type LocationSummary = {
@@ -14,7 +14,7 @@ export type LocationSummary = {
   name: string;
   code: string;
   is_primary: boolean;
-  timezone: string;
+  timezone?: string;
 };
 
 export async function getUserOrganizations(
