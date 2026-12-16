@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { requireModuleReadPermission } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Mon espace RH" };
 
@@ -23,6 +24,7 @@ const leaveStatus: Record<string, string> = {
 };
 
 export default async function MyHrPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("myhr");
   const context = await getActiveBusinessContext();
   const params = searchParams ? await searchParams : {};
   const { data: employee, error: employeeError } = await context.supabase
