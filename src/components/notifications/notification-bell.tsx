@@ -20,8 +20,9 @@ export function NotificationBell({
   const count = countState.scope === scope ? countState.count : initialCount;
 
   useEffect(() => {
+    const currentScope = organizationId + ":" + userId;
     const supabase = createClient();
-    const channel = supabase.channel("dailyflow-notification-count:" + organizationId + ":" + userId);
+    const channel = supabase.channel("dailyflow-notification-count:" + currentScope);
 
     for (const table of ["communication_notifications", "calendar_notifications"] as const) {
       channel
@@ -33,7 +34,7 @@ export function NotificationBell({
         }, (payload) => {
           const row = payload.new as { organization_id?: string; recipient_id?: string; read_at?: string | null };
           if (row.organization_id === organizationId && row.recipient_id === userId && !row.read_at) {
-            setCountState((current) => ({ scope, count: (current.scope === scope ? current.count : initialCount) + 1 }));
+            setCountState((current) => ({ scope: currentScope, count: (current.scope === scope ? current.count : initialCount) + 1 }));
           }
         })
         .on("postgres_changes", {
@@ -44,14 +45,14 @@ export function NotificationBell({
         }, (payload) => {
           const row = payload.new as { organization_id?: string; recipient_id?: string; read_at?: string | null };
           if (row.organization_id === organizationId && row.recipient_id === userId && row.read_at) {
-            setCountState((current) => ({ scope, count: Math.max(0, (current.scope === scope ? current.count : initialCount) - 1) }));
+            setCountState((current) => ({ scope: currentScope, count: Math.max(0, (current.scope === scope ? current.count : initialCount) - 1) }));
           }
         });
     }
 
     channel.subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [organizationId, userId]);
+  }, [initialCount, organizationId, userId]);
 
   return (
     <Link
