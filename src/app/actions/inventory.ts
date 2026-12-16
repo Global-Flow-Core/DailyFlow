@@ -144,3 +144,46 @@ export async function transferInventory(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/stock?success=transferred");
 }
+
+export async function reconcileInventoryStock(formData: FormData) {
+  const productId = readText(formData, "product_id");
+  const rawQuantity = readText(formData, "counted_quantity");
+  const note = readText(formData, "note");
+  const quantity = Number(rawQuantity);
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)
+      || !Number.isSafeInteger(quantity) || quantity < 0 || quantity > 99999999
+      || note.length > 500) {
+    redirect("/stock?error=count-invalid");
+  }
+
+  const context = await getActiveBusinessContext();
+  if (!context.activeLocation) redirect("/stock?error=no-location");
+
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  if (!permissions.has("stock.manage")) redirect("/stock?error=forbidden");
+
+  const { error } = await context.supabase.rpc("reconcile_inventory_stock", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_product_id: productId,
+    p_counted_quantity: quantity,
+    p_note: note || null,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/stock?error=forbidden");
+    if (error.message.includes("count_below_reserved_stock")) redirect("/stock?error=count-reserved");
+    if (error.message.includes("product_not_available")) redirect("/stock?error=count-invalid");
+    redirect("/stock?error=save");
+  }
+
+  revalidatePath("/stock");
+  revalidatePath("/products");
+  revalidatePath("/dashboard");
+  redirect("/stock?success=stock-reconciled");
+}
