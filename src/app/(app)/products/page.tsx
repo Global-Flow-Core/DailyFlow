@@ -169,7 +169,8 @@ export default async function ProductsPage({ searchParams }: PageProps) {
               </label> : null}
               <label className="grid gap-1.5 text-sm font-medium">
                 Unité
-                <Input name="unit_code" maxLength={32} defaultValue="unit" placeholder="unit, kg, litre…" />
+                <Input name="unit_code" maxLength={32} defaultValue="unité" placeholder="pièce, boîte, carton…" />
+                <span className="text-xs font-normal text-muted-foreground">Pour le stock, chaque quantité correspond à un nombre entier d’articles.</span>
               </label>
               <label className="flex items-center gap-2 self-end rounded-md border border-input px-3 py-2.5 text-sm">
                 <input type="checkbox" name="track_inventory" defaultChecked className="size-4 accent-primary" />
