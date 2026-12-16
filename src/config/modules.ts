@@ -286,6 +286,16 @@ export const MODULES: ModuleDef[] = [
     features: ["Pointage arrivée et départ", "Demandes de congés", "Historique personnel", "Évaluations personnelles"],
   },
   {
+    slug: "career",
+    label: "Carrière",
+    shortLabel: "Carrière",
+    icon: BriefcaseBusiness,
+    group: "entreprise",
+    phase: 4,
+    description: "Parcours professionnel vérifié et partage contrôlé par l'employé.",
+    features: ["Historique professionnel", "Partage avec consentement", "Évaluations et droit de réponse", "Révocation des autorisations"],
+  },
+  {
     slug: "permissions",
     label: "Permissions",
     icon: ShieldCheck,
