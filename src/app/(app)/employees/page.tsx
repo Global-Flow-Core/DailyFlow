@@ -106,7 +106,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
       />
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline"><Link href="/hr">Ouvrir le suivi RH</Link></Button>
-        <Button asChild variant="outline"><Link href="/my_hr">Mon espace RH</Link></Button>
+        <Button asChild variant="outline"><Link href="/myhr">Mon espace RH</Link></Button>
       </div>
 
       {params.success === "created" ? (
