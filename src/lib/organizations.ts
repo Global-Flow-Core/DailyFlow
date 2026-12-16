@@ -6,7 +6,7 @@ export type OrganizationSummary = {
   slug: string;
   country_code: string;
   base_currency: string;
-  timezone: string;
+  timezone?: string;
 };
 
 export type LocationSummary = {
