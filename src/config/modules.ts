@@ -276,7 +276,7 @@ export const MODULES: ModuleDef[] = [
     features: ["Fiches employés", "Rattachement aux rôles"],
   },
   {
-    slug: "my_hr",
+    slug: "myhr",
     label: "Mon espace RH",
     shortLabel: "Mon RH",
     icon: BriefcaseBusiness,
