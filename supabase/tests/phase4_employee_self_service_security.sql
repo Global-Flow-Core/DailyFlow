@@ -2,7 +2,7 @@
 do $$
 begin
   if not exists(select 1 from pg_policies where schemaname='public' and tablename='employees'
-    and policyname='employees_select_self' and qual like '%user_id%auth.uid%') then
+    and policyname='employees_select_authorized' and qual like '%user_id%auth.uid%') then
     raise exception 'employee_self_profile_policy_missing';
   end if;
   if not exists(select 1 from public.permissions where code='my_hr.read') then
