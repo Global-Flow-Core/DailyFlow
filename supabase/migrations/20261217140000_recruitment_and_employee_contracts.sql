@@ -28,6 +28,7 @@ create table public.recruitment_jobs (
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),
  foreign key(location_id,organization_id) references public.locations(id,organization_id) on delete restrict,
+ unique(id,organization_id),
  check(length(trim(title)) between 1 and 160 and length(trim(description)) between 1 and 5000 and (department is null or length(department)<=120))
 );
 
