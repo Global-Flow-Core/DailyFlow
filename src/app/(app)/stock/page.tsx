@@ -18,7 +18,7 @@ type PageProps = {
 };
 
 function formatQuantity(value: number): string {
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(value);
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value);
 }
 
 function movementLabel(type: string): string {
@@ -335,7 +335,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                 ) : null}
                 <label className="grid gap-1.5 text-sm font-medium">
                   Quantité *
-                  <Input name="quantity" type="number" step="0.001" required placeholder="Ex. 12 ou -2 pour un ajustement" />
+                  <Input name="quantity" type="number" step="1" required placeholder="Ex. 12 ou -2 pour un ajustement" />
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">
                   Note
@@ -376,7 +376,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                   </label>
                   <label className="grid gap-1.5 text-sm font-medium">
                     Quantité à transférer *
-                    <Input name="quantity" type="number" min="0.001" step="0.001" required placeholder="Ex. 5" />
+                    <Input name="quantity" type="number" min="1" step="1" required placeholder="Ex. 5" />
                   </label>
                   <label className="grid gap-1.5 text-sm font-medium">
                     Note
