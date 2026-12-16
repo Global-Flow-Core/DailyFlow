@@ -40,7 +40,7 @@ export default async function MyHrPage({ searchParams }: PageProps) {
         <PageHeader title="Mon espace RH" description="Vos présences, demandes de congés et évaluations professionnelles." />
         <Card><CardContent className="p-6">
           <Badge variant="outline">Profil non associé</Badge>
-          <p className="mt-3 text-sm text-muted-foreground">Votre compte DailyFlow n&apos;est pas encore associé à une fiche employé. Demandez à votre responsable de relier votre compte depuis l'annuaire RH.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Votre compte DailyFlow n&apos;est pas encore associé à une fiche employé. Demandez à votre responsable de relier votre compte depuis l&apos;annuaire RH.</p>
         </CardContent></Card>
       </div>
     );
@@ -98,7 +98,7 @@ export default async function MyHrPage({ searchParams }: PageProps) {
         <CardHeader><CardTitle className="flex items-center gap-2"><CalendarDays className="size-5" /> Pointage du jour</CardTitle>
           <CardDescription>{activeLocation ? "Établissement : " + activeLocation.name + " · " + today : "Aucun établissement accessible."}</CardDescription></CardHeader>
         <CardContent className="space-y-3">
-          {!activeLocation ? <p className="text-sm text-muted-foreground">Aucun établissement n'est associé à votre session.</p> :
+          {!activeLocation ? <p className="text-sm text-muted-foreground">Aucun établissement n&apos;est associé à votre session.</p> :
             todayAttendance?.check_out_at ? <Badge variant="success">Journée clôturée</Badge> :
             todayAttendance?.check_in_at ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
