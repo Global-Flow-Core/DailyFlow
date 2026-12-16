@@ -28,14 +28,14 @@ function toMinor(raw: string, currency: CurrencyCode): bigint {
 }
 
 function quantityToMilli(raw: string): bigint | null {
-  if (!/^(?:\\d+)(?:\\.\\d{1,3})?$/.test(raw)) return null;
+  if (!/^(?:\d+)(?:\.\d{1,3})?$/.test(raw)) return null;
   const [whole, fraction = ""] = raw.split(".");
   const value = BigInt(whole) * BigInt(1000) + BigInt((fraction + "000").slice(0, 3));
   return value > BigInt(0) && value <= BigInt(1_000_000_000) ? value : null;
 }
 
 function taxRateToBps(raw: string): bigint | null {
-  if (!/^(?:\\d{1,3})(?:\\.\\d{1,2})?$/.test(raw)) return null;
+  if (!/^(?:\d{1,3})(?:\.\d{1,2})?$/.test(raw)) return null;
   const [whole, fraction = ""] = raw.split(".");
   const value = BigInt(whole) * BigInt(100) + BigInt((fraction + "00").slice(0, 2));
   return value <= BigInt(10_000) ? value : null;
