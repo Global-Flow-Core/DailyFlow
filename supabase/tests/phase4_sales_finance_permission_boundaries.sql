@@ -8,6 +8,7 @@ declare
   v_refund text;
   v_location_access text;
   v_accept_invite text;
+  v_org_admin_access text;
 begin
   select pg_get_functiondef('public.complete_sale(uuid,uuid,uuid,bigint,text,text)'::regprocedure)
     into v_complete;
@@ -23,6 +24,8 @@ begin
     into v_location_access;
   select pg_get_functiondef('public.accept_employee_invitation(text)'::regprocedure)
     into v_accept_invite;
+  select pg_get_functiondef('private.can_manage_org(uuid)'::regprocedure)
+    into v_org_admin_access;
 
   if position('auth.uid()' in v_complete) = 0
      or position('sales.update' in v_complete) = 0
@@ -94,6 +97,10 @@ begin
   if position('invitation_locations' in v_accept_invite) = 0
      or position('member_locations' in v_accept_invite) = 0 then
     raise exception 'Accepted employee invitations must copy only invited locations to member access';
+  end if;
+
+  if position("r.code in ('owner','admin')" in v_org_admin_access) = 0 then
+    raise exception 'Organization-wide location bypass must be restricted to owner/admin roles';
   end if;
 end;
 $$;
