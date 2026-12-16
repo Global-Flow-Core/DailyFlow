@@ -74,6 +74,7 @@ export default async function StockPage({ searchParams }: PageProps) {
     "transfer-insufficient": "Le stock disponible est insuffisant pour effectuer ce transfert.",
     "count-invalid": "Saisissez une quantité entière positive ou zéro.",
     "count-reserved": "La quantité comptée ne peut pas être inférieure aux articles déjà réservés.",
+    "count-required": "Cette ancienne quantité décimale doit être confirmée par un comptage physique avant cette opération.",
   };
 
   if (!context.activeLocation) {
