@@ -179,16 +179,6 @@ export default async function HrManagementPage() {
           {canManageCareer && unlinkedEmployees.length > 0 ? <p className="text-xs text-muted-foreground">Reliez d&apos;abord les comptes DailyFlow des employés avant d&apos;ajouter leur parcours professionnel.</p> : null}
         </CardContent>
       </Card>
-      {canViewSharedCareer ? <Card>
-        <CardHeader><CardTitle>Parcours professionnels accessibles</CardTitle><CardDescription>Consultez les expériences de vos collaborateurs et les profils externes qui ont explicitement autorisé leur partage avec votre entreprise. Les accès expirés ou révoqués sont automatiquement exclus par les règles de sécurité.</CardDescription></CardHeader>
-        <CardContent className="space-y-3">
-          {sharedCareerEntries.length === 0 ? <p className="text-sm text-muted-foreground">Aucun parcours partagé ou accessible pour le moment.</p> : sharedCareerEntries.map((entry) => <div key={entry.id} className="rounded-lg border p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-medium">{entry.employee_display_name}</p><p className="text-sm text-muted-foreground">{entry.job_title} · {entry.organization_name} · {entry.location_name}</p></div><Badge variant="outline">{entry.employment_type === "permanent" ? "CDI" : entry.employment_type === "fixed_term" ? "CDD" : entry.employment_type === "intern" ? "Stagiaire" : entry.employment_type === "contractor" ? "Prestataire" : "Temporaire"}</Badge></div>
-            <p className="mt-2 text-xs text-muted-foreground">{entry.start_date} → {entry.end_date ?? "En cours"}{entry.department ? " · " + entry.department : ""}</p>
-            {entry.summary ? <p className="mt-2 whitespace-pre-wrap text-sm">{entry.summary}</p> : null}
-          </div>)}
-        </CardContent>
-      </Card> : null}
       <p className="text-xs text-muted-foreground">Les données RH sont séparées des données financières. Les employés ne voient que leur propre profil, leurs pointages, leurs demandes et leurs évaluations.</p>
     </div>
   );
