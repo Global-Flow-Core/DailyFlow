@@ -138,7 +138,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
         p_location_id: locationId,
       });
       if (error) throw new Error("Impossible de charger vos propres ventes.");
-      return (data ?? []).map((sale) => ({
+      return ((data ?? []) as SaleRow[]).map((sale) => ({
         ...sale,
         total_minor: sale.total_minor === null ? null : Number(sale.total_minor),
         paid_minor: null,
