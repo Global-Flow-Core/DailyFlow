@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -70,6 +70,14 @@ describe("configuration des modules", () => {
   it("requireModule lève une erreur pour un slug inconnu", () => {
     expect(requireModule("sales").slug).toBe("sales");
     expect(() => requireModule("inconnu")).toThrow("Module inconnu");
+  });
+
+  it("protège chaque page de module par sa permission de lecture côté serveur", () => {
+    for (const m of MODULES) {
+      const page = path.join(process.cwd(), "src", "app", "(app)", m.slug, "page.tsx");
+      const source = readFileSync(page, "utf8");
+      expect(source, `route /${m.slug} sans contrôle de permission`).toContain(`requireModuleReadPermission("${m.slug}")`);
+    }
   });
 
   it("a une vraie page pour chaque module de la navigation (aucun lien mort)", () => {
