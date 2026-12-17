@@ -34,7 +34,7 @@ export function NotificationBell({
         }, (payload) => {
           const row = payload.new as { organization_id?: string; recipient_id?: string; read_at?: string | null };
           if (row.organization_id === organizationId && row.recipient_id === userId && !row.read_at) {
-            setCountState((current) => ({ scope: currentScope, count: (current.scope === scope ? current.count : initialCount) + 1 }));
+            setCountState((current) => ({ scope: currentScope, count: (current.scope === currentScope ? current.count : initialCount) + 1 }));
           }
         })
         .on("postgres_changes", {
@@ -45,7 +45,7 @@ export function NotificationBell({
         }, (payload) => {
           const row = payload.new as { organization_id?: string; recipient_id?: string; read_at?: string | null };
           if (row.organization_id === organizationId && row.recipient_id === userId && row.read_at) {
-            setCountState((current) => ({ scope: currentScope, count: Math.max(0, (current.scope === scope ? current.count : initialCount) - 1) }));
+            setCountState((current) => ({ scope: currentScope, count: Math.max(0, (current.scope === currentScope ? current.count : initialCount) - 1) }));
           }
         });
     }
