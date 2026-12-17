@@ -80,7 +80,7 @@ export default async function CareerPage() {
             return <div key={share.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
               <div><p className="text-sm font-medium">{organization?.name ?? "Entreprise destinataire"}</p><p className="text-xs text-muted-foreground">Autorisé le {new Date(share.granted_at).toLocaleDateString("fr-FR")} · Expire le {new Date(share.expires_at).toLocaleDateString("fr-FR")}</p></div>
               <div className="flex items-center gap-2"><Badge variant={active ? "success" : "outline"}>{active ? "Partage autorisé" : "Révoqué"}</Badge>
-                {active ? <form action={revokeCareerProfileShare}><input type="hidden" name="target_organization_id" value={share.target_organization_id} /><Button type="submit" size="sm" variant="outline">Retirer l'accès</Button></form> : null}
+                {active ? <form action={revokeCareerProfileShare}><input type="hidden" name="target_organization_id" value={share.target_organization_id} /><Button type="submit" size="sm" variant="outline">Retirer l&apos;accès</Button></form> : null}
               </div>
             </div>;
           })}
