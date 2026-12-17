@@ -10,7 +10,7 @@ begin
   if position('sales.own_amounts.read' in v_definition)=0
      or position('sales.read' in v_definition)=0
      or position('can_access_location' in v_definition)=0
-     or position('s.created_by = auth.uid()' in v_definition)=0 then
+     or position('s.created_by=auth.uid()' in v_definition)=0 then
     raise exception 'Own sales RPC is missing its permission, location or seller ownership checks';
   end if;
 
