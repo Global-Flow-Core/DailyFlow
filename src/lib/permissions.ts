@@ -24,6 +24,9 @@ export function applyPersonalModulePermissions(codes: Iterable<string>, isLinked
     result.delete("career.manage");
     result.delete("career.employer.read");
     result.add("career.read");
+  } else {
+    // Career is a personal employee area, never an employer navigation module.
+    result.delete("career.read");
   }
   return result;
 }
