@@ -33,11 +33,11 @@ describe("personal module permissions", () => {
     );
   });
 
-  it("preserves career management permissions for authorized employer roles", () => {
+  it("hides the personal career module from employers while preserving HR career permissions", () => {
     expect(applyPersonalModulePermissions(
-      ["career.read", "career.manage", "career.employer.read", "settings.read"],
+      ["career.read", "career.manage", "career.employer.read", "recruitment.read", "settings.read"],
       false,
-    )).toEqual(new Set(["career.read", "career.manage", "career.employer.read", "settings.read"]));
+    )).toEqual(new Set(["career.manage", "career.employer.read", "recruitment.read", "settings.read"]));
   });
 
   it("does not grant employer career-management permissions to employees", () => {
