@@ -275,7 +275,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
 
       <Card className="df-card">
         <CardHeader>
-          <CardTitle className="text-base">{canViewOwnSalesAmounts && !canViewFinancials ? "Vue d&apos;ensemble de mes ventes" : "Vue d&apos;ensemble des ventes"}</CardTitle>
+          <CardTitle className="text-base">{canViewOwnSalesAmounts && !canViewFinancials ? "Vue d'ensemble de mes ventes" : "Vue d&apos;ensemble des ventes"}</CardTitle>
           <CardDescription>{canViewOwnSalesAmounts && !canViewFinancials ? "Répartition de vos propres opérations récentes par statut." : "Répartition des opérations récentes par statut."}</CardDescription>
         </CardHeader>
         <CardContent>
