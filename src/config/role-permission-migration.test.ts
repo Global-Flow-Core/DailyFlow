@@ -190,7 +190,7 @@ describe("droits complets du créateur de l'entreprise", () => {
   it("accorde au propriétaire tous les codes de permissions du catalogue", () => {
     expect(permissionHelper).toMatch(/organization\?\.owner_user_id === userId/);
     expect(permissionHelper).toMatch(/from\("permissions"\)\.select\("code"\)/);
-    expect(permissionHelper).toMatch(/return expandPermissionAliases\(\[\.\.\.\(data \?\? \[\]\)\.map\(\(permission\) => permission\.code\)/);
+    expect(permissionHelper).toMatch(/return applyPersonalModulePermissions\\(expandPermissionAliases\\(\\[\\.\\.\\.\\(data \\?\\? \\[\\]\\)\\.map\\(\\(permission\\) => permission\\.code\\)/);
     expect(permissionHelper).toContain('result.add("finance.read")');
     expect(permissionHelper).toContain('result.add("finances.read")');
   });
