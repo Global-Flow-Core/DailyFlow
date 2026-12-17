@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { expandPermissionAliases } from "./permissions";
+import { applyPersonalModulePermissions, expandPermissionAliases } from "./permissions";
 
 describe("finance permission aliases", () => {
   it("adds both identifiers when the legacy singular code is granted", () => {
@@ -17,5 +17,33 @@ describe("finance permission aliases", () => {
 
   it("does not grant finance access when neither identifier is present", () => {
     expect(expandPermissionAliases(["sales.read"])).toEqual(new Set(["sales.read"]));
+  });
+});
+
+describe("personal module permissions", () => {
+  it("keeps settings available to every active member", () => {
+    expect(applyPersonalModulePermissions(["sales.read"], false)).toEqual(
+      new Set(["sales.read", "settings.read"]),
+    );
+  });
+
+  it("keeps the employee career area available even when the role omits it", () => {
+    expect(applyPersonalModulePermissions(["sales.read"], true)).toEqual(
+      new Set(["sales.read", "settings.read", "career.read"]),
+    );
+  });
+
+  it("does not expose the career area to employer accounts before DailyFlow Talent", () => {
+    expect(applyPersonalModulePermissions(
+      ["career.read", "career.manage", "career.employer.read", "settings.read"],
+      false,
+    )).toEqual(new Set(["settings.read"]));
+  });
+
+  it("does not grant employer career-management permissions to employees", () => {
+    expect(applyPersonalModulePermissions(
+      ["career.manage", "career.employer.read"],
+      true,
+    )).toEqual(new Set(["settings.read", "career.read"]));
   });
 });
