@@ -19,7 +19,7 @@ const disputeLabels: Record<string, string> = { open: "En attente de réponse", 
 export default async function CareerPage() {
   await requireModuleReadPermission("career");
   const context = await getActiveBusinessContext();
-  const [historyResult, reviewsResult, disputesResult, ownEmployeesResult] = await Promise.all([
+  const [historyResult, reviewsResult, disputesResult, ownEmployeesResult, sharesResult] = await Promise.all([
     context.supabase.from("employee_career_history")
       .select("id,organization_id,organization_name,employee_id,employee_user_id,employee_display_name,location_name,job_title,department,employment_type,start_date,end_date,summary,created_at")
       .eq("employee_user_id", context.user.id).order("start_date", { ascending: false }).limit(200),
