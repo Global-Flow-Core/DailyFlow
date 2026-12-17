@@ -276,6 +276,16 @@ export const MODULES: ModuleDef[] = [
     features: ["Fiches employés", "Rattachement aux rôles"],
   },
   {
+    slug: "hr",
+    label: "Gestion RH",
+    shortLabel: "Gestion RH",
+    icon: BriefcaseBusiness,
+    group: "entreprise",
+    phase: 4,
+    description: "Suivi des présences, congés, évaluations et dossiers RH des établissements autorisés.",
+    features: ["Suivi des présences", "Validation des congés", "Évaluations professionnelles", "Association des comptes employés"],
+  },
+  {
     slug: "myhr",
     label: "Mon espace RH",
     shortLabel: "Mon RH",
