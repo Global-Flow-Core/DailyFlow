@@ -13,10 +13,6 @@ export function expandPermissionAliases(codes: Iterable<string>, isLinkedEmploye
     result.add("finances.read");
   }
   result.add("settings.read");
-  result.delete("career.manage");
-  result.delete("career.employer.read");
-  if (isLinkedEmployee) result.add("career.read");
-  else result.delete("career.read");
   return result;
 }
 
@@ -24,10 +20,6 @@ export function expandPermissionAliases(codes: Iterable<string>, isLinkedEmploye
 export function applyPersonalModulePermissions(codes: Iterable<string>, isLinkedEmployee: boolean): Set<string> {
   const result = new Set(codes);
   result.add("settings.read");
-  if (isLinkedEmployee) result.add("career.read");
-  else result.delete("career.read");
-  result.delete("career.manage");
-  result.delete("career.employer.read");
   return result;
 }
 
