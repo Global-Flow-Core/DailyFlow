@@ -5,6 +5,16 @@ import { notFound } from "next/navigation";
 import { MODULES, moduleReadPermission } from "@/config/modules";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
+/** Finance read permissions historically used both singular and plural codes. */
+export function expandPermissionAliases(codes: Iterable<string>): Set<string> {
+  const result = new Set(codes);
+  if (result.has("finance.read") || result.has("finances.read")) {
+    result.add("finance.read");
+    result.add("finances.read");
+  }
+  return result;
+}
+
 /** Permissions are reused between the protected layout and page in one render. */
 export const getUserPermissionCodes = cache(async function getUserPermissionCodes(
   supabase: SupabaseClient,
@@ -18,7 +28,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (organization?.owner_user_id === userId) {
     const { data, error } = await supabase.from("permissions").select("code");
     if (error) throw new Error("Impossible de charger les autorisations.");
-    return new Set([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]);
+    return expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]);
   }
 
   const { data: membership, error: membershipError } = await supabase
@@ -45,7 +55,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   const { data: permissions, error: permissionsError } = await supabase
     .from("permissions").select("code").in("id", permissionIds);
   if (permissionsError) throw new Error("Impossible de charger les autorisations.");
-  const permissionCodes = new Set((permissions ?? []).map((permission) => permission.code));
+  const permissionCodes = expandPermissionAliases((permissions ?? []).map((permission) => permission.code));
 
   // The business owner alone gets the company dashboard. Invited members
   // work from their operational modules and cannot open the dashboard URL.
