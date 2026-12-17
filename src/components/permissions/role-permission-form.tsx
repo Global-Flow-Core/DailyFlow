@@ -69,8 +69,10 @@ export function RolePermissionForm({
 }: RolePermissionFormProps) {
   const canonicalFinanceReadId = permissions.find((permission) => permission.code === "finances.read")?.id;
   const legacyFinanceReadId = permissions.find((permission) => permission.code === "finance.read")?.id;
-  const visiblePermissions = permissions.filter((permission) =>
-    permission.code !== "finance.read" || !canonicalFinanceReadId);
+  const visiblePermissions = useMemo(
+    () => permissions.filter((permission) => permission.code !== "finance.read" || !canonicalFinanceReadId),
+    [canonicalFinanceReadId, permissions],
+  );
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
     if (!canonicalFinanceReadId || !legacyFinanceReadId || !selectedPermissionIds.includes(legacyFinanceReadId)) {
       return selectedPermissionIds;
