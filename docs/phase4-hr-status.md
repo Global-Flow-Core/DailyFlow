@@ -11,7 +11,8 @@
 - Espace RH personnel : pointage d'arrivée/départ, demandes de congés et consultation des évaluations.
 - Console RH : liaison des comptes, traitement des congés, consultation des pointages et création d'évaluations.
 - Contrats de travail : création, suivi des statuts et échéances, accès individuel employé.
-- Carrière : espace professionnel personnel, historique vérifié, évaluations et droit de réponse. Les employeurs autorisés peuvent enregistrer les expériences et consulter les profils partagés avec consentement.
+- Carrière : onglet strictement personnel réservé aux employés pour leur parcours, leurs expériences, leurs évaluations et leur droit de réponse. Les employeurs n'ont pas cet onglet et ne peuvent pas ouvrir sa route, même par URL directe.
+- Recrutement : les employeurs autorisés consultent dans cet espace les profils professionnels partagés volontairement avec leur entreprise ; les partages expirés ou révoqués sont filtrés par les règles RLS.
 - Recrutement : offres de poste, candidatures, coordonnées candidates et suivi des étapes, limités aux responsables RH disposant des permissions requises.
 - DailyFlow Talent reste une extension de l'écosystème DailyFlow ; ses fonctions Carrière et Recrutement sont désormais réactivées dans la branche d'intégration.
 
@@ -40,6 +41,7 @@
 - `phase4_employee_review_policy_consolidation.sql` — confirme la consolidation des règles de lecture des évaluations sans retirer le partage Carrière consenti.
 - `phase4_hr_foreign_key_indexes.sql` — vérifie les cinq index ajoutés sur les clés étrangères RH.
 - `phase4_career_share_permission.sql` — vérifie que le partage de profil exige l'autorisation personnelle `career.read`.
+- Test Vitest des permissions personnelles : l'employé lié reçoit `career.read`, tandis que l'employeur ne conserve jamais cette permission même si elle est présente dans son rôle.
 - `phase4_recruitment_contracts_security.sql` — vérifie les accès sécurisés au recrutement et le maintien des contrats de travail.
 - `phase4_sales_finance_permission_boundaries.sql` — réussi sur Staging, y compris les contrôles de liaison de compte employé.
 
@@ -48,7 +50,7 @@
 - Vérifier le parcours employeur : lier un membre, consulter les pointages, approuver/refuser les congés et créer une évaluation.
 - Vérifier le parcours employé sur iPhone et ordinateur : arrivée/départ, demande de congé et visibilité limitée à ses propres données.
 - Vérifier les contrats de travail par établissement.
-- Recetter les parcours Carrière (consentement de partage, historique, évaluations et contestations) et Recrutement (offres, candidatures, transitions et visibilité par établissement).
+- Recetter Carrière avec un compte employé uniquement, puis vérifier que l'employeur n'a aucun onglet ni accès direct à `/career` et qu'il voit les profils partagés uniquement dans Recrutement.
 - Vérifier que les accès directs et les établissements non attribués sont refusés.
 - CI GitHub à revalider sur les derniers changements de l'audit.
 - Un compte au rôle employé est présent sur Staging, mais il n'est pas encore lié à une fiche employé : ses permissions de carrière et l'interdiction de partage sans profil lié ont été vérifiées dans une transaction annulée. La recette complète du portail employé nécessite encore une fiche liée et un test utilisateur réel.
