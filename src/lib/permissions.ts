@@ -17,9 +17,10 @@ export function expandPermissionAliases(codes: Iterable<string>): Set<string> {
 }
 
 /** Personal areas cannot be disabled by an employer's configurable role. */
-export function applyPersonalModulePermissions(codes: Iterable<string>): Set<string> {
+export function applyPersonalModulePermissions(codes: Iterable<string>, isLinkedEmployee = false): Set<string> {
   const result = new Set(codes);
   result.add("settings.read");
+  if (isLinkedEmployee) result.add("career.read");
   return result;
 }
 
@@ -34,9 +35,13 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (organizationError) throw new Error("Impossible de vérifier les autorisations de l'entreprise.");
 
   if (organization?.owner_user_id === userId) {
-    const { data, error } = await supabase.from("permissions").select("code");
+    const [{ data, error }, { data: linkedEmployee, error: linkedEmployeeError }] = await Promise.all([
+      supabase.from("permissions").select("code"),
+      supabase.from("employees").select("id").eq("organization_id", organizationId).eq("user_id", userId).limit(1).maybeSingle(),
+    ]);
     if (error) throw new Error("Impossible de charger les autorisations.");
-    return expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]);
+    if (linkedEmployeeError) throw new Error("Impossible de vérifier votre espace employé.");
+    return applyPersonalModulePermissions(expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]), Boolean(linkedEmployee));
   }
 
   const { data: membership, error: membershipError } = await supabase
@@ -45,6 +50,9 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (membershipError) throw new Error("Impossible de vérifier votre rôle.");
   if (!membership) return new Set();
 
+  const { data: linkedEmployee, error: linkedEmployeeError } = await supabase
+    .from("employees").select("id").eq("organization_id", organizationId).eq("user_id", userId).limit(1).maybeSingle();
+  if (linkedEmployeeError) throw new Error("Impossible de vérifier votre espace employé.");
 
   const { data: roleConfig, error: roleConfigError } = await supabase
     .from("organization_role_permission_configs").select("role_id")
@@ -59,7 +67,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (rolePermissionsError) throw new Error("Impossible de charger les autorisations de votre rôle.");
 
   const permissionIds = (rolePermissions ?? []).map((item) => item.permission_id);
-  if (permissionIds.length === 0) return applyPersonalModulePermissions([]);
+  if (permissionIds.length === 0) return applyPersonalModulePermissions([], Boolean(linkedEmployee));
 
   const { data: permissions, error: permissionsError } = await supabase
     .from("permissions").select("code").in("id", permissionIds);
@@ -70,7 +78,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   // work from their operational modules and cannot open the dashboard URL.
   permissionCodes.delete("dashboard.read");
 
-  return applyPersonalModulePermissions(permissionCodes);
+  return applyPersonalModulePermissions(permissionCodes, Boolean(linkedEmployee));
 });
 
 /** Blocks a route before rendering if the member lacks module read access. */
