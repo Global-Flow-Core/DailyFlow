@@ -15,6 +15,24 @@ export function expandPermissionAliases(codes: Iterable<string>): Set<string> {
   return result;
 }
 
+/** Personal areas cannot be disabled by an employer's configurable role. */
+export function applyPersonalModulePermissions(codes: Iterable<string>, isLinkedEmployee: boolean): Set<string> {
+  const result = new Set(codes);
+  result.add("settings.read");
+  if (isLinkedEmployee) {
+    result.add("career.read");
+  } else {
+    result.delete("career.read");
+    result.delete("career.manage");
+    result.delete("career.employer.read");
+  }
+  if (isLinkedEmployee) {
+    result.delete("career.manage");
+    result.delete("career.employer.read");
+  }
+  return result;
+}
+
 /** Permissions are reused between the protected layout and page in one render. */
 export const getUserPermissionCodes = cache(async function getUserPermissionCodes(
   supabase: SupabaseClient,
@@ -37,6 +55,10 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (membershipError) throw new Error("Impossible de vérifier votre rôle.");
   if (!membership) return new Set();
 
+  const { data: linkedEmployee, error: linkedEmployeeError } = await supabase
+    .from("employees").select("id").eq("organization_id", organizationId).eq("user_id", userId).limit(1).maybeSingle();
+  if (linkedEmployeeError) throw new Error("Impossible de vérifier votre espace employé.");
+
   const { data: roleConfig, error: roleConfigError } = await supabase
     .from("organization_role_permission_configs").select("role_id")
     .eq("organization_id", organizationId).eq("role_id", membership.role_id).maybeSingle();
@@ -50,7 +72,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (rolePermissionsError) throw new Error("Impossible de charger les autorisations de votre rôle.");
 
   const permissionIds = (rolePermissions ?? []).map((item) => item.permission_id);
-  if (permissionIds.length === 0) return new Set();
+  if (permissionIds.length === 0) return applyPersonalModulePermissions([], Boolean(linkedEmployee));
 
   const { data: permissions, error: permissionsError } = await supabase
     .from("permissions").select("code").in("id", permissionIds);
@@ -61,7 +83,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   // work from their operational modules and cannot open the dashboard URL.
   permissionCodes.delete("dashboard.read");
 
-  return permissionCodes;
+  return applyPersonalModulePermissions(permissionCodes, Boolean(linkedEmployee));
 });
 
 /** Blocks a route before rendering if the member lacks module read access. */
