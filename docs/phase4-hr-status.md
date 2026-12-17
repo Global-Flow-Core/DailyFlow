@@ -36,6 +36,7 @@
 - `phase4_hr_operations_security.sql` — réussi.
 - `phase4_employee_self_service_security.sql` — réussi.
 - `phase4_talent_features_restored.sql` — vérifie les permissions, RLS, privilèges des tables et RPC Carrière/Recrutement.
+- `phase4_talent_employee_privacy.sql` — confirme qu'un employé ne peut consulter que son propre parcours ; les dossiers des collègues exigent career.manage.
 - `phase4_recruitment_contracts_security.sql` — vérifie les accès sécurisés au recrutement et le maintien des contrats de travail.
 - `phase4_sales_finance_permission_boundaries.sql` — réussi sur Staging, y compris les contrôles de liaison de compte employé.
 
