@@ -227,14 +227,14 @@ export default async function SalesPage({ searchParams }: PageProps) {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="df-card border-border/70 bg-gradient-to-br from-card to-primary/[0.035] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">Ventes affichées</p>
+            <p className="text-sm text-muted-foreground">{canViewOwnSalesAmounts && !canViewFinancials ? "Mes ventes affichées" : "Ventes affichées"}</p>
             <p className="mt-2 text-2xl font-semibold tabular-nums">{saleList.length}</p>
-            <p className="mt-1 text-xs text-muted-foreground">50 opérations récentes au maximum</p>
+            <p className="mt-1 text-xs text-muted-foreground">{canViewOwnSalesAmounts && !canViewFinancials ? "Vos 50 opérations récentes au maximum" : "50 opérations récentes au maximum"}</p>
           </CardContent>
         </Card>
         <Card className="df-card">
           <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">Ventes finalisées</p>
+            <p className="text-sm text-muted-foreground">{canViewOwnSalesAmounts && !canViewFinancials ? "Mes ventes finalisées" : "Ventes finalisées"}</p>
             <p className="mt-2 text-2xl font-semibold tabular-nums">{completedSales.length}</p>
             <p className="mt-1 text-xs text-muted-foreground">Sur cet établissement</p>
           </CardContent>
@@ -275,8 +275,8 @@ export default async function SalesPage({ searchParams }: PageProps) {
 
       <Card className="df-card">
         <CardHeader>
-          <CardTitle className="text-base">Vue d&apos;ensemble des ventes</CardTitle>
-          <CardDescription>Répartition des opérations récentes par statut.</CardDescription>
+          <CardTitle className="text-base">{canViewOwnSalesAmounts && !canViewFinancials ? "Vue d&apos;ensemble de mes ventes" : "Vue d&apos;ensemble des ventes"}</CardTitle>
+          <CardDescription>{canViewOwnSalesAmounts && !canViewFinancials ? "Répartition de vos propres opérations récentes par statut." : "Répartition des opérations récentes par statut."}</CardDescription>
         </CardHeader>
         <CardContent>
           {saleList.length > 0 ? (
@@ -361,8 +361,8 @@ export default async function SalesPage({ searchParams }: PageProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Historique des ventes</CardTitle>
-          <CardDescription>{saleList.length} vente(s) récente(s) pour cet établissement.</CardDescription>
+          <CardTitle className="text-base">{canViewOwnSalesAmounts && !canViewFinancials ? "Historique de mes ventes" : "Historique des ventes"}</CardTitle>
+          <CardDescription>{canViewOwnSalesAmounts && !canViewFinancials ? `${saleList.length} de vos vente(s) récente(s) dans cet établissement.` : `${saleList.length} vente(s) récente(s) pour cet établissement.`}</CardDescription>
         </CardHeader>
         <CardContent>
           {saleList.length === 0 ? (
