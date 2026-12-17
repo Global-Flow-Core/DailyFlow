@@ -6,7 +6,7 @@ import { MODULES, moduleReadPermission } from "@/config/modules";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 /** Finance aliases and personal access rules for the organization owner. */
-export function expandPermissionAliases(codes: Iterable<string>, isLinkedEmployee = false): Set<string> {
+export function expandPermissionAliases(codes: Iterable<string>): Set<string> {
   const result = new Set(codes);
   if (result.has("finance.read") || result.has("finances.read")) {
     result.add("finance.read");
@@ -17,7 +17,7 @@ export function expandPermissionAliases(codes: Iterable<string>, isLinkedEmploye
 }
 
 /** Personal areas cannot be disabled by an employer's configurable role. */
-export function applyPersonalModulePermissions(codes: Iterable<string>, isLinkedEmployee: boolean): Set<string> {
+export function applyPersonalModulePermissions(codes: Iterable<string>): Set<string> {
   const result = new Set(codes);
   result.add("settings.read");
   return result;
@@ -40,7 +40,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
     ]);
     if (error) throw new Error("Impossible de charger les autorisations.");
     if (linkedEmployeeError) throw new Error("Impossible de vérifier votre espace employé.");
-    return expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"], Boolean(linkedEmployee));
+    return expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]);
   }
 
   const { data: membership, error: membershipError } = await supabase
@@ -66,7 +66,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (rolePermissionsError) throw new Error("Impossible de charger les autorisations de votre rôle.");
 
   const permissionIds = (rolePermissions ?? []).map((item) => item.permission_id);
-  if (permissionIds.length === 0) return applyPersonalModulePermissions([], Boolean(linkedEmployee));
+  if (permissionIds.length === 0) return applyPersonalModulePermissions([]);
 
   const { data: permissions, error: permissionsError } = await supabase
     .from("permissions").select("code").in("id", permissionIds);
@@ -77,7 +77,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   // work from their operational modules and cannot open the dashboard URL.
   permissionCodes.delete("dashboard.read");
 
-  return applyPersonalModulePermissions(permissionCodes, Boolean(linkedEmployee));
+  return applyPersonalModulePermissions(permissionCodes);
 });
 
 /** Blocks a route before rendering if the member lacks module read access. */
