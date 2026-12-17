@@ -33,7 +33,7 @@ describe("personal module permissions", () => {
     );
   });
 
-  it("does not expose the career area to employer accounts before DailyFlow Talent", () => {
+  it("does not grant a personal career area to an unlinked employer account", () => {
     expect(applyPersonalModulePermissions(
       ["career.read", "career.manage", "career.employer.read", "settings.read"],
       false,
