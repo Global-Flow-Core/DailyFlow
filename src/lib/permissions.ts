@@ -5,13 +5,18 @@ import { notFound } from "next/navigation";
 import { MODULES, moduleReadPermission } from "@/config/modules";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
-/** Finance read permissions historically used both singular and plural codes. */
-export function expandPermissionAliases(codes: Iterable<string>): Set<string> {
+/** Finance aliases and personal access rules for the organization owner. */
+export function expandPermissionAliases(codes: Iterable<string>, isLinkedEmployee = false): Set<string> {
   const result = new Set(codes);
   if (result.has("finance.read") || result.has("finances.read")) {
     result.add("finance.read");
     result.add("finances.read");
   }
+  result.add("settings.read");
+  result.delete("career.manage");
+  result.delete("career.employer.read");
+  if (isLinkedEmployee) result.add("career.read");
+  else result.delete("career.read");
   return result;
 }
 
@@ -19,17 +24,10 @@ export function expandPermissionAliases(codes: Iterable<string>): Set<string> {
 export function applyPersonalModulePermissions(codes: Iterable<string>, isLinkedEmployee: boolean): Set<string> {
   const result = new Set(codes);
   result.add("settings.read");
-  if (isLinkedEmployee) {
-    result.add("career.read");
-  } else {
-    result.delete("career.read");
-    result.delete("career.manage");
-    result.delete("career.employer.read");
-  }
-  if (isLinkedEmployee) {
-    result.delete("career.manage");
-    result.delete("career.employer.read");
-  }
+  if (isLinkedEmployee) result.add("career.read");
+  else result.delete("career.read");
+  result.delete("career.manage");
+  result.delete("career.employer.read");
   return result;
 }
 
@@ -50,7 +48,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
     ]);
     if (error) throw new Error("Impossible de charger les autorisations.");
     if (linkedEmployeeError) throw new Error("Impossible de vérifier votre espace employé.");
-    return expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read", "settings.read", ...(linkedEmployee ? ["career.read"] : [])]);
+    return expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"], Boolean(linkedEmployee));
   }
 
   const { data: membership, error: membershipError } = await supabase
