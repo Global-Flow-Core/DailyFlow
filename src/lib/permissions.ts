@@ -20,7 +20,11 @@ export function expandPermissionAliases(codes: Iterable<string>): Set<string> {
 export function applyPersonalModulePermissions(codes: Iterable<string>, isLinkedEmployee = false): Set<string> {
   const result = new Set(codes);
   result.add("settings.read");
-  if (isLinkedEmployee) result.add("career.read");
+  if (isLinkedEmployee) {
+    result.delete("career.manage");
+    result.delete("career.employer.read");
+    result.add("career.read");
+  }
   return result;
 }
 
@@ -41,7 +45,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
     ]);
     if (error) throw new Error("Impossible de charger les autorisations.");
     if (linkedEmployeeError) throw new Error("Impossible de vérifier votre espace employé.");
-    return applyPersonalModulePermissions(expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]), Boolean(linkedEmployee));
+    return applyPersonalModulePermissions(expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]));
   }
 
   const { data: membership, error: membershipError } = await supabase
