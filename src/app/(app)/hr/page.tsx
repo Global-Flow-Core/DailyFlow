@@ -27,7 +27,6 @@ export default async function HrManagementPage() {
   const canReviewLeaves = permissions.has("leaves.manage");
   const canCreateReviews = permissions.has("reviews.manage");
   const canManageCareer = permissions.has("career.manage");
-  const canViewSharedCareer = canManageCareer || permissions.has("career.employer.read");
 
   const [employeesResult, leavesResult, attendanceResult, assignmentsResult, membersResult] = await Promise.all([
     context.supabase.from("employees")
@@ -53,15 +52,7 @@ export default async function HrManagementPage() {
     throw new Error("Impossible de charger le suivi RH.");
   }
 
-  const sharedCareerResult = canViewSharedCareer
-    ? await context.supabase.from("employee_career_history")
-      .select("id,employee_user_id,employee_display_name,organization_name,location_name,job_title,department,employment_type,start_date,end_date,summary")
-      .order("start_date", { ascending: false }).limit(200)
-    : null;
-  if (sharedCareerResult?.error) throw new Error("Impossible de charger les parcours professionnels partagés.");
-
   const employees = employeesResult.data ?? [];
-  const sharedCareerEntries = sharedCareerResult?.data ?? [];
   const employeeById = new Map(employees.map((employee) => [employee.id, employee]));
   const locationById = new Map(context.locations.map((location) => [location.id, location]));
   const assignmentsByEmployee = new Map<string, { id: string; name: string; primary: boolean }[]>();
