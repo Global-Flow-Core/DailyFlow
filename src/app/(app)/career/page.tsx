@@ -16,7 +16,10 @@ const employmentLabels: Record<string, string> = {
 };
 const disputeLabels: Record<string, string> = { open: "En attente de réponse", responded: "Réponse reçue", resolved: "Clôturée" };
 
-export default async function CareerPage() {
+type PageProps = { searchParams?: Promise<{ success?: string; error?: string }> };
+
+export default async function CareerPage({ searchParams }: PageProps) {
+  const params = searchParams ? await searchParams : {};
   await requireModuleReadPermission("career");
   const context = await getActiveBusinessContext();
   const [historyResult, reviewsResult, disputesResult, ownEmployeesResult, sharesResult] = await Promise.all([
@@ -56,6 +59,8 @@ export default async function CareerPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Carrière" description="Votre espace personnel pour consulter votre parcours professionnel et vos évaluations." badge={<Badge variant="info">Espace personnel</Badge>} />
+      {params.success ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">{({ history: "Expérience ajoutée à votre parcours.", shared: "Partage du profil autorisé.", revoked: "Accès au profil retiré.", disputed: "Votre réponse a été envoyée.", response: "Réponse à la contestation enregistrée." } as Record<string, string>)[params.success] ?? "Modification enregistrée."}</p> : null}
+      {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{({ forbidden: "Votre rôle ne permet pas cette opération.", invalid: "Les informations saisies ne sont pas valides.", history: "Impossible d'ajouter cette expérience.", share: "Impossible d'autoriser ce partage.", revoke: "Impossible de retirer cet accès.", dispute: "Impossible d'envoyer votre réponse.", response: "Impossible d'enregistrer la réponse." } as Record<string, string>)[params.error] ?? "Une erreur est survenue."}</p> : null}
 
       <Card>
         <CardHeader><CardTitle>Contrôler le partage de mon profil</CardTitle><CardDescription>Vous choisissez les entreprises qui peuvent consulter votre parcours, pour une durée limitée. Vous pouvez retirer votre autorisation à tout moment.</CardDescription></CardHeader>
@@ -76,10 +81,10 @@ export default async function CareerPage() {
           </form> : <p className="text-sm text-muted-foreground">{canShareCareerProfile ? "Aucune autre entreprise associée à votre compte n'est disponible comme destinataire." : "Associez d&apos;abord votre compte à une fiche employé pour partager votre parcours."}</p>}
           {shares.length === 0 ? <p className="text-sm text-muted-foreground">Aucun partage actif ou passé.</p> : shares.map((share) => {
             const organization = organizationById.get(share.target_organization_id);
-            const active = !share.revoked_at;
+            const active = !share.revoked_at && new Date(share.expires_at).getTime() > Date.now();
             return <div key={share.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
               <div><p className="text-sm font-medium">{organization?.name ?? "Entreprise destinataire"}</p><p className="text-xs text-muted-foreground">Autorisé le {new Date(share.granted_at).toLocaleDateString("fr-FR")} · Expire le {new Date(share.expires_at).toLocaleDateString("fr-FR")}</p></div>
-              <div className="flex items-center gap-2"><Badge variant={active ? "success" : "outline"}>{active ? "Partage autorisé" : "Révoqué"}</Badge>
+              <div className="flex items-center gap-2"><Badge variant={active ? "success" : "outline"}>{active ? "Partage autorisé" : share.revoked_at ? "Révoqué" : "Expiré"}</Badge>
                 {active ? <form action={revokeCareerProfileShare}><input type="hidden" name="target_organization_id" value={share.target_organization_id} /><Button type="submit" size="sm" variant="outline">Retirer l&apos;accès</Button></form> : null}
               </div>
             </div>;
