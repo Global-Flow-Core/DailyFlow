@@ -20,6 +20,98 @@ function validDate(value: string) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+export async function createRecruitmentJob(formData: FormData) {
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("recruitment.manage")) redirect("/recruitment?error=forbidden");
+  const locationId = field(formData, "location_id");
+  const title = field(formData, "title");
+  const department = field(formData, "department");
+  const employmentType = field(formData, "employment_type");
+  const description = field(formData, "description");
+  const closingDate = field(formData, "closing_date");
+  if (!UUID.test(locationId) || !title || title.length > 160 || department.length > 120
+    || !["permanent", "fixed_term", "temporary", "intern", "contractor"].includes(employmentType)
+    || !description || description.length > 5000 || (closingDate && !validDate(closingDate))) {
+    redirect("/recruitment?error=invalid");
+  }
+  const { error } = await context.supabase.rpc("create_recruitment_job", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: locationId,
+    p_title: title,
+    p_department: department || null,
+    p_employment_type: employmentType,
+    p_description: description,
+    p_closing_date: closingDate || null,
+  });
+  if (error) redirect("/recruitment?error=job");
+  revalidatePath("/recruitment");
+  redirect("/recruitment?success=job");
+}
+
+export async function updateRecruitmentJobStatus(formData: FormData) {
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("recruitment.manage")) redirect("/recruitment?error=forbidden");
+  const jobId = field(formData, "job_id");
+  const status = field(formData, "status");
+  if (!UUID.test(jobId) || !["draft", "open", "closed"].includes(status)) redirect("/recruitment?error=invalid");
+  const { error } = await context.supabase.rpc("update_recruitment_job_status", {
+    p_organization_id: context.activeOrganization.id,
+    p_job_id: jobId,
+    p_status: status,
+  });
+  if (error) redirect("/recruitment?error=status");
+  revalidatePath("/recruitment");
+  redirect("/recruitment?success=status");
+}
+
+export async function createRecruitmentApplication(formData: FormData) {
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("recruitment.manage")) redirect("/recruitment?error=forbidden");
+  const jobId = field(formData, "job_id");
+  const name = field(formData, "candidate_name");
+  const email = field(formData, "candidate_email");
+  const phone = field(formData, "candidate_phone");
+  const notes = field(formData, "notes");
+  if (!UUID.test(jobId) || name.length < 1 || name.length > 160
+    || email.length < 3 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    || phone.length > 40 || notes.length > 3000) redirect("/recruitment?error=invalid");
+  const { error } = await context.supabase.rpc("create_recruitment_application", {
+    p_organization_id: context.activeOrganization.id,
+    p_job_id: jobId,
+    p_candidate_name: name,
+    p_candidate_email: email,
+    p_candidate_phone: phone || null,
+    p_notes: notes || null,
+  });
+  if (error) redirect("/recruitment?error=application");
+  revalidatePath("/recruitment");
+  redirect("/recruitment?success=application");
+}
+
+export async function updateRecruitmentApplicationStage(formData: FormData) {
+  const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("recruitment.manage")) redirect("/recruitment?error=forbidden");
+  const applicationId = field(formData, "application_id");
+  const stage = field(formData, "stage");
+  const notes = field(formData, "notes");
+  if (!UUID.test(applicationId) || !["applied", "screening", "interview", "offer", "hired", "rejected"].includes(stage) || notes.length > 3000) {
+    redirect("/recruitment?error=invalid");
+  }
+  const { error } = await context.supabase.rpc("update_recruitment_application_stage", {
+    p_organization_id: context.activeOrganization.id,
+    p_application_id: applicationId,
+    p_stage: stage,
+    p_notes: notes || null,
+  });
+  if (error) redirect("/recruitment?error=stage");
+  revalidatePath("/recruitment");
+  redirect("/recruitment?success=stage");
+}
+
 export async function createEmployeeContract(formData: FormData) {
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
