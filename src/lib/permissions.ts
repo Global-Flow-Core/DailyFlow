@@ -53,6 +53,10 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (membershipError) throw new Error("Impossible de vérifier votre rôle.");
   if (!membership) return new Set();
 
+  const { data: role, error: roleError } = await supabase
+    .from("roles").select("code").eq("id", membership.role_id).maybeSingle();
+  if (roleError) throw new Error("Impossible de vérifier votre type de compte.");
+
   const { data: linkedEmployee, error: linkedEmployeeError } = await supabase
     .from("employees").select("id").eq("organization_id", organizationId).eq("user_id", userId).limit(1).maybeSingle();
   if (linkedEmployeeError) throw new Error("Impossible de vérifier votre espace employé.");
@@ -70,7 +74,8 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (rolePermissionsError) throw new Error("Impossible de charger les autorisations de votre rôle.");
 
   const permissionIds = (rolePermissions ?? []).map((item) => item.permission_id);
-  if (permissionIds.length === 0) return applyPersonalModulePermissions([], Boolean(linkedEmployee));
+  const isEmployeeAccount = role?.code === "employee" && Boolean(linkedEmployee);
+  if (permissionIds.length === 0) return applyPersonalModulePermissions([], isEmployeeAccount);
 
   const { data: permissions, error: permissionsError } = await supabase
     .from("permissions").select("code").in("id", permissionIds);
@@ -81,7 +86,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   // work from their operational modules and cannot open the dashboard URL.
   permissionCodes.delete("dashboard.read");
 
-  return applyPersonalModulePermissions(permissionCodes, Boolean(linkedEmployee));
+  return applyPersonalModulePermissions(permissionCodes, isEmployeeAccount);
 });
 
 /** Blocks a route before rendering if the member lacks module read access. */
