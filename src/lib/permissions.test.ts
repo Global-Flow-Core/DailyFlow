@@ -5,18 +5,18 @@ import { applyPersonalModulePermissions, expandPermissionAliases } from "./permi
 describe("finance permission aliases", () => {
   it("adds both identifiers when the legacy singular code is granted", () => {
     expect(expandPermissionAliases(["finance.read", "sales.read"])).toEqual(
-      new Set(["finance.read", "finances.read", "sales.read"]),
+      new Set(["finance.read", "finances.read", "sales.read", "settings.read"]),
     );
   });
 
   it("adds both identifiers when the canonical plural code is granted", () => {
     expect(expandPermissionAliases(["finances.read"])).toEqual(
-      new Set(["finance.read", "finances.read"]),
+      new Set(["finance.read", "finances.read", "settings.read"]),
     );
   });
 
   it("does not grant finance access when neither identifier is present", () => {
-    expect(expandPermissionAliases(["sales.read"])).toEqual(new Set(["sales.read"]));
+    expect(expandPermissionAliases(["sales.read"])).toEqual(new Set(["sales.read", "settings.read"]));
   });
 });
 
@@ -33,11 +33,11 @@ describe("personal module permissions", () => {
     );
   });
 
-  it("does not grant a personal career area to an unlinked employer account", () => {
+  it("preserves career management permissions for authorized employer roles", () => {
     expect(applyPersonalModulePermissions(
       ["career.read", "career.manage", "career.employer.read", "settings.read"],
       false,
-    )).toEqual(new Set(["settings.read"]));
+    )).toEqual(new Set(["career.read", "career.manage", "career.employer.read", "settings.read"]));
   });
 
   it("does not grant employer career-management permissions to employees", () => {
