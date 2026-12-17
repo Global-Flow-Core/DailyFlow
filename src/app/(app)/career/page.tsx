@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BriefcaseBusiness, MessageSquareText, Star } from "lucide-react";
 
-import { submitCareerReviewDispute } from "@/app/actions/career";
+import { revokeCareerProfileShare, shareCareerProfile, submitCareerReviewDispute } from "@/app/actions/career";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,15 +31,21 @@ export default async function CareerPage() {
       .eq("employee_user_id", context.user.id).order("created_at", { ascending: false }).limit(100),
     context.supabase.from("employees")
       .select("id,organization_id").eq("user_id", context.user.id),
+    context.supabase.from("employee_career_shares")
+      .select("id,target_organization_id,granted_at,expires_at,revoked_at")
+      .eq("employee_user_id", context.user.id).order("granted_at", { ascending: false }),
   ]);
 
-  if (historyResult.error || reviewsResult.error || disputesResult.error || ownEmployeesResult.error) {
+  if (historyResult.error || reviewsResult.error || disputesResult.error || ownEmployeesResult.error || sharesResult.error) {
     throw new Error("Impossible de charger le parcours professionnel.");
   }
 
   const history = historyResult.data ?? [];
   const reviews = reviewsResult.data ?? [];
   const disputes = disputesResult.data ?? [];
+  const shares = sharesResult.data ?? [];
+  const organizationById = new Map(context.organizations.map((organization) => [organization.id, organization]));
+  const shareableOrganizations = context.organizations.filter((organization) => organization.id !== context.activeOrganization.id);
   const ownReviewKeys = new Set((ownEmployeesResult.data ?? []).map((employee) => employee.organization_id + ":" + employee.id));
   const historyByEmployee = new Map(history.map((item) => [item.organization_id + ":" + item.employee_id, item]));
   const ownHistory = history.filter((item) => item.employee_user_id === context.user.id);
@@ -49,6 +55,36 @@ export default async function CareerPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Carrière" description="Votre espace personnel pour consulter votre parcours professionnel et vos évaluations." badge={<Badge variant="info">Espace personnel</Badge>} />
+
+      <Card>
+        <CardHeader><CardTitle>Contrôler le partage de mon profil</CardTitle><CardDescription>Vous choisissez les entreprises qui peuvent consulter votre parcours, pour une durée limitée. Vous pouvez retirer votre autorisation à tout moment.</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          {shareableOrganizations.length > 0 ? <form action={shareCareerProfile} className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+            <label className="grid gap-1 text-xs font-medium">Entreprise destinataire
+              <select name="target_organization_id" required defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                <option value="" disabled>Choisir une entreprise</option>
+                {shareableOrganizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1 text-xs font-medium">Durée
+              <select name="expires_in_days" defaultValue="90" className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                <option value="30">30 jours</option><option value="90">90 jours</option><option value="180">180 jours</option>
+              </select>
+            </label>
+            <Button type="submit">Autoriser le partage</Button>
+          </form> : <p className="text-sm text-muted-foreground">Aucune autre entreprise associée à votre compte n'est disponible comme destinataire.</p>}
+          {shares.length === 0 ? <p className="text-sm text-muted-foreground">Aucun partage actif ou passé.</p> : shares.map((share) => {
+            const organization = organizationById.get(share.target_organization_id);
+            const active = !share.revoked_at && new Date(share.expires_at).getTime() > Date.now();
+            return <div key={share.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+              <div><p className="text-sm font-medium">{organization?.name ?? "Entreprise destinataire"}</p><p className="text-xs text-muted-foreground">Autorisé le {new Date(share.granted_at).toLocaleDateString("fr-FR")} · Expire le {new Date(share.expires_at).toLocaleDateString("fr-FR")}</p></div>
+              <div className="flex items-center gap-2"><Badge variant={active ? "success" : "outline"}>{active ? "Partage actif" : share.revoked_at ? "Révoqué" : "Expiré"}</Badge>
+                {active ? <form action={revokeCareerProfileShare}><input type="hidden" name="target_organization_id" value={share.target_organization_id} /><Button type="submit" size="sm" variant="outline">Retirer l'accès</Button></form> : null}
+              </div>
+            </div>;
+          })}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><BriefcaseBusiness className="size-5" /> Mon historique professionnel</CardTitle><CardDescription>Les expériences enregistrées par les employeurs auprès desquels vous avez travaillé.</CardDescription></CardHeader>
@@ -84,7 +120,7 @@ export default async function CareerPage() {
             disputes.map((dispute) => <div key={dispute.id} className="rounded-lg border p-4">
               <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{dispute.employee_user_id === context.user.id ? "Ma contestation" : "Contestation d'un collaborateur"}</p><Badge variant={dispute.status === "resolved" ? "success" : "outline"}>{disputeLabels[dispute.status] ?? dispute.status}</Badge></div>
               <p className="mt-2 whitespace-pre-wrap text-sm">{dispute.message}</p>
-              undefined
+              {dispute.response ? <p className="mt-2 whitespace-pre-wrap rounded-md bg-muted/50 p-3 text-sm">{dispute.response}</p> : null}
             </div>)}
         </CardContent>
       </Card>
