@@ -23,19 +23,27 @@ export default async function RecruitmentPage({ searchParams }: PageProps) {
   const params = searchParams ? await searchParams : {};
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
   const canManage = permissions.has("recruitment.manage");
+  const canViewSharedCareerProfiles = permissions.has("career.employer.read");
 
-  const [jobsResult, applicationsResult] = await Promise.all([
+  const [jobsResult, applicationsResult, sharedProfilesResult] = await Promise.all([
     context.supabase.from("recruitment_jobs")
       .select("id,location_id,title,department,employment_type,description,status,closing_date,created_at")
       .eq("organization_id", context.activeOrganization.id).order("created_at", { ascending: false }).limit(100),
     context.supabase.from("recruitment_applications")
       .select("id,job_id,location_id,candidate_name,candidate_email,candidate_phone,stage,notes,created_at")
       .eq("organization_id", context.activeOrganization.id).order("created_at", { ascending: false }).limit(200),
+    canViewSharedCareerProfiles
+      ? context.supabase.from("employee_career_history")
+          .select("id,employee_user_id,employee_display_name,organization_id,organization_name,location_name,job_title,department,employment_type,start_date,end_date,summary")
+          .neq("organization_id", context.activeOrganization.id)
+          .order("start_date", { ascending: false }).limit(100)
+      : Promise.resolve({ data: [], error: null }),
   ]);
-  if (jobsResult.error || applicationsResult.error) throw new Error("Impossible de charger les recrutements.");
+  if (jobsResult.error || applicationsResult.error || sharedProfilesResult.error) throw new Error("Impossible de charger les recrutements.");
 
   const jobs = jobsResult.data ?? [];
   const applications = applicationsResult.data ?? [];
+  const sharedProfiles = sharedProfilesResult.data ?? [];
   const locationById = new Map(context.locations.map((location) => [location.id, location]));
 
   return (
@@ -80,6 +88,17 @@ export default async function RecruitmentPage({ searchParams }: PageProps) {
           })}
         </CardContent>
       </Card>
+
+      {canViewSharedCareerProfiles ? <Card>
+        <CardHeader><CardTitle>Profils professionnels partagés</CardTitle><CardDescription>Ces candidats ont volontairement autorisé votre entreprise à consulter leur parcours. Seuls les profils dont le partage est actif et non expiré apparaissent ici.</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          {sharedProfiles.length === 0 ? <p className="text-sm text-muted-foreground">Aucun profil professionnel partagé avec votre entreprise pour le moment.</p> : sharedProfiles.map((profile) => <div key={profile.id} className="rounded-lg border p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-medium">{profile.employee_display_name}</p><p className="text-sm text-muted-foreground">{profile.job_title} · {profile.organization_name} · {profile.location_name}</p></div><Badge variant="outline">{contractLabels[profile.employment_type] ?? profile.employment_type}</Badge></div>
+            <p className="mt-2 text-xs text-muted-foreground">{profile.start_date} → {profile.end_date ?? "En cours"}{profile.department ? " · " + profile.department : ""}</p>
+            {profile.summary ? <p className="mt-2 whitespace-pre-wrap text-sm">{profile.summary}</p> : null}
+          </div>)}
+        </CardContent>
+      </Card> : null}
 
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Users className="size-5" /> Candidatures</CardTitle><CardDescription>Suivi du parcours de chaque candidat.</CardDescription></CardHeader>
