@@ -20,7 +20,7 @@ const leaveTypes: Record<string, string> = {
 };
 
 export default async function HrManagementPage() {
-  await requireModuleReadPermission("employees");
+  await requireModuleReadPermission("hr");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
   const canManageHr = permissions.has("hr.manage");
