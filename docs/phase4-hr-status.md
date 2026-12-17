@@ -38,6 +38,7 @@
 - `phase4_talent_features_restored.sql` — vérifie les permissions, RLS, privilèges des tables et RPC Carrière/Recrutement.
 - `phase4_talent_employee_privacy.sql` — confirme qu'un employé ne peut consulter que son propre parcours ; les dossiers des collègues exigent career.manage.
 - `phase4_employee_review_policy_consolidation.sql` — confirme la consolidation des règles de lecture des évaluations sans retirer le partage Carrière consenti.
+- `phase4_hr_foreign_key_indexes.sql` — vérifie les cinq index ajoutés sur les clés étrangères RH.
 - `phase4_recruitment_contracts_security.sql` — vérifie les accès sécurisés au recrutement et le maintien des contrats de travail.
 - `phase4_sales_finance_permission_boundaries.sql` — réussi sur Staging, y compris les contrôles de liaison de compte employé.
 
@@ -48,5 +49,5 @@
 - Vérifier les contrats de travail par établissement.
 - Recetter les parcours Carrière (consentement de partage, historique, évaluations et contestations) et Recrutement (offres, candidatures, transitions et visibilité par établissement).
 - Vérifier que les accès directs et les établissements non attribués sont refusés.
-- CI GitHub verte sur le commit `3642a7e` : ESLint, TypeScript, Vitest et build de production réussis. Les nouveaux changements d'audit déclenchent une nouvelle CI.
+- CI GitHub à revalider sur les derniers changements de l'audit.
 - La Phase 4 ne sera considérée comme terminée qu'après CI verte et recette manuelle utilisateur.
