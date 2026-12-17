@@ -44,9 +44,16 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (organizationError) throw new Error("Impossible de vérifier les autorisations de l'entreprise.");
 
   if (organization?.owner_user_id === userId) {
-    const { data, error } = await supabase.from("permissions").select("code");
+    const [{ data, error }, { data: linkedEmployee, error: linkedEmployeeError }] = await Promise.all([
+      supabase.from("permissions").select("code"),
+      supabase.from("employees").select("id").eq("organization_id", organizationId).eq("user_id", userId).limit(1).maybeSingle(),
+    ]);
     if (error) throw new Error("Impossible de charger les autorisations.");
-    return expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]);
+    if (linkedEmployeeError) throw new Error("Impossible de vérifier votre espace employé.");
+    return applyPersonalModulePermissions(
+      expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]),
+      Boolean(linkedEmployee),
+    );
   }
 
   const { data: membership, error: membershipError } = await supabase
