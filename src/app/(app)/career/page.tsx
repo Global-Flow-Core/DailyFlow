@@ -81,10 +81,10 @@ export default async function CareerPage({ searchParams }: PageProps) {
           </form> : <p className="text-sm text-muted-foreground">{canShareCareerProfile ? "Aucune autre entreprise associée à votre compte n'est disponible comme destinataire." : "Associez d&apos;abord votre compte à une fiche employé pour partager votre parcours."}</p>}
           {shares.length === 0 ? <p className="text-sm text-muted-foreground">Aucun partage actif ou passé.</p> : shares.map((share) => {
             const organization = organizationById.get(share.target_organization_id);
-            const active = !share.revoked_at && new Date(share.expires_at).getTime() > Date.now();
+            const active = !share.revoked_at;
             return <div key={share.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
               <div><p className="text-sm font-medium">{organization?.name ?? "Entreprise destinataire"}</p><p className="text-xs text-muted-foreground">Autorisé le {new Date(share.granted_at).toLocaleDateString("fr-FR")} · Expire le {new Date(share.expires_at).toLocaleDateString("fr-FR")}</p></div>
-              <div className="flex items-center gap-2"><Badge variant={active ? "success" : "outline"}>{active ? "Partage autorisé" : share.revoked_at ? "Révoqué" : "Expiré"}</Badge>
+              <div className="flex items-center gap-2"><Badge variant={active ? "success" : "outline"}>{active ? "Autorisation enregistrée" : "Terminé ou révoqué"}</Badge>
                 {active ? <form action={revokeCareerProfileShare}><input type="hidden" name="target_organization_id" value={share.target_organization_id} /><Button type="submit" size="sm" variant="outline">Retirer l&apos;accès</Button></form> : null}
               </div>
             </div>;
