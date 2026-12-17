@@ -62,10 +62,12 @@ describe("configuration des modules", () => {
     expect(moduleReadPermission("hr")).toBe("hr.read");
   });
 
-    expect(getModuleBySlug("career")).toBeUndefined();
-    expect(getModuleBySlug("recruitment")).toBeUndefined();
+  it("inclut les modules Carrière et Recrutement dans la navigation", () => {
+    expect(getModuleBySlug("career")?.label).toBe("Carrière");
+    expect(getModuleBySlug("recruitment")?.label).toBe("Recrutement");
   });
 
+  it("retrouve un module par son slug", () => {
     expect(getModuleBySlug("sales")?.label).toBe("Ventes");
     expect(getModuleBySlug("inconnu")).toBeUndefined();
   });
