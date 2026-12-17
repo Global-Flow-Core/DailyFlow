@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
+import { requireModuleReadPermission } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Carrière" };
@@ -22,7 +22,7 @@ export default async function CareerPage() {
   const [historyResult, reviewsResult, disputesResult, ownEmployeesResult] = await Promise.all([
     context.supabase.from("employee_career_history")
       .select("id,organization_id,organization_name,employee_id,employee_user_id,employee_display_name,location_name,job_title,department,employment_type,start_date,end_date,summary,created_at")
-      .order("start_date", { ascending: false }).limit(200),
+      .eq("employee_user_id", context.user.id).order("start_date", { ascending: false }).limit(200),
     context.supabase.from("employee_reviews")
       .select("id,organization_id,employee_id,period_start,period_end,overall_rating,strengths,improvement_areas,manager_comments,created_at")
       .order("period_end", { ascending: false }).limit(200),
