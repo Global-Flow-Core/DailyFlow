@@ -10,6 +10,8 @@
 - Liaison d'une fiche employé à un compte membre DailyFlow.
 - Espace RH personnel : pointage d'arrivée/départ, demandes de congés et consultation des évaluations.
 - Console RH : liaison des comptes, traitement des congés, consultation des pointages et création d'évaluations.
+- Contrats de travail : création, suivi des statuts et échéances, accès individuel employé.
+- Carrière, CV, historique professionnel et recrutement sont retirés de DailyFlow Core et reportés à un produit distinct DailyFlow Talent.
 
 ## Sécurité et données
 
@@ -31,17 +33,16 @@
 - `phase4_goals_security.sql` — réussi.
 - `phase4_hr_operations_security.sql` — réussi.
 - `phase4_employee_self_service_security.sql` — réussi.
-- `phase4_career_consent_security.sql` — réussi.
-- `phase4_recruitment_contracts_security.sql` — réussi.
+- Les anciens tests carrière sont remplacés par `phase4_talent_features_deferred.sql` : les fonctions carrière et recrutement sont désactivées, les données sont conservées pour une éventuelle reprise dans Talent.
+- `phase4_recruitment_contracts_security.sql` — vérifie désormais uniquement les contrats de travail et la désactivation du recrutement.
 - `phase4_sales_finance_permission_boundaries.sql` — réussi sur Staging, y compris les contrôles de liaison de compte employé.
 
 ## Recette restante
 
 - Vérifier le parcours employeur : lier un membre, consulter les pointages, approuver/refuser les congés et créer une évaluation.
 - Vérifier le parcours employé sur iPhone et ordinateur : arrivée/départ, demande de congé et visibilité limitée à ses propres données.
-- Vérifier le partage de carrière avec consentement, son expiration et sa révocation.
-- Vérifier la contestation et la réponse à une évaluation.
-- Vérifier la création d'offres, le suivi des candidatures et les contrats par établissement.
+- Vérifier les contrats de travail par établissement.
+- Les fonctions Carrière, CV et recrutement sont volontairement hors périmètre jusqu'au lancement distinct de DailyFlow Talent.
 - Vérifier que les accès directs et les établissements non attribués sont refusés.
 - La CI GitHub du commit `3e33364` (branche et Pull Request) est réussie.
 - La Phase 4 ne sera considérée comme terminée qu'après CI verte et recette manuelle utilisateur.
