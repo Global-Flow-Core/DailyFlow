@@ -26,7 +26,7 @@ export async function createCommunicationSpace(formData: FormData) {
 
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
-  if (!permissions.has("members.manage")) fail("forbidden");
+  if (!permissions.has("connect.read") || !permissions.has("members.manage")) fail("forbidden");
   const { data, error } = await context.supabase.rpc("create_communication_space", {
     p_organization_id: context.activeOrganization.id,
     p_location_id: locationId || null,
@@ -185,7 +185,7 @@ export async function moderateCommunicationMessageReport(formData: FormData) {
       || !["reviewed", "dismissed", "message_removed"].includes(decision)) fail("invalid");
   const context = await getActiveBusinessContext();
   const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
-  if (!permissions.has("members.manage")) fail("forbidden");
+  if (!permissions.has("connect.read") || !permissions.has("members.manage")) fail("forbidden");
   const { error } = await context.supabase.rpc("moderate_communication_message_report", {
     p_organization_id: context.activeOrganization.id,
     p_report_id: reportId,
