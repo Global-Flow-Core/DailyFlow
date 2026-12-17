@@ -17,7 +17,7 @@ begin
   or exists(select 1 from pg_policies where schemaname='public' and tablename in ('recruitment_jobs','recruitment_applications') and cmd='SELECT') then
   raise exception 'recruitment_must_be_deferred';
  end if;
- if has_function_privilege('authenticated','public.create_employee_contract(uuid,uuid,uuid,text,text,date,date,text,text)','EXECUTE') = false
+ if has_function_privilege('authenticated','public.create_employee_contract(uuid,uuid,uuid,text,text,date,date,text)','EXECUTE') = false
   or has_function_privilege('authenticated','public.update_employee_contract_status(uuid,uuid,text)','EXECUTE') = false then
   raise exception 'employee_contract_rpcs_must_remain_available';
  end if;
