@@ -39,6 +39,7 @@
 - `phase4_talent_employee_privacy.sql` — confirme qu'un employé ne peut consulter que son propre parcours ; les dossiers des collègues exigent career.manage.
 - `phase4_employee_review_policy_consolidation.sql` — confirme la consolidation des règles de lecture des évaluations sans retirer le partage Carrière consenti.
 - `phase4_hr_foreign_key_indexes.sql` — vérifie les cinq index ajoutés sur les clés étrangères RH.
+- `phase4_career_share_permission.sql` — vérifie que le partage de profil exige l'autorisation personnelle `career.read`.
 - `phase4_recruitment_contracts_security.sql` — vérifie les accès sécurisés au recrutement et le maintien des contrats de travail.
 - `phase4_sales_finance_permission_boundaries.sql` — réussi sur Staging, y compris les contrôles de liaison de compte employé.
 
