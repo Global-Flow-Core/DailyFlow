@@ -302,8 +302,8 @@ export const MODULES: ModuleDef[] = [
     icon: BriefcaseBusiness,
     group: "entreprise",
     phase: 4,
-    description: "Parcours professionnel vérifié et partage contrôlé par l'employé.",
-    features: ["Historique professionnel", "Partage avec consentement", "Évaluations et droit de réponse", "Révocation des autorisations"],
+    description: "Espace personnel de l'employé pour consulter son parcours et ses évaluations.",
+    features: ["Historique professionnel personnel", "Consultation des évaluations", "Droit de réponse et contestation"],
   },
   {
     slug: "recruitment",
@@ -365,8 +365,8 @@ export const MODULES: ModuleDef[] = [
     icon: Settings,
     group: "compte",
     phase: 1,
-    description: "Paramètres de l'entreprise, devise, taxes et langue.",
-    features: ["Informations de l'entreprise", "Devise de référence et fuseau horaire", "Langue", "Promotions et réductions commerciales", "Retours privés des gérants sur DailyFlow"],
+    description: "Paramètres personnels et paramètres de l'entreprise selon les droits de chaque utilisateur.",
+    features: ["Coordonnées et préférences personnelles", "Personnalisation de l'interface", "Informations de l'entreprise selon les autorisations", "Langue, devise et fuseau horaire selon les autorisations"],
   },
   {
     slug: "subscription",
