@@ -46,6 +46,7 @@ export default async function CareerPage() {
   const shares = sharesResult.data ?? [];
   const organizationById = new Map(context.organizations.map((organization) => [organization.id, organization]));
   const shareableOrganizations = context.organizations.filter((organization) => organization.id !== context.activeOrganization.id);
+  const canShareCareerProfile = (ownEmployeesResult.data ?? []).length > 0;
   const ownReviewKeys = new Set((ownEmployeesResult.data ?? []).map((employee) => employee.organization_id + ":" + employee.id));
   const historyByEmployee = new Map(history.map((item) => [item.organization_id + ":" + item.employee_id, item]));
   const ownHistory = history.filter((item) => item.employee_user_id === context.user.id);
@@ -59,7 +60,7 @@ export default async function CareerPage() {
       <Card>
         <CardHeader><CardTitle>Contrôler le partage de mon profil</CardTitle><CardDescription>Vous choisissez les entreprises qui peuvent consulter votre parcours, pour une durée limitée. Vous pouvez retirer votre autorisation à tout moment.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
-          {shareableOrganizations.length > 0 ? <form action={shareCareerProfile} className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+          {canShareCareerProfile && shareableOrganizations.length > 0 ? <form action={shareCareerProfile} className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
             <label className="grid gap-1 text-xs font-medium">Entreprise destinataire
               <select name="target_organization_id" required defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 text-sm">
                 <option value="" disabled>Choisir une entreprise</option>
@@ -72,7 +73,7 @@ export default async function CareerPage() {
               </select>
             </label>
             <Button type="submit">Autoriser le partage</Button>
-          </form> : <p className="text-sm text-muted-foreground">Aucune autre entreprise associée à votre compte n'est disponible comme destinataire.</p>}
+          </form> : <p className="text-sm text-muted-foreground">{canShareCareerProfile ? "Aucune autre entreprise associée à votre compte n'est disponible comme destinataire." : "Associez d'abord votre compte à une fiche employé pour partager votre parcours."}</p>}
           {shares.length === 0 ? <p className="text-sm text-muted-foreground">Aucun partage actif ou passé.</p> : shares.map((share) => {
             const organization = organizationById.get(share.target_organization_id);
             const active = !share.revoked_at && new Date(share.expires_at).getTime() > Date.now();
