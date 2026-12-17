@@ -51,4 +51,5 @@
 - Recetter les parcours Carrière (consentement de partage, historique, évaluations et contestations) et Recrutement (offres, candidatures, transitions et visibilité par établissement).
 - Vérifier que les accès directs et les établissements non attribués sont refusés.
 - CI GitHub à revalider sur les derniers changements de l'audit.
+- Un compte au rôle employé est présent sur Staging, mais il n'est pas encore lié à une fiche employé : ses permissions de carrière et l'interdiction de partage sans profil lié ont été vérifiées dans une transaction annulée. La recette complète du portail employé nécessite encore une fiche liée et un test utilisateur réel.
 - La Phase 4 ne sera considérée comme terminée qu'après CI verte et recette manuelle utilisateur.
