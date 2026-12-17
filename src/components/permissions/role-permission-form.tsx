@@ -16,7 +16,6 @@ type PermissionOption = {
 type RolePermissionFormProps = {
   roleId: string;
   roleName: string;
-  roleCode: string;
   permissions: PermissionOption[];
   selectedPermissionIds: string[];
   isCustomized: boolean;
@@ -57,28 +56,18 @@ function categoryFor(permission: PermissionOption) {
   return CATEGORY_LABELS[prefix] ?? "Autres droits";
 }
 
-const EMPLOYEE_RESTRICTED_PERMISSION_CODES = new Set([
-  "dashboard.read", "reports.read", "finance.read", "finances.read", "finance.manage",
-  "expenses.read", "expenses.manage", "revenues.read", "revenues.manage", "budgets.read", "budgets.manage",
-  "invoices.read", "invoices.manage", "quotes.read", "quotes.manage", "subscription.read",
+const ROLE_PROTECTED_PERMISSION_CODES = new Set([
   "permissions.manage", "members.manage", "locations.manage", "organization.manage",
-  "employees.read", "hr.read", "hr.manage", "contracts.hr.read", "contracts.manage",
-  "recruitment.read", "recruitment.manage", "reviews.manage", "leaves.manage",
-  "attendance.manage", "career.manage", "settings.read",
 ]);
 
 export function RolePermissionForm({
   roleId,
   roleName,
-  roleCode,
   permissions,
   selectedPermissionIds,
   isCustomized,
 }: RolePermissionFormProps) {
-  const isEmployeeRole = roleCode === "employee";
-  const [selectedIds, setSelectedIds] = useState<string[]>(() => isEmployeeRole
-    ? selectedPermissionIds.filter((id) => !EMPLOYEE_RESTRICTED_PERMISSION_CODES.has(permissions.find((permission) => permission.id === id)?.code ?? ""))
-    : selectedPermissionIds);
+  const [selectedIds, setSelectedIds] = useState<string[]>(selectedPermissionIds);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
 
@@ -101,7 +90,7 @@ export function RolePermissionForm({
   const selectedCount = selectedIds.length;
   const visibleSelectedCount = filteredPermissions.filter((permission) => selected.has(permission.id)).length;
   const manageableVisiblePermissions = filteredPermissions.filter((permission) =>
-    !isEmployeeRole || !EMPLOYEE_RESTRICTED_PERMISSION_CODES.has(permission.code));
+    !ROLE_PROTECTED_PERMISSION_CODES.has(permission.code));
   const allVisibleSelected = manageableVisiblePermissions.length > 0 &&
     manageableVisiblePermissions.every((permission) => selected.has(permission.id));
 
@@ -181,11 +170,11 @@ export function RolePermissionForm({
             </Button>
           </div>
 
-          {isEmployeeRole ? <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-muted-foreground">Pour protéger les employés, les droits financiers, administratifs et de gestion des autres salariés sont verrouillés. Les droits opérationnels restent personnalisables.</p> : null}
+          <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-muted-foreground">Les droits financiers sont indépendants : vous pouvez autoriser séparément la consultation des dépenses, factures, budgets ou finances. Le droit « Voir le total de ses ventes » reste limité aux ventes créées par la personne. Les permissions fondamentales d’administration restent réservées au propriétaire.</p>
 
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {filteredPermissions.map((permission) => {
-              const restricted = isEmployeeRole && EMPLOYEE_RESTRICTED_PERMISSION_CODES.has(permission.code);
+              const restricted = ROLE_PROTECTED_PERMISSION_CODES.has(permission.code);
               return (
               <label key={permission.id} className="flex items-start gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-muted/30">
                 <input
@@ -196,7 +185,7 @@ export function RolePermissionForm({
                   className="mt-0.5 size-4 shrink-0 accent-primary"
                 />
                 <span className="min-w-0">
-                  {restricted ? <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Verrouillé pour les employés</span> : null}
+                  {restricted ? <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Réservé au propriétaire</span> : null}
                   <span className="block font-medium">{permission.name}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {permission.description ?? permission.code}
@@ -217,7 +206,7 @@ export function RolePermissionForm({
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="max-w-xl text-xs text-muted-foreground">
-              Les changements concernent uniquement les membres de ce rôle dans cette entreprise. Les droits verrouillés sont également refusés par le serveur.
+              Les changements concernent uniquement les membres de ce rôle dans cette entreprise. Les permissions fondamentales réservées au propriétaire sont également refusées par le serveur.
             </p>
             <Button type="submit" size="sm">Enregistrer les droits</Button>
           </div>
