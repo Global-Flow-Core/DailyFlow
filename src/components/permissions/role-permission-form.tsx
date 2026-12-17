@@ -67,24 +67,36 @@ export function RolePermissionForm({
   selectedPermissionIds,
   isCustomized,
 }: RolePermissionFormProps) {
-  const [selectedIds, setSelectedIds] = useState<string[]>(selectedPermissionIds);
+  const canonicalFinanceReadId = permissions.find((permission) => permission.code === "finances.read")?.id;
+  const legacyFinanceReadId = permissions.find((permission) => permission.code === "finance.read")?.id;
+  const visiblePermissions = permissions.filter((permission) =>
+    permission.code !== "finance.read" || !canonicalFinanceReadId);
+  const [selectedIds, setSelectedIds] = useState<string[]>(() => {
+    if (!canonicalFinanceReadId || !legacyFinanceReadId || !selectedPermissionIds.includes(legacyFinanceReadId)) {
+      return selectedPermissionIds;
+    }
+    return [...new Set([
+      ...selectedPermissionIds.filter((id) => id !== legacyFinanceReadId),
+      canonicalFinanceReadId,
+    ])];
+  });
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
 
   const categories = useMemo(
-    () => [...new Set(permissions.map(categoryFor))].sort((a, b) => a.localeCompare(b, "fr")),
-    [permissions],
+    () => [...new Set(visiblePermissions.map(categoryFor))].sort((a, b) => a.localeCompare(b, "fr")),
+    [visiblePermissions],
   );
   const filteredPermissions = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("fr");
-    return permissions.filter((permission) => {
+    return visiblePermissions.filter((permission) => {
       const matchesCategory = category === "all" || categoryFor(permission) === category;
       const haystack = [permission.name, permission.code, permission.description ?? ""]
         .join(" ")
         .toLocaleLowerCase("fr");
       return matchesCategory && (!query || haystack.includes(query));
     });
-  }, [category, permissions, search]);
+  }, [category, visiblePermissions, search]);
 
   const selected = new Set(selectedIds);
   const selectedCount = selectedIds.length;
@@ -120,7 +132,7 @@ export function RolePermissionForm({
             </CardDescription>
           </div>
           <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary" aria-live="polite">
-            {selectedCount} droit(s) activé(s) sur {permissions.length}
+            {selectedCount} droit(s) activé(s) sur {visiblePermissions.length}
           </span>
         </div>
       </CardHeader>
