@@ -35,7 +35,9 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
   const savedAppearance = appearanceResult.data;
   const appearance = { ...DEFAULT_INTERFACE_PREFERENCES, ...(savedAppearance ?? {}) } as InterfacePreferences;
   const allowedModuleSlugs = MODULES.filter((module) => permissionCodes.has(moduleReadPermission(module.slug))).map((module) => module.slug);
-  const navigationModuleSlugs = allowedModuleSlugs.filter((slug) => !["permissions", "notifications", "expenses", "revenues"].includes(slug));
+  // Permissions and notifications have dedicated entry points (settings and topbar).
+  // Expenses and revenues remain normal modules and must appear when authorized.
+  const navigationModuleSlugs = allowedModuleSlugs.filter((slug) => !["permissions", "notifications"].includes(slug));
   const canOpenNotifications = allowedModuleSlugs.includes("notifications");
   const canOpenLocations = allowedModuleSlugs.includes("locations");
   let unreadNotificationCount = 0;
