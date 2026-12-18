@@ -4,7 +4,8 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { getUserOrganizations } from "@/lib/organizations";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+import { getUserOrganizationRole, getUserOrganizations } from "@/lib/organizations";
 import { createClient } from "@/lib/supabase/server";
 
 const cookieOptions = {
@@ -122,4 +123,61 @@ export async function createLocation(formData: FormData) {
   revalidatePath("/locations");
   revalidatePath("/dashboard");
   redirect("/locations?created=1");
+}
+
+export async function updateLocation(formData: FormData) {
+  const locationId = String(formData.get("locationId") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  const code = String(formData.get("code") ?? "").trim().toUpperCase();
+  const addressLine = String(formData.get("addressLine") ?? "").trim();
+  const city = String(formData.get("city") ?? "").trim();
+
+  if (
+    !/^[0-9a-f-]{36}$/i.test(locationId) ||
+    name.length < 2 ||
+    name.length > 160 ||
+    !/^[A-Z0-9_-]{2,32}$/.test(code) ||
+    addressLine.length > 240 ||
+    city.length > 120
+  ) {
+    redirect("/locations?error=invalid");
+  }
+
+  const context = await getActiveBusinessContext();
+  const role = await getUserOrganizationRole(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+
+  if (role !== "owner" && role !== "admin") {
+    redirect("/locations?error=forbidden");
+  }
+
+  const { data, error } = await context.supabase
+    .from("locations")
+    .update({
+      name,
+      code,
+      address_line: addressLine || null,
+      city: city || null,
+    })
+    .eq("id", locationId)
+    .eq("organization_id", context.activeOrganization.id)
+    .select("id")
+    .maybeSingle();
+
+  if (error?.code === "23505") {
+    redirect("/locations?error=duplicate-code");
+  }
+  if (error?.code === "42501" || (!error && !data)) {
+    redirect("/locations?error=forbidden");
+  }
+  if (error) {
+    redirect("/locations?error=save");
+  }
+
+  revalidatePath("/locations");
+  revalidatePath("/dashboard");
+  redirect("/locations?updated=1");
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Building2, MapPin, Plus } from "lucide-react";
 
 import { LocationCreateForm } from "@/components/organizations/location-create-form";
+import { LocationEditForm } from "@/components/organizations/location-edit-form";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,13 +12,13 @@ import { getUserOrganizationRole } from "@/lib/organizations";
 export const metadata: Metadata = { title: "Établissements" };
 
 type LocationsPageProps = {
-  searchParams: Promise<{ created?: string; error?: string }>;
+  searchParams: Promise<{ created?: string; updated?: string; error?: string }>;
 };
 
 const errorMessages: Record<string, string> = {
   invalid: "Vérifiez le nom et le code de l'établissement.",
   "duplicate-code": "Ce code est déjà utilisé dans cette entreprise.",
-  forbidden: "Vous n'avez pas les droits pour ajouter un établissement.",
+  forbidden: "Vous n'avez pas les droits pour gérer cet établissement.",
   save: "L'établissement n'a pas pu être enregistré. Réessayez.",
   "no-accessible-location": "Aucun établissement accessible n'a été trouvé pour cette entreprise.",
 };
@@ -34,6 +35,16 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
   );
   const canManage = role === "owner" || role === "admin";
 
+  const { data: locationDetails, error: locationDetailsError } = await context.supabase
+    .from("locations")
+    .select("id, address_line, city")
+    .eq("organization_id", context.activeOrganization.id);
+
+  if (locationDetailsError) {
+    throw new Error("Impossible de charger les informations des établissements.");
+  }
+  const detailsById = new Map((locationDetails ?? []).map((location) => [location.id, location]));
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -45,6 +56,11 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
       {params.created === "1" ? (
         <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
           Le nouvel établissement a été ajouté.
+        </p>
+      ) : null}
+      {params.updated === "1" ? (
+        <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+          Les informations de l'établissement ont été mises à jour.
         </p>
       ) : null}
       {params.error ? (
@@ -64,20 +80,29 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {context.locations.map((location) => (
-            <div key={location.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
-                  <MapPin className="size-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{location.name}</p>
-                  <p className="text-xs text-muted-foreground">Code : {location.code}</p>
+          {context.locations.map((location) => {
+            const details = detailsById.get(location.id);
+            return (
+              <div key={location.id} className="space-y-3 rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                      <MapPin className="size-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{location.name}</p>
+                      <p className="text-xs text-muted-foreground">Code : {location.code}</p>
+                      {details?.city ? <p className="text-xs text-muted-foreground">{details.city}</p> : null}
+                    </div>
+                  </div>
+                  {location.is_primary ? <Badge variant="info">Principal</Badge> : null}
                 </div>
+                {canManage ? (
+                  <LocationEditForm location={{ ...location, ...details }} />
+                ) : null}
               </div>
-              {location.is_primary ? <Badge variant="info">Principal</Badge> : null}
-            </div>
-          ))}
+            );
+          })}
         </CardContent>
       </Card>
 
@@ -96,7 +121,7 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
         </Card>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Seuls le propriétaire et les administrateurs peuvent ajouter des établissements.
+          Seuls le propriétaire et les administrateurs peuvent gérer les établissements.
         </p>
       )}
     </div>
