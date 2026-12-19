@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireModuleReadPermission } from "@/lib/permissions";
 import { getUserOrganizationRole } from "@/lib/organizations";
 import { RolePermissionForm } from "@/components/permissions/role-permission-form";
+import { MemberPermissionForm } from "@/components/permissions/member-permission-form";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Rôles et permissions" };
@@ -44,6 +45,17 @@ export default async function PermissionsPage() {
   const permissionCatalog = permissionsResult.data ?? [];
   const members = membersResult.data ?? [];
   const assignments = assignmentsResult.data ?? [];
+  const memberIds = members.filter((member) => member.status === "active").map((member) => member.id);
+  const memberOverridesResult = memberIds.length
+    ? await scopedSupabase
+        .from("organization_member_permission_overrides")
+        .select("member_id,permission_id,effect")
+        .eq("organization_id", organizationId)
+        .in("member_id", memberIds)
+    : { data: [], error: null };
+  if (memberOverridesResult.error) {
+    throw new Error("Impossible de charger les autorisations individuelles.");
+  }
   const roleIds = roles.map((role) => role.id);
   const rolePermissionsResult = roleIds.length
     ? await context.supabase.from("role_permissions").select("role_id,permission_id").in("role_id", roleIds)
@@ -174,6 +186,34 @@ export default async function PermissionsPage() {
           )}
         </CardContent>
       </Card>
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Autorisations individuelles</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Ajoutez ou retirez une permission à une personne sans changer les droits des autres membres de son grade.
+          </p>
+        </div>
+        {members.filter((member) => member.status === "active").map((member) => {
+          const role = roles.find((item) => item.id === member.role_id);
+          const memberOverrides = (memberOverridesResult.data ?? [])
+            .filter((item) => item.member_id === member.id)
+            .map((item) => ({ permission_id: item.permission_id, effect: item.effect as "grant" | "deny" }));
+          return (
+            <MemberPermissionForm
+              key={member.id}
+              memberId={member.id}
+              memberLabel={member.user_id === context.user.id ? "Vous (propriétaire)" : `Membre · ${member.user_id.slice(0, 8)}…`}
+              roleLabel={role?.name ?? "Rôle inconnu"}
+              permissions={permissionCatalog}
+              overrides={memberOverrides}
+            />
+          );
+        })}
+        {members.filter((member) => member.status === "active").length === 0 ? (
+          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Aucun membre actif à personnaliser.</p>
+        ) : null}
+      </section>
 
       <section className="space-y-4">
         <div>
