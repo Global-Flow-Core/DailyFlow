@@ -232,6 +232,7 @@ export default async function PermissionsPage() {
               key={role.id}
               roleId={role.id}
               roleName={role.name}
+              roleCode={role.code}
               permissions={permissionCatalog}
               selectedPermissionIds={selectedPermissionIds}
               isCustomized={isCustomized}
