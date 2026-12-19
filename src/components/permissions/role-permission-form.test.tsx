@@ -12,6 +12,8 @@ const permissions = [
   { id: "22222222-2222-4222-8222-222222222222", code: "sales.create", name: "Créer une vente", description: "Enregistrer une vente" },
   { id: "33333333-3333-4333-8333-333333333333", code: "finances.read", name: "Consulter les finances", description: "Données financières confidentielles" },
   { id: "44444444-4444-4444-8444-444444444444", code: "finance.read", name: "Consulter les finances", description: "Ancien identifiant de permission" },
+  { id: "55555555-5555-4555-8555-555555555555", code: "settings.read", name: "Accéder aux paramètres", description: "Espace personnel" },
+  { id: "66666666-6666-4666-8666-666666666666", code: "career.read", name: "Accéder à Carrière", description: "Espace personnel employé" },
 ];
 
 describe("RolePermissionForm", () => {
@@ -84,4 +86,22 @@ describe("RolePermissionForm", () => {
     expect(submittedIds).toHaveLength(2);
     expect(submittedIds).not.toContain(permissions[2].id);
   });
+  it("présente les espaces personnels comme toujours accessibles et non modifiables", () => {
+    render(
+      <RolePermissionForm
+        roleId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        roleName="Employé"
+        permissions={permissions}
+        selectedPermissionIds={[]}
+        isCustomized
+      />,
+    );
+
+    const settings = screen.getByRole("checkbox", { name: /Accéder aux paramètres/ });
+    const career = screen.getByRole("checkbox", { name: /Accéder à Carrière/ });
+    expect(settings).toBeDisabled();
+    expect(career).toBeDisabled();
+    expect(screen.getAllByText("Toujours accessible")).toHaveLength(2);
+  });
+
 });
