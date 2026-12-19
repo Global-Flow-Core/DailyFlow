@@ -48,7 +48,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   }
 
   const { data: membership, error: membershipError } = await supabase
-    .from("organization_members").select("role_id")
+    .from("organization_members").select("id,role_id")
     .eq("organization_id", organizationId).eq("user_id", userId).eq("status", "active").maybeSingle();
   if (membershipError) throw new Error("Impossible de vérifier votre rôle.");
   if (!membership) return new Set();
@@ -75,12 +75,32 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
 
   const permissionIds = (rolePermissions ?? []).map((item) => item.permission_id);
   const isEmployeeAccount = role?.code === "employee" && Boolean(linkedEmployee);
-  if (permissionIds.length === 0) return applyPersonalModulePermissions([], isEmployeeAccount);
-
-  const { data: permissions, error: permissionsError } = await supabase
-    .from("permissions").select("code").in("id", permissionIds);
+  const { data: permissions, error: permissionsError } = permissionIds.length
+    ? await supabase.from("permissions").select("code").in("id", permissionIds)
+    : { data: [], error: null };
   if (permissionsError) throw new Error("Impossible de charger les autorisations.");
   const permissionCodes = expandPermissionAliases((permissions ?? []).map((permission) => permission.code));
+
+  // Explicit per-member grants/denials take precedence over the role baseline.
+  const { data: memberOverrides, error: memberOverridesError } = await supabase
+    .from("organization_member_permission_overrides")
+    .select("permission_id,effect")
+    .eq("organization_id", organizationId)
+    .eq("member_id", membership.id);
+  if (memberOverridesError) throw new Error("Impossible de charger vos autorisations individuelles.");
+  const overrideIds = (memberOverrides ?? []).map((item) => item.permission_id);
+  const { data: overridePermissions, error: overridePermissionsError } = overrideIds.length
+    ? await supabase.from("permissions").select("id,code").in("id", overrideIds)
+    : { data: [], error: null };
+  if (overridePermissionsError) throw new Error("Impossible de charger vos autorisations individuelles.");
+  const overrideCodes = new Map((overridePermissions ?? []).map((item) => [item.id, item.code]));
+  for (const override of memberOverrides ?? []) {
+    const code = overrideCodes.get(override.permission_id);
+    if (!code) continue;
+    if (override.effect === "grant") permissionCodes.add(code);
+    if (override.effect === "deny") permissionCodes.delete(code);
+  }
+  expandPermissionAliases(permissionCodes).forEach((code) => permissionCodes.add(code));
 
   // The business owner alone gets the company dashboard. Invited members
   // work from their operational modules and cannot open the dashboard URL.
