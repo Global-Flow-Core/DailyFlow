@@ -49,6 +49,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   subscription: "Abonnement",
   promotions: "Promotions",
   feedback: "Avis clients",
+  career: "Espace personnel",
 };
 
 function categoryFor(permission: PermissionOption) {
@@ -59,6 +60,8 @@ function categoryFor(permission: PermissionOption) {
 const ROLE_PROTECTED_PERMISSION_CODES = new Set([
   "permissions.manage", "members.manage", "locations.manage", "organization.manage",
 ]);
+
+const PERSONAL_ALWAYS_AVAILABLE_PERMISSION_CODES = new Set(["settings.read", "career.read"]);
 
 export function RolePermissionForm({
   roleId,
@@ -104,7 +107,8 @@ export function RolePermissionForm({
   const selectedCount = selectedIds.length;
   const visibleSelectedCount = filteredPermissions.filter((permission) => selected.has(permission.id)).length;
   const manageableVisiblePermissions = filteredPermissions.filter((permission) =>
-    !ROLE_PROTECTED_PERMISSION_CODES.has(permission.code));
+    !ROLE_PROTECTED_PERMISSION_CODES.has(permission.code) &&
+    !PERSONAL_ALWAYS_AVAILABLE_PERMISSION_CODES.has(permission.code));
   const allVisibleSelected = manageableVisiblePermissions.length > 0 &&
     manageableVisiblePermissions.every((permission) => selected.has(permission.id));
 
@@ -189,17 +193,19 @@ export function RolePermissionForm({
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {filteredPermissions.map((permission) => {
               const restricted = ROLE_PROTECTED_PERMISSION_CODES.has(permission.code);
+              const personalAlwaysAvailable = PERSONAL_ALWAYS_AVAILABLE_PERMISSION_CODES.has(permission.code);
               return (
               <label key={permission.id} className="flex items-start gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-muted/30">
                 <input
                   type="checkbox"
                   checked={selected.has(permission.id)}
-                  disabled={restricted}
+                  disabled={restricted || personalAlwaysAvailable}
                   onChange={(event) => togglePermission(permission.id, event.target.checked)}
                   className="mt-0.5 size-4 shrink-0 accent-primary"
                 />
                 <span className="min-w-0">
                   {restricted ? <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Réservé au propriétaire</span> : null}
+                  {personalAlwaysAvailable ? <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-primary">Toujours accessible</span> : null}
                   <span className="block font-medium">{permission.name}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {permission.description ?? permission.code}
