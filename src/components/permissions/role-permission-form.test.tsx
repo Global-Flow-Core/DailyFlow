@@ -22,6 +22,7 @@ describe("RolePermissionForm", () => {
       <RolePermissionForm
         roleId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
         roleName="Employé"
+        roleCode="employee"
         permissions={permissions}
         selectedPermissionIds={[permissions[2].id]}
         isCustomized={false}
@@ -102,6 +103,22 @@ describe("RolePermissionForm", () => {
     expect(settings).toBeDisabled();
     expect(career).toBeDisabled();
     expect(screen.getAllByText("Toujours accessible")).toHaveLength(2);
+  });
+
+  it("réserve Carrière aux comptes employé dans les autres rôles", () => {
+    render(
+      <RolePermissionForm
+        roleId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        roleName="Manager"
+        roleCode="manager"
+        permissions={permissions}
+        selectedPermissionIds={[]}
+        isCustomized
+      />,
+    );
+
+    expect(screen.getByRole("checkbox", { name: /Accéder à Carrière/ })).toBeDisabled();
+    expect(screen.getByText("Réservé aux employés")).toBeInTheDocument();
   });
 
 });
