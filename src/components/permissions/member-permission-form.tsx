@@ -17,7 +17,7 @@ type Props = {
 };
 
 const PROTECTED = new Set([
-  "permissions.manage", "members.manage", "organization.manage", "locations.manage",
+  "permissions.manage", "members.manage", "organization.manage", "locations.manage", "subscription.read", "subscription.manage",
 ]);
 
 export function MemberPermissionForm({ memberId, memberLabel, roleLabel, permissions, overrides }: Props) {
