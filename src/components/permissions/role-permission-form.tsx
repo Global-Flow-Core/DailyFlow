@@ -16,6 +16,7 @@ type PermissionOption = {
 type RolePermissionFormProps = {
   roleId: string;
   roleName: string;
+  roleCode?: string;
   permissions: PermissionOption[];
   selectedPermissionIds: string[];
   isCustomized: boolean;
@@ -61,11 +62,12 @@ const ROLE_PROTECTED_PERMISSION_CODES = new Set([
   "permissions.manage", "members.manage", "locations.manage", "organization.manage",
 ]);
 
-const PERSONAL_ALWAYS_AVAILABLE_PERMISSION_CODES = new Set(["settings.read", "career.read"]);
+const PERSONAL_ALWAYS_AVAILABLE_PERMISSION_CODES = new Set(["settings.read"]);
 
 export function RolePermissionForm({
   roleId,
   roleName,
+  roleCode,
   permissions,
   selectedPermissionIds,
   isCustomized,
@@ -193,19 +195,22 @@ export function RolePermissionForm({
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {filteredPermissions.map((permission) => {
               const restricted = ROLE_PROTECTED_PERMISSION_CODES.has(permission.code);
-              const personalAlwaysAvailable = PERSONAL_ALWAYS_AVAILABLE_PERMISSION_CODES.has(permission.code);
+              const personalAlwaysAvailable = PERSONAL_ALWAYS_AVAILABLE_PERMISSION_CODES.has(permission.code) ||
+                (permission.code === "career.read" && roleCode === "employee");
+              const employeeOnly = permission.code === "career.read" && roleCode !== "employee";
               return (
               <label key={permission.id} className="flex items-start gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-muted/30">
                 <input
                   type="checkbox"
-                  checked={selected.has(permission.id)}
-                  disabled={restricted || personalAlwaysAvailable}
+                  checked={selected.has(permission.id) || personalAlwaysAvailable}
+                  disabled={restricted || personalAlwaysAvailable || employeeOnly}
                   onChange={(event) => togglePermission(permission.id, event.target.checked)}
                   className="mt-0.5 size-4 shrink-0 accent-primary"
                 />
                 <span className="min-w-0">
                   {restricted ? <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Réservé au propriétaire</span> : null}
                   {personalAlwaysAvailable ? <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-primary">Toujours accessible</span> : null}
+                  {employeeOnly ? <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Réservé aux employés</span> : null}
                   <span className="block font-medium">{permission.name}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {permission.description ?? permission.code}
