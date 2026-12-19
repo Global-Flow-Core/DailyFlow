@@ -1,0 +1,95 @@
+-- Require verified email ownership before accepting email-based employee invitations.
+create or replace function public.accept_employee_invitation(p_token_hash text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_invitation public.invitations%rowtype;
+  v_user_email text;
+  v_email_confirmed_at timestamptz;
+  v_user_phone text;
+  v_phone_confirmed_at timestamptz;
+  v_member_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'authentication_required' using errcode='28000';
+  end if;
+  if p_token_hash is null or length(p_token_hash) <> 64
+     or p_token_hash !~ '^[a-f0-9]{64}$' then
+    raise exception 'invalid_or_expired_invitation' using errcode='22023';
+  end if;
+
+  select lower(email), email_confirmed_at, phone, phone_confirmed_at
+    into v_user_email, v_email_confirmed_at, v_user_phone, v_phone_confirmed_at
+  from auth.users where id=(select auth.uid());
+
+  select * into v_invitation
+  from public.invitations
+  where token_hash=p_token_hash
+  for update;
+
+  if not found or v_invitation.status <> 'pending'
+     or v_invitation.expires_at <= now()
+     or (
+       v_invitation.email is not null
+       and (
+         lower(v_invitation.email) is distinct from v_user_email
+         or v_email_confirmed_at is null
+       )
+     )
+     or (
+       v_invitation.phone is not null
+       and (
+         v_invitation.phone is distinct from v_user_phone
+         or v_phone_confirmed_at is null
+       )
+     ) then
+    raise exception 'invalid_or_expired_invitation' using errcode='42501';
+  end if;
+
+  if exists (
+    select 1 from public.organization_members
+    where organization_id=v_invitation.organization_id
+      and user_id=(select auth.uid())
+  ) then
+    raise exception 'member_already_exists' using errcode='23505';
+  end if;
+
+  if not exists (
+    select 1 from public.invitation_locations
+    where invitation_id=v_invitation.id
+  ) then
+    raise exception 'invalid_or_expired_invitation' using errcode='42501';
+  end if;
+
+  insert into public.organization_members(
+    organization_id,user_id,role_id,status,joined_at
+  ) values (
+    v_invitation.organization_id,(select auth.uid()),v_invitation.role_id,'active',now()
+  ) returning id into v_member_id;
+
+  insert into public.member_locations(organization_id,member_id,location_id)
+  select v_invitation.organization_id,v_member_id,il.location_id
+  from public.invitation_locations il
+  join public.locations l on l.id=il.location_id
+    and l.organization_id=il.organization_id and l.is_active=true
+  where il.invitation_id=v_invitation.id;
+
+  if not exists (
+    select 1 from public.member_locations where member_id=v_member_id
+  ) then
+    raise exception 'invitation_locations_unavailable' using errcode='42501';
+  end if;
+
+  update public.invitations
+  set status='accepted',accepted_at=now()
+  where id=v_invitation.id;
+
+  return v_invitation.organization_id;
+end;
+$function$;
+
+revoke all on function public.accept_employee_invitation(text) from public,anon;
+grant execute on function public.accept_employee_invitation(text) to authenticated;

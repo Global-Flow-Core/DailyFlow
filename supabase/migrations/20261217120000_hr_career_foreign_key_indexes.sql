@@ -1,0 +1,17 @@
+create index if not exists employee_attendance_employee_org_fk_idx on public.employee_attendance(employee_id,organization_id);
+create index if not exists employee_attendance_location_org_fk_idx on public.employee_attendance(location_id,organization_id);
+create index if not exists employee_attendance_created_by_fk_idx on public.employee_attendance(created_by);
+create index if not exists employee_attendance_updated_by_fk_idx on public.employee_attendance(updated_by);
+create index if not exists employee_leave_employee_org_fk_idx on public.employee_leave_requests(employee_id,organization_id);
+create index if not exists employee_leave_location_org_fk_idx on public.employee_leave_requests(location_id,organization_id);
+create index if not exists employee_leave_reviewed_by_fk_idx on public.employee_leave_requests(reviewed_by);
+create index if not exists employee_reviews_employee_org_fk_idx on public.employee_reviews(employee_id,organization_id);
+create index if not exists employee_reviews_location_org_fk_idx on public.employee_reviews(location_id,organization_id);
+create index if not exists employee_reviews_created_by_fk_idx on public.employee_reviews(created_by);
+create index if not exists employee_career_shares_user_fk_idx on public.employee_career_shares(employee_user_id);
+create index if not exists employee_career_history_employee_org_fk_idx on public.employee_career_history(employee_id,organization_id);
+create index if not exists employee_career_history_location_org_fk_idx on public.employee_career_history(location_id,organization_id);
+create index if not exists employee_career_history_created_by_fk_idx on public.employee_career_history(created_by);
+create index if not exists employee_review_disputes_review_fk_idx on public.employee_review_disputes(review_id);
+create index if not exists employee_review_disputes_location_org_fk_idx on public.employee_review_disputes(location_id,organization_id);
+create index if not exists employee_review_disputes_responded_by_fk_idx on public.employee_review_disputes(responded_by);

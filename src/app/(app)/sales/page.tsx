@@ -47,6 +47,8 @@ export default async function SalesPage({ searchParams }: PageProps) {
   );
   const canRead = permissions.has("sales.read");
   const canViewFinancials = permissions.has("finances.read");
+  const canViewOwnSalesAmounts = permissions.has("sales.own_amounts.read");
+  const canViewSaleAmounts = canViewFinancials || canViewOwnSalesAmounts;
   const canCreate = permissions.has("sales.create");
   const canUpdate = permissions.has("sales.update");
   const canReadCatalog = permissions.has("products.read");
@@ -66,13 +68,14 @@ export default async function SalesPage({ searchParams }: PageProps) {
   const errorMessages: Record<string, string> = {
     "no-location": "Sélectionnez d'abord un établissement.",
     forbidden: "Votre rôle ne permet pas de créer une vente.",
-    "invalid-items": "Vérifiez les produits et les quantités de la vente.",
+    "invalid-items": "Chaque quantité vendue doit être un nombre entier positif (1, 2, 10…). Vérifiez les produits.",
     products: "Un ou plusieurs produits ne sont plus disponibles dans le catalogue.",
     customer: "Le client sélectionné n'est plus disponible dans cette entreprise.",
     items: "Les lignes de vente n'ont pas pu être enregistrées ; le brouillon a été annulé.",
     currency: "La devise de l'entreprise n'est pas valide.",
     save: "La vente n'a pas pu être créée. Réessayez.",
     stock: "Stock insuffisant : le brouillon est conservé. Ajoutez du stock puis réessayez.",
+    "stock-reconcile": "Une ancienne quantité décimale est encore enregistrée. Le responsable doit confirmer le nombre réel dans le module Stock avant de finaliser cette vente.",
     complete: "La vente n'a pas pu être finalisée. Le brouillon est conservé.",
     "already-completed": "Cette vente a déjà été finalisée.",
     cancel: "Le brouillon n’a pas pu être annulé.",
@@ -125,6 +128,20 @@ export default async function SalesPage({ searchParams }: PageProps) {
         ...sale,
         total_minor: Number(sale.total_minor),
         paid_minor: Number(sale.paid_minor),
+        item_count: Number(sale.item_count),
+      }));
+    }
+
+    if (canViewOwnSalesAmounts) {
+      const { data, error } = await context.supabase.rpc("get_own_sales_amount_rows", {
+        p_organization_id: organizationId,
+        p_location_id: locationId,
+      });
+      if (error) throw new Error("Impossible de charger vos propres ventes.");
+      return ((data ?? []) as SaleRow[]).map((sale) => ({
+        ...sale,
+        total_minor: sale.total_minor === null ? null : Number(sale.total_minor),
+        paid_minor: null,
         item_count: Number(sale.item_count),
       }));
     }
@@ -186,7 +203,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
   const completedSales = saleList.filter((sale) => sale.status === "completed");
   const draftSales = saleList.filter((sale) => sale.status === "draft");
   const collectedAmount = canViewFinancials ? completedSales.reduce((sum, sale) => sum + Number(sale.paid_minor), 0) : 0;
-  const completedAmount = canViewFinancials ? completedSales.reduce((sum, sale) => sum + Number(sale.total_minor), 0) : 0;
+  const completedAmount = canViewSaleAmounts ? completedSales.reduce((sum, sale) => sum + Number(sale.total_minor ?? 0), 0) : 0;
   const voidedSales = saleList.filter((sale) => sale.status === "voided").length;
   const refundedSales = saleList.filter((sale) => sale.status === "refunded").length;
   const statusTotal = saleList.length || 1;
@@ -210,14 +227,14 @@ export default async function SalesPage({ searchParams }: PageProps) {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="df-card border-border/70 bg-gradient-to-br from-card to-primary/[0.035] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">Ventes affichées</p>
+            <p className="text-sm text-muted-foreground">{canViewOwnSalesAmounts && !canViewFinancials ? "Mes ventes affichées" : "Ventes affichées"}</p>
             <p className="mt-2 text-2xl font-semibold tabular-nums">{saleList.length}</p>
-            <p className="mt-1 text-xs text-muted-foreground">50 opérations récentes au maximum</p>
+            <p className="mt-1 text-xs text-muted-foreground">{canViewOwnSalesAmounts && !canViewFinancials ? "Vos 50 opérations récentes au maximum" : "50 opérations récentes au maximum"}</p>
           </CardContent>
         </Card>
         <Card className="df-card">
           <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">Ventes finalisées</p>
+            <p className="text-sm text-muted-foreground">{canViewOwnSalesAmounts && !canViewFinancials ? "Mes ventes finalisées" : "Ventes finalisées"}</p>
             <p className="mt-2 text-2xl font-semibold tabular-nums">{completedSales.length}</p>
             <p className="mt-1 text-xs text-muted-foreground">Sur cet établissement</p>
           </CardContent>
@@ -237,6 +254,14 @@ export default async function SalesPage({ searchParams }: PageProps) {
               <p className="mt-1 text-xs text-muted-foreground">Paiements enregistrés sur les ventes finalisées</p>
             </CardContent>
           </Card>
+        ) : canViewOwnSalesAmounts ? (
+          <Card className="df-card">
+            <CardContent className="p-5">
+              <p className="text-sm text-muted-foreground">Total de mes ventes</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums">{formatMoney(completedAmount, currency)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Uniquement vos ventes finalisées sur cet établissement</p>
+            </CardContent>
+          </Card>
         ) : (
           <Card className="df-card">
             <CardContent className="p-5">
@@ -250,8 +275,8 @@ export default async function SalesPage({ searchParams }: PageProps) {
 
       <Card className="df-card">
         <CardHeader>
-          <CardTitle className="text-base">Vue d&apos;ensemble des ventes</CardTitle>
-          <CardDescription>Répartition des opérations récentes par statut.</CardDescription>
+          <CardTitle className="text-base">{canViewOwnSalesAmounts && !canViewFinancials ? "Vue d'ensemble de mes ventes" : "Vue d&apos;ensemble des ventes"}</CardTitle>
+          <CardDescription>{canViewOwnSalesAmounts && !canViewFinancials ? "Répartition de vos propres opérations récentes par statut." : "Répartition des opérations récentes par statut."}</CardDescription>
         </CardHeader>
         <CardContent>
           {saleList.length > 0 ? (
@@ -288,9 +313,9 @@ export default async function SalesPage({ searchParams }: PageProps) {
                   <span className="text-muted-foreground">Remboursées</span>
                   <strong className="ml-auto tabular-nums">{refundedSales}</strong>
                 </div>
-                {canViewFinancials ? (
+                {canViewFinancials || canViewOwnSalesAmounts ? (
                   <div className="mt-2 border-t pt-3 text-sm">
-                    <span className="text-muted-foreground">Valeur des ventes finalisées</span>
+                    <span className="text-muted-foreground">{canViewFinancials ? "Valeur des ventes finalisées" : "Valeur de mes ventes finalisées"}</span>
                     <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(completedAmount, currency)}</p>
                   </div>
                 ) : null}
@@ -336,8 +361,8 @@ export default async function SalesPage({ searchParams }: PageProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Historique des ventes</CardTitle>
-          <CardDescription>{saleList.length} vente(s) récente(s) pour cet établissement.</CardDescription>
+          <CardTitle className="text-base">{canViewOwnSalesAmounts && !canViewFinancials ? "Historique de mes ventes" : "Historique des ventes"}</CardTitle>
+          <CardDescription>{canViewOwnSalesAmounts && !canViewFinancials ? `${saleList.length} de vos vente(s) récente(s) dans cet établissement.` : `${saleList.length} vente(s) récente(s) pour cet établissement.`}</CardDescription>
         </CardHeader>
         <CardContent>
           {saleList.length === 0 ? (
@@ -348,18 +373,14 @@ export default async function SalesPage({ searchParams }: PageProps) {
             </div>
           ) : (
             <div className="df-table-scroll overflow-x-auto rounded-xl border border-border/70" role="region" aria-label="Historique des ventes, tableau défilant" tabIndex={0}>
-              <table className={`w-full ${canViewFinancials ? "min-w-[900px]" : "min-w-[680px]"} text-left text-sm`}>
+              <table className={`w-full ${canViewFinancials ? "min-w-[900px]" : canViewOwnSalesAmounts ? "min-w-[780px]" : "min-w-[680px]"} text-left text-sm`}>
                 <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground backdrop-blur-sm">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">Vente</th>
                     <th scope="col" className="px-4 py-3 font-medium">Client</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Lignes</th>
-                    {canViewFinancials ? (
-                      <>
-                        <th scope="col" className="px-4 py-3 text-right font-medium">Total</th>
-                        <th scope="col" className="px-4 py-3 text-right font-medium">Payé</th>
-                      </>
-                    ) : null}
+                    {canViewSaleAmounts ? <th scope="col" className="px-4 py-3 text-right font-medium">Total</th> : null}
+                    {canViewFinancials ? <th scope="col" className="px-4 py-3 text-right font-medium">Payé</th> : null}
                     <th scope="col" className="px-4 py-3 font-medium">Statut</th>
                     <th scope="col" className="px-4 py-3 font-medium">Action</th>
                   </tr>
@@ -376,16 +397,16 @@ export default async function SalesPage({ searchParams }: PageProps) {
                       <td className="px-4 py-3 text-muted-foreground">
                         {sale.customer_id ? customerNames.get(sale.customer_id) ?? "Client" : "Sans client"}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums">{canViewFinancials ? sale.item_count ?? 0 : "—"}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{canViewSaleAmounts ? sale.item_count ?? 0 : "—"}</td>
+                      {canViewSaleAmounts ? (
+                        <td className="px-4 py-3 text-right font-medium tabular-nums">
+                          {sale.total_minor === null ? "—" : formatMoney(Number(sale.total_minor), sale.currency as CurrencyCode)}
+                        </td>
+                      ) : null}
                       {canViewFinancials ? (
-                        <>
-                          <td className="px-4 py-3 text-right font-medium tabular-nums">
-                            {formatMoney(Number(sale.total_minor), sale.currency as CurrencyCode)}
-                          </td>
-                          <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
-                            {formatMoney(Number(sale.paid_minor), sale.currency as CurrencyCode)}
-                          </td>
-                        </>
+                        <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
+                          {formatMoney(Number(sale.paid_minor), sale.currency as CurrencyCode)}
+                        </td>
                       ) : null}
                       <td className="px-4 py-3">
                         <Badge variant={saleStatusVariant(sale.status)}>{saleStatusLabel(sale.status)}</Badge>

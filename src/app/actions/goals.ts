@@ -57,7 +57,7 @@ export async function createGoal(formData: FormData) {
   if (title.length < 2 || title.length > 120 || description.length > 1000 ||
       !typeAllowed ||
       !/^(?:\d+)(?:\.\d{1,2})?$/.test(targetRaw) ||
-      !Number.isFinite(target) || target <= 0 || target > 99999999999999 ||
+      !Number.isFinite(target) || target <= 0 || target > 99999999999999 || (type === "stock_quantity" && !Number.isSafeInteger(target)) ||
       unit.length < 1 || unit.length > 24 || !validDate(startsOn) ||
       !validDate(dueOn) || dueOn < startsOn) {
     redirect("/goals?error=invalid");
@@ -246,7 +246,7 @@ export async function createGoalCampaign(formData: FormData) {
     || (type === "stock_quantity" && permissions.has("stock.read") && /^[0-9a-f-]{36}$/i.test(productId));
   if (title.length < 2 || title.length > 120 || description.length > 1000 ||
       !typeAllowed || !/^(?:\d+)(?:\.\d{1,2})?$/.test(targetRaw) ||
-      !Number.isFinite(target) || target <= 0 || target > 99999999999999 ||
+      !Number.isFinite(target) || target <= 0 || target > 99999999999999 || (type === "stock_quantity" && !Number.isSafeInteger(target)) ||
       unit.length < 1 || unit.length > 24 || !validDate(startsOn) || !validDate(dueOn) ||
       dueOn < startsOn || locationIds.length < 2 || locationIds.length > 50 ||
       locationIds.some((id) => !/^[0-9a-f-]{36}$/i.test(id)) ||

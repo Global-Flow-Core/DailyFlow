@@ -141,8 +141,8 @@ export function SaleComposer({ products, customers, currency, canAdjustPricing }
                     Quantité
                     <input
                       type="number"
-                      min="0.001"
-                      step="0.001"
+                      min="1"
+                      step="1"
                       required
                       value={item.quantity}
                       onChange={(event) => updateItem(index, { quantity: event.target.value })}

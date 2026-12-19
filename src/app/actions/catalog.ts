@@ -131,14 +131,14 @@ export async function updateProduct(formData: FormData) {
   const priceRaw = readText(formData, "price");
   const lowStockRaw = readText(formData, "low_stock_threshold");
   const lowStockInput = lowStockRaw === "" ? 0 : Number(lowStockRaw);
-  const lowStockThreshold = Math.round(lowStockInput * 1000) / 1000;
+  const lowStockThreshold = lowStockInput;
   const priceMinor = parseMinorAmount(priceRaw, context.activeOrganization.base_currency as CurrencyCode);
 
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)
       || name.length < 2 || name.length > 180 || unitCode.length > 24
       || sku.length > 64 || barcode.length > 64 || description.length > 1000
-      || priceMinor === null || !Number.isFinite(lowStockInput) || lowStockInput < 0
-      || lowStockInput > 99999999 || Math.abs(lowStockInput - lowStockThreshold) > 0.000001) {
+      || priceMinor === null || !Number.isSafeInteger(lowStockInput) || lowStockInput < 0
+      || lowStockInput > 99999999) {
     redirect("/products?error=invalid");
   }
 

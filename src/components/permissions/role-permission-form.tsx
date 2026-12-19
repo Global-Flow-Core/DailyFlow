@@ -56,6 +56,10 @@ function categoryFor(permission: PermissionOption) {
   return CATEGORY_LABELS[prefix] ?? "Autres droits";
 }
 
+const ROLE_PROTECTED_PERMISSION_CODES = new Set([
+  "permissions.manage", "members.manage", "locations.manage", "organization.manage",
+]);
+
 export function RolePermissionForm({
   roleId,
   roleName,
@@ -63,29 +67,46 @@ export function RolePermissionForm({
   selectedPermissionIds,
   isCustomized,
 }: RolePermissionFormProps) {
-  const [selectedIds, setSelectedIds] = useState<string[]>(selectedPermissionIds);
+  const canonicalFinanceReadId = permissions.find((permission) => permission.code === "finances.read")?.id;
+  const legacyFinanceReadId = permissions.find((permission) => permission.code === "finance.read")?.id;
+  const visiblePermissions = useMemo(
+    () => permissions.filter((permission) => permission.code !== "finance.read" || !canonicalFinanceReadId),
+    [canonicalFinanceReadId, permissions],
+  );
+  const [selectedIds, setSelectedIds] = useState<string[]>(() => {
+    if (!canonicalFinanceReadId || !legacyFinanceReadId || !selectedPermissionIds.includes(legacyFinanceReadId)) {
+      return selectedPermissionIds;
+    }
+    return [...new Set([
+      ...selectedPermissionIds.filter((id) => id !== legacyFinanceReadId),
+      canonicalFinanceReadId,
+    ])];
+  });
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
 
   const categories = useMemo(
-    () => [...new Set(permissions.map(categoryFor))].sort((a, b) => a.localeCompare(b, "fr")),
-    [permissions],
+    () => [...new Set(visiblePermissions.map(categoryFor))].sort((a, b) => a.localeCompare(b, "fr")),
+    [visiblePermissions],
   );
   const filteredPermissions = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("fr");
-    return permissions.filter((permission) => {
+    return visiblePermissions.filter((permission) => {
       const matchesCategory = category === "all" || categoryFor(permission) === category;
       const haystack = [permission.name, permission.code, permission.description ?? ""]
         .join(" ")
         .toLocaleLowerCase("fr");
       return matchesCategory && (!query || haystack.includes(query));
     });
-  }, [category, permissions, search]);
+  }, [category, visiblePermissions, search]);
 
   const selected = new Set(selectedIds);
   const selectedCount = selectedIds.length;
   const visibleSelectedCount = filteredPermissions.filter((permission) => selected.has(permission.id)).length;
-  const allVisibleSelected = filteredPermissions.length > 0 && visibleSelectedCount === filteredPermissions.length;
+  const manageableVisiblePermissions = filteredPermissions.filter((permission) =>
+    !ROLE_PROTECTED_PERMISSION_CODES.has(permission.code));
+  const allVisibleSelected = manageableVisiblePermissions.length > 0 &&
+    manageableVisiblePermissions.every((permission) => selected.has(permission.id));
 
   function togglePermission(permissionId: string, checked: boolean) {
     setSelectedIds((current) => checked
@@ -94,7 +115,7 @@ export function RolePermissionForm({
   }
 
   function toggleVisiblePermissions(checked: boolean) {
-    const visibleIds = new Set(filteredPermissions.map((permission) => permission.id));
+    const visibleIds = new Set(manageableVisiblePermissions.map((permission) => permission.id));
     setSelectedIds((current) => checked
       ? [...new Set([...current, ...visibleIds])]
       : current.filter((id) => !visibleIds.has(id)));
@@ -113,7 +134,7 @@ export function RolePermissionForm({
             </CardDescription>
           </div>
           <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary" aria-live="polite">
-            {selectedCount} droit(s) activé(s) sur {permissions.length}
+            {selectedCount} droit(s) activé(s) sur {visiblePermissions.length}
           </span>
         </div>
       </CardHeader>
@@ -163,16 +184,22 @@ export function RolePermissionForm({
             </Button>
           </div>
 
+          <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-muted-foreground">Les droits financiers sont indépendants : vous pouvez autoriser séparément la consultation des dépenses, factures, budgets ou finances. Le droit « Voir le total de ses ventes » reste limité aux ventes créées par la personne. Les permissions fondamentales d’administration restent réservées au propriétaire.</p>
+
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {filteredPermissions.map((permission) => (
+            {filteredPermissions.map((permission) => {
+              const restricted = ROLE_PROTECTED_PERMISSION_CODES.has(permission.code);
+              return (
               <label key={permission.id} className="flex items-start gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-muted/30">
                 <input
                   type="checkbox"
                   checked={selected.has(permission.id)}
+                  disabled={restricted}
                   onChange={(event) => togglePermission(permission.id, event.target.checked)}
                   className="mt-0.5 size-4 shrink-0 accent-primary"
                 />
                 <span className="min-w-0">
+                  {restricted ? <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Réservé au propriétaire</span> : null}
                   <span className="block font-medium">{permission.name}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {permission.description ?? permission.code}
@@ -182,7 +209,8 @@ export function RolePermissionForm({
                   </span>
                 </span>
               </label>
-            ))}
+              );
+            })}
             {filteredPermissions.length === 0 ? (
               <p className="col-span-full rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                 Aucun droit ne correspond à cette recherche.
@@ -192,7 +220,7 @@ export function RolePermissionForm({
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="max-w-xl text-xs text-muted-foreground">
-              Les changements concernent uniquement les membres de ce rôle dans cette entreprise. Les droits financiers et sensibles doivent être attribués avec prudence.
+              Les changements concernent uniquement les membres de ce rôle dans cette entreprise. Les permissions fondamentales réservées au propriétaire sont également refusées par le serveur.
             </p>
             <Button type="submit" size="sm">Enregistrer les droits</Button>
           </div>

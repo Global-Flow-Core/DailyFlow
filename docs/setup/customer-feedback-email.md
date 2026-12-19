@@ -28,3 +28,8 @@ Si l'envoi n'est pas configuré ou échoue, l'avis reste enregistré dans DailyF
 - Les formulaires publics ne reçoivent jamais l'adresse de notification privée de l'entreprise.
 - Les écritures passent par des fonctions SQL contrôlées ; les visiteurs ne peuvent pas lire les avis déjà reçus.
 - Les autorisations de consultation et de gestion sont séparées.
+- Le formulaire public passe par une action serveur qui applique une limite de cinq envois par adresse IP sur quinze minutes.
+- L'empreinte IP et le compteur sont conservés dans le schéma privé ; les visiteurs ne peuvent ni les lire ni les modifier.
+- La fonction SQL d'enregistrement des avis est désormais exécutable uniquement par `service_role`. Un appel direct au RPC depuis le navigateur est refusé : l'action serveur doit d'abord appliquer la limite anti-abus.
+- La fonction publique de lecture du formulaire ne renvoie que le nom public de l'entreprise et ses établissements actifs.
+

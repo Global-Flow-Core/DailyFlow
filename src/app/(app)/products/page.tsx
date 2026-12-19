@@ -169,7 +169,8 @@ export default async function ProductsPage({ searchParams }: PageProps) {
               </label> : null}
               <label className="grid gap-1.5 text-sm font-medium">
                 Unité
-                <Input name="unit_code" maxLength={32} defaultValue="unit" placeholder="unit, kg, litre…" />
+                <Input name="unit_code" maxLength={24} defaultValue="unité" placeholder="pièce, boîte, carton…" />
+                <span className="text-xs font-normal text-muted-foreground">Pour le stock, chaque quantité correspond à un nombre entier d’articles.</span>
               </label>
               <label className="flex items-center gap-2 self-end rounded-md border border-input px-3 py-2.5 text-sm">
                 <input type="checkbox" name="track_inventory" defaultChecked className="size-4 accent-primary" />
@@ -245,7 +246,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                               </label>
                               <label className="grid gap-1 text-xs">Prix ({currency})<Input name="price" type="number" min="0" step={exponent === 0 ? "1" : "0.01"} required defaultValue={(Number(product.price_minor) / 10 ** exponent).toFixed(exponent)} /></label>
                               <label className="grid gap-1 text-xs">Unité<Input name="unit_code" maxLength={24} defaultValue={product.unit_code} /></label>
-                              <label className="grid gap-1 text-xs">Seuil d’alerte stock<Input name="low_stock_threshold" type="number" min="0" step="0.001" defaultValue={String(product.low_stock_threshold)} /></label>
+                              <label className="grid gap-1 text-xs">Seuil d’alerte stock<Input name="low_stock_threshold" type="number" min="0" step="1" defaultValue={String(product.low_stock_threshold)} /></label>
                               <label className="grid gap-1 text-xs sm:col-span-2">Description<Input name="description" maxLength={1000} defaultValue={product.description ?? ""} /></label>
                               <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="track_inventory" defaultChecked={product.track_inventory} className="size-4 accent-primary" /> Suivi du stock</label>
                               <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="is_active" defaultChecked={product.is_active} className="size-4 accent-primary" /> Produit actif</label>

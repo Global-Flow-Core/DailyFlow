@@ -206,7 +206,7 @@ export default async function PermissionsPage() {
           <CardDescription>Liste des autorisations disponibles dans DailyFlow.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 sm:grid-cols-2">
-          {permissionCatalog.map((permission) => (
+          {permissionCatalog.filter((permission) => permission.code !== "finance.read").map((permission) => (
             <div key={permission.id} className="rounded-lg border p-3">
               <p className="text-sm font-medium">{permission.name}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">{permission.description ?? permission.code}</p>

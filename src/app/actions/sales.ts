@@ -34,10 +34,10 @@ function parseItems(raw: string, canAdjustPricing: boolean): SaleItemInput[] | n
         return null;
       }
       const quantity = Number(record.quantity);
-      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 999999) {
+      if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 999999) {
         return null;
       }
-      const normalizedQuantity = Math.round(quantity * 1000) / 1000;
+      const normalizedQuantity = quantity;
       const discountPercent = Number(record.discountPercent ?? 0);
       const taxPercent = Number(record.taxPercent ?? 0);
       if (normalizedQuantity <= 0 || !Number.isFinite(discountPercent) || !Number.isFinite(taxPercent)
@@ -165,6 +165,7 @@ export async function completeSale(formData: FormData) {
 
   if (error) {
     if (error.code === "42501") redirect("/sales?error=forbidden");
+    if (error.message.includes("stock_requires_reconciliation")) redirect("/sales?error=stock-reconcile");
     if (error.message.includes("insufficient_stock")) redirect("/sales?error=stock");
     if (error.message.includes("product_not_available")) redirect("/sales?error=products");
     if (error.message.includes("sale_not_draft")) redirect("/sales?error=already-completed");

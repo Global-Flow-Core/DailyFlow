@@ -5,6 +5,32 @@ import { notFound } from "next/navigation";
 import { MODULES, moduleReadPermission } from "@/config/modules";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
+/** Finance aliases and personal access rules for the organization owner. */
+export function expandPermissionAliases(codes: Iterable<string>): Set<string> {
+  const result = new Set(codes);
+  if (result.has("finance.read") || result.has("finances.read")) {
+    result.add("finance.read");
+    result.add("finances.read");
+  }
+  result.add("settings.read");
+  return result;
+}
+
+/** Personal areas cannot be disabled by an employer's configurable role. */
+export function applyPersonalModulePermissions(codes: Iterable<string>, isLinkedEmployee = false): Set<string> {
+  const result = new Set(codes);
+  result.add("settings.read");
+  if (isLinkedEmployee) {
+    result.delete("career.manage");
+    result.delete("career.employer.read");
+    result.add("career.read");
+  } else {
+    // Career is a personal employee area, never an employer navigation module.
+    result.delete("career.read");
+  }
+  return result;
+}
+
 /** Permissions are reused between the protected layout and page in one render. */
 export const getUserPermissionCodes = cache(async function getUserPermissionCodes(
   supabase: SupabaseClient,
@@ -18,7 +44,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (organization?.owner_user_id === userId) {
     const { data, error } = await supabase.from("permissions").select("code");
     if (error) throw new Error("Impossible de charger les autorisations.");
-    return new Set([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]);
+    return applyPersonalModulePermissions(expandPermissionAliases([...(data ?? []).map((permission) => permission.code), ...MODULES.map((module) => moduleReadPermission(module.slug)), "sales.create", "sales.update", "products.manage", "categories.manage", "stock.manage", "customers.manage", "suppliers.manage", "finance.manage", "hr.manage", "members.manage", "permissions.manage", "expenses.manage", "revenues.manage", "budgets.manage", "goals.manage", "promotions.manage", "feedback.manage", "finances.read"]));
   }
 
   const { data: membership, error: membershipError } = await supabase
@@ -26,6 +52,14 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
     .eq("organization_id", organizationId).eq("user_id", userId).eq("status", "active").maybeSingle();
   if (membershipError) throw new Error("Impossible de vérifier votre rôle.");
   if (!membership) return new Set();
+
+  const { data: role, error: roleError } = await supabase
+    .from("roles").select("code").eq("id", membership.role_id).maybeSingle();
+  if (roleError) throw new Error("Impossible de vérifier votre type de compte.");
+
+  const { data: linkedEmployee, error: linkedEmployeeError } = await supabase
+    .from("employees").select("id").eq("organization_id", organizationId).eq("user_id", userId).limit(1).maybeSingle();
+  if (linkedEmployeeError) throw new Error("Impossible de vérifier votre espace employé.");
 
   const { data: roleConfig, error: roleConfigError } = await supabase
     .from("organization_role_permission_configs").select("role_id")
@@ -40,18 +74,19 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   if (rolePermissionsError) throw new Error("Impossible de charger les autorisations de votre rôle.");
 
   const permissionIds = (rolePermissions ?? []).map((item) => item.permission_id);
-  if (permissionIds.length === 0) return new Set();
+  const isEmployeeAccount = role?.code === "employee" && Boolean(linkedEmployee);
+  if (permissionIds.length === 0) return applyPersonalModulePermissions([], isEmployeeAccount);
 
   const { data: permissions, error: permissionsError } = await supabase
     .from("permissions").select("code").in("id", permissionIds);
   if (permissionsError) throw new Error("Impossible de charger les autorisations.");
-  const permissionCodes = new Set((permissions ?? []).map((permission) => permission.code));
+  const permissionCodes = expandPermissionAliases((permissions ?? []).map((permission) => permission.code));
 
   // The business owner alone gets the company dashboard. Invited members
   // work from their operational modules and cannot open the dashboard URL.
   permissionCodes.delete("dashboard.read");
 
-  return permissionCodes;
+  return applyPersonalModulePermissions(permissionCodes, isEmployeeAccount);
 });
 
 /** Blocks a route before rendering if the member lacks module read access. */

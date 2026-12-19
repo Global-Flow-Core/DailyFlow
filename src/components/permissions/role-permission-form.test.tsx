@@ -11,6 +11,7 @@ const permissions = [
   { id: "11111111-1111-4111-8111-111111111111", code: "sales.read", name: "Consulter les ventes", description: "Voir les ventes" },
   { id: "22222222-2222-4222-8222-222222222222", code: "sales.create", name: "Créer une vente", description: "Enregistrer une vente" },
   { id: "33333333-3333-4333-8333-333333333333", code: "finances.read", name: "Consulter les finances", description: "Données financières confidentielles" },
+  { id: "44444444-4444-4444-8444-444444444444", code: "finance.read", name: "Consulter les finances", description: "Ancien identifiant de permission" },
 ];
 
 describe("RolePermissionForm", () => {
@@ -39,6 +40,26 @@ describe("RolePermissionForm", () => {
     const submittedIds = Array.from(form!.querySelectorAll<HTMLInputElement>('input[name="permissionIds"]'))
       .map((input) => input.value);
     expect(submittedIds).toEqual(expect.arrayContaining([permissions[0].id, permissions[2].id]));
+  });
+
+
+  it("regroupe l'ancien et le nouveau code de lecture financière sur un seul droit", () => {
+    render(
+      <RolePermissionForm
+        roleId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        roleName="Manager"
+        permissions={permissions}
+        selectedPermissionIds={[permissions[3].id]}
+        isCustomized
+      />,
+    );
+
+    expect(screen.getAllByText("Consulter les finances")).toHaveLength(1);
+    const form = screen.getByRole("button", { name: "Enregistrer les droits" }).closest("form");
+    const submittedIds = Array.from(form!.querySelectorAll<HTMLInputElement>('input[name="permissionIds"]'))
+      .map((input) => input.value);
+    expect(submittedIds).toContain(permissions[2].id);
+    expect(submittedIds).not.toContain(permissions[3].id);
   });
 
   it("sélectionne uniquement les droits visibles dans le filtre actif", () => {

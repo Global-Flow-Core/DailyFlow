@@ -104,6 +104,10 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
         description="Annuaire du personnel de votre entreprise, avec affectations multi-établissements."
         badge={<Badge variant="info">Phase RH — première version</Badge>}
       />
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline"><Link href="/hr">Ouvrir le suivi RH</Link></Button>
+        <Button asChild variant="outline"><Link href="/myhr">Mon espace RH</Link></Button>
+      </div>
 
       {params.success === "created" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
