@@ -50,3 +50,49 @@ export async function saveOrganizationRolePermissions(formData: FormData): Promi
   revalidatePath("/permissions");
   revalidatePath("/dashboard");
 }
+
+
+/** Save explicit grants/denials for one active member. */
+export async function saveOrganizationMemberPermissionOverrides(formData: FormData): Promise<void> {
+  const memberId = String(formData.get("memberId") ?? "").trim();
+  const grantPermissionIds = formData.getAll("grantPermissionIds").map((value) => String(value).trim());
+  const denyPermissionIds = formData.getAll("denyPermissionIds").map((value) => String(value).trim());
+
+  if (
+    !UUID_PATTERN.test(memberId) ||
+    grantPermissionIds.length > 250 ||
+    denyPermissionIds.length > 250 ||
+    [...grantPermissionIds, ...denyPermissionIds].some((id) => !UUID_PATTERN.test(id)) ||
+    new Set(grantPermissionIds).size !== grantPermissionIds.length ||
+    new Set(denyPermissionIds).size !== denyPermissionIds.length ||
+    grantPermissionIds.some((id) => denyPermissionIds.includes(id))
+  ) {
+    throw new Error("Les autorisations individuelles transmises sont invalides.");
+  }
+
+  const context = await getActiveBusinessContext();
+  const role = await getUserOrganizationRole(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  if (role !== "owner") {
+    throw new Error("Seul le propriétaire peut modifier les autorisations individuelles.");
+  }
+
+  const { error } = await context.supabase.rpc("save_organization_member_permission_overrides", {
+    p_organization_id: context.activeOrganization.id,
+    p_member_id: memberId,
+    p_grant_permission_ids: grantPermissionIds,
+    p_deny_permission_ids: denyPermissionIds,
+  });
+  if (error) {
+    if (error.code === "42501") {
+      throw new Error("Vous n'êtes pas autorisé à modifier ces autorisations.");
+    }
+    throw new Error("Impossible d'enregistrer les autorisations individuelles.");
+  }
+
+  revalidatePath("/permissions");
+  revalidatePath("/dashboard");
+}
