@@ -92,6 +92,7 @@ describe("RolePermissionForm", () => {
       <RolePermissionForm
         roleId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
         roleName="Employé"
+        roleCode="employee"
         permissions={permissions}
         selectedPermissionIds={[]}
         isCustomized
