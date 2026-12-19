@@ -58,6 +58,8 @@ export async function createCareerHistory(formData: FormData) {
 
 export async function shareCareerProfile(formData: FormData) {
   const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("career.read")) redirect("/career?error=forbidden");
   const targetOrganizationId = field(formData, "target_organization_id");
   const duration = Number(field(formData, "expires_in_days"));
   if (!UUID.test(targetOrganizationId) || ![30, 90, 180].includes(duration)
@@ -75,6 +77,8 @@ export async function shareCareerProfile(formData: FormData) {
 
 export async function revokeCareerProfileShare(formData: FormData) {
   const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("career.read")) redirect("/career?error=forbidden");
   const targetOrganizationId = field(formData, "target_organization_id");
   if (!UUID.test(targetOrganizationId) || !context.organizations.some((organization) => organization.id === targetOrganizationId)) {
     redirect("/career?error=invalid");
@@ -89,6 +93,8 @@ export async function revokeCareerProfileShare(formData: FormData) {
 
 export async function submitCareerReviewDispute(formData: FormData) {
   const context = await getActiveBusinessContext();
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("career.read")) redirect("/career?error=forbidden");
   const reviewId = field(formData, "review_id");
   const message = field(formData, "message");
   if (!UUID.test(reviewId) || message.length < 10 || message.length > 3000) redirect("/career?error=invalid");
