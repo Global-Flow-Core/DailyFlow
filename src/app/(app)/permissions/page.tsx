@@ -194,7 +194,7 @@ export default async function PermissionsPage() {
             Ajoutez ou retirez une permission à une personne sans changer les droits des autres membres de son grade.
           </p>
         </div>
-        {members.filter((member) => member.status === "active").map((member) => {
+        {members.filter((member) => member.status === "active" && member.user_id !== context.user.id).map((member) => {
           const role = roles.find((item) => item.id === member.role_id);
           const memberOverrides = (memberOverridesResult.data ?? [])
             .filter((item) => item.member_id === member.id)
@@ -210,8 +210,8 @@ export default async function PermissionsPage() {
             />
           );
         })}
-        {members.filter((member) => member.status === "active").length === 0 ? (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Aucun membre actif à personnaliser.</p>
+        {members.filter((member) => member.status === "active" && member.user_id !== context.user.id).length === 0 ? (
+          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Aucun autre membre actif à personnaliser.</p>
         ) : null}
       </section>
 
