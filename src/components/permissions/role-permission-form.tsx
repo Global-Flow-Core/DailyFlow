@@ -202,7 +202,7 @@ export function RolePermissionForm({
               <label key={permission.id} className="flex items-start gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-muted/30">
                 <input
                   type="checkbox"
-                  checked={selected.has(permission.id) || personalAlwaysAvailable}
+                  checked={personalAlwaysAvailable || (!employeeOnly && selected.has(permission.id))}
                   disabled={restricted || personalAlwaysAvailable || employeeOnly}
                   onChange={(event) => togglePermission(permission.id, event.target.checked)}
                   className="mt-0.5 size-4 shrink-0 accent-primary"
