@@ -23,6 +23,8 @@ function validDate(input: string) {
 async function getLinkedEmployee(employeeId: string) {
   const context = await getActiveBusinessContext();
   if (!UUID.test(employeeId)) redirect("/myhr?error=invalid");
+  const permissions = await getUserPermissionCodes(context.supabase, context.activeOrganization.id, context.user.id);
+  if (!permissions.has("myhr.read")) redirect("/myhr?error=forbidden");
   const { data, error } = await context.supabase.from("employees")
     .select("id").eq("id", employeeId)
     .eq("organization_id", context.activeOrganization.id)
