@@ -116,6 +116,9 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   // The business owner alone gets the company dashboard. Invited members
   // work from their operational modules and cannot open the dashboard URL.
   permissionCodes.delete("dashboard.read");
+  // Subscription management remains exclusive to the organization owner.
+  permissionCodes.delete("subscription.read");
+  permissionCodes.delete("subscription.manage");
 
   return applyPersonalModulePermissions(permissionCodes, isEmployeeAccount);
 });
