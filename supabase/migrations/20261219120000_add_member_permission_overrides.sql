@@ -24,7 +24,7 @@ using (
   or exists (
     select 1 from public.organization_members m
     where m.id = member_id
-      and m.organization_id = organization_id
+      and m.organization_id = organization_member_permission_overrides.organization_id
       and m.user_id = (select auth.uid())
       and m.status = 'active'
   )
@@ -95,7 +95,7 @@ begin
   if exists (
     select 1 from public.permissions p
     where p.id=any(coalesce(p_grant_permission_ids,array[]::uuid[]) || coalesce(p_deny_permission_ids,array[]::uuid[]))
-      and p.code=any(array['permissions.manage','members.manage','organization.manage','locations.manage']::text[])
+      and p.code=any(array['permissions.manage','members.manage','organization.manage','locations.manage','subscription.read','subscription.manage']::text[])
   ) then
     raise exception 'Core administration permissions cannot be overridden' using errcode='42501';
   end if;
