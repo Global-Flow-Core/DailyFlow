@@ -97,10 +97,21 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   for (const override of memberOverrides ?? []) {
     const code = overrideCodes.get(override.permission_id);
     if (!code) continue;
-    if (override.effect === "grant") permissionCodes.add(code);
-    if (override.effect === "deny") permissionCodes.delete(code);
+    if (override.effect === "grant") {
+      permissionCodes.add(code);
+      if (code === "finance.read" || code === "finances.read") {
+        permissionCodes.add("finance.read");
+        permissionCodes.add("finances.read");
+      }
+    }
+    if (override.effect === "deny") {
+      permissionCodes.delete(code);
+      if (code === "finance.read" || code === "finances.read") {
+        permissionCodes.delete("finance.read");
+        permissionCodes.delete("finances.read");
+      }
+    }
   }
-  expandPermissionAliases(permissionCodes).forEach((code) => permissionCodes.add(code));
 
   // The business owner alone gets the company dashboard. Invited members
   // work from their operational modules and cannot open the dashboard URL.
