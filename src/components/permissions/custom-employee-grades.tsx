@@ -11,14 +11,14 @@ type PermissionOption = { id: string; code: string; name: string; description: s
 type Grade = { id: string; name: string; code: string; description: string | null; is_active: boolean };
 type Employee = { id: string; user_id: string; custom_role_id: string | null };
 
-type Props = { grades: Grade[]; permissions: PermissionOption[]; employees: Employee[] };
+type Props = { grades: Grade[]; permissions: PermissionOption[]; employees: Employee[]; gradePermissions: Record<string, string[]> };
 
 const PROTECTED = new Set([
   "permissions.manage", "members.manage", "locations.manage", "organization.manage",
   "subscription.read", "career.employer.read",
 ]);
 
-export function CustomEmployeeGrades({ grades, permissions, employees }: Props) {
+export function CustomEmployeeGrades({ grades, permissions, employees, gradePermissions }: Props) {
   const [state, formAction, pending] = useActionState(saveCustomEmployeeGrade, null);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [search, setSearch] = useState("");
