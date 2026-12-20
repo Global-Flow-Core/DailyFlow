@@ -9,10 +9,10 @@ begin
   if position('organization_member_permission_overrides' in v_definition) = 0 then
     raise exception 'permission_resolver_missing_member_overrides';
   end if;
-  if position('effect = ''deny''' in v_definition) = 0 then
+  if position('o.effect=''deny''' in v_definition) = 0 then
     raise exception 'permission_resolver_missing_member_denials';
   end if;
-  if position('effect = ''grant''' in v_definition) = 0 then
+  if position('o.effect=''grant''' in v_definition) = 0 then
     raise exception 'permission_resolver_missing_member_grants';
   end if;
   if position('organization_role_permissions' in v_definition) = 0
