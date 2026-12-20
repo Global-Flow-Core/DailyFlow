@@ -1,0 +1,116 @@
+"use client";
+
+import { useActionState, useState } from "react";
+
+import { assignCustomEmployeeGrade, saveCustomEmployeeGrade } from "@/app/actions/custom-grades";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+type PermissionOption = { id: string; code: string; name: string; description: string | null };
+type Grade = { id: string; name: string; code: string; description: string | null; is_active: boolean };
+type Employee = { id: string; user_id: string; custom_role_id: string | null };
+
+type Props = { grades: Grade[]; permissions: PermissionOption[]; employees: Employee[] };
+
+const PROTECTED = new Set([
+  "permissions.manage", "members.manage", "locations.manage", "organization.manage",
+  "subscription.read", "career.employer.read",
+]);
+
+export function CustomEmployeeGrades({ grades, permissions, employees }: Props) {
+  const [state, formAction, pending] = useActionState(saveCustomEmployeeGrade, null);
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+  const [search, setSearch] = useState("");
+  const [assignmentPending, setAssignmentPending] = useState(false);
+  const visible = permissions.filter((permission) =>
+    !PROTECTED.has(permission.code) &&
+    [permission.name, permission.code, permission.description ?? ""].join(" ").toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr")),
+  );
+
+  return (
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-lg font-semibold">Grades personnalisés des employés</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Créez des niveaux propres à votre entreprise, puis attribuez-les aux employés. Chaque grade possède uniquement les permissions sélectionnées.
+        </p>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Créer un grade</CardTitle>
+          <CardDescription>Exemples : Caissier, Responsable de stock, Superviseur commercial.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={formAction} className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1.5 text-sm">
+                <span className="font-medium">Nom du grade</span>
+                <input name="name" required minLength={2} maxLength={80} placeholder="Ex. Responsable de stock" className="h-10 w-full rounded-md border border-input bg-background px-3" />
+              </label>
+              <label className="space-y-1.5 text-sm">
+                <span className="font-medium">Identifiant technique</span>
+                <input name="code" required pattern="[a-z][a-z0-9_]{1,47}" maxLength={48} placeholder="responsable_stock" className="h-10 w-full rounded-md border border-input bg-background px-3 font-mono text-sm" />
+              </label>
+            </div>
+            <label className="block space-y-1.5 text-sm">
+              <span className="font-medium">Description (facultatif)</span>
+              <textarea name="description" maxLength={500} rows={2} placeholder="Décrivez les responsabilités de ce grade…" className="w-full rounded-md border border-input bg-background p-3" />
+            </label>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div><p className="text-sm font-medium">Permissions autorisées</p><p className="text-xs text-muted-foreground">{selectedPermissions.length} droit(s) sélectionné(s)</p></div>
+                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher un droit…" aria-label="Rechercher une permission" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
+              </div>
+              <div className="grid max-h-80 gap-2 overflow-y-auto rounded-lg border p-3 sm:grid-cols-2">
+                {visible.map((permission) => (
+                  <label key={permission.id} className="flex items-start gap-2 rounded-md p-2 text-sm hover:bg-muted/40">
+                    <input type="checkbox" name="permissionIds" value={permission.id} checked={selectedPermissions.includes(permission.id)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current, permission.id] : current.filter((id) => id !== permission.id))} className="mt-1 size-4 accent-primary" />
+                    <span><span className="block font-medium">{permission.name}</span><span className="block text-xs text-muted-foreground">{permission.code}</span></span>
+                  </label>
+                ))}
+                {visible.length === 0 ? <p className="col-span-full p-4 text-center text-sm text-muted-foreground">Aucun droit correspondant.</p> : null}
+              </div>
+              <p className="text-xs text-muted-foreground">Les droits fondamentaux d’administration, de sécurité et de gestion des abonnements restent réservés au propriétaire.</p>
+            </div>
+            {state && !state.ok ? <p role="alert" className="text-sm text-destructive">{state.error === "invalid" ? "Vérifiez le nom, le code et les permissions sélectionnées." : state.error === "forbidden" ? "Action réservée au propriétaire." : state.error === "conflict" ? "Ce code de grade existe déjà dans cette entreprise." : "Une erreur est survenue lors de l’enregistrement."}</p> : null}
+            {state?.ok ? <p role="status" className="text-sm text-emerald-600">Grade créé avec succès.</p> : null}
+            <div className="flex justify-end"><Button type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Créer le grade"}</Button></div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Grades créés</CardTitle><CardDescription>Ces grades ne s’appliquent qu’à cette entreprise.</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          {grades.length === 0 ? <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">Aucun grade personnalisé pour le moment.</p> : grades.map((grade) => (
+            <div key={grade.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+              <div><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{grade.name}</p><Badge variant={grade.is_active ? "success" : "secondary"}>{grade.is_active ? "Actif" : "Archivé"}</Badge></div><p className="mt-1 font-mono text-xs text-muted-foreground">{grade.code}</p>{grade.description ? <p className="mt-1 text-sm text-muted-foreground">{grade.description}</p> : null}</div>
+              <span className="text-xs text-muted-foreground">{employees.filter((employee) => employee.custom_role_id === grade.id).length} employé(s)</span>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Attribuer un grade</CardTitle><CardDescription>Seuls les employés actifs peuvent recevoir un grade personnalisé.</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          {employees.filter((employee) => employee.user_id).length === 0 ? <p className="text-sm text-muted-foreground">Aucun employé actif disponible dans cette entreprise.</p> : employees.filter((employee) => employee.user_id).map((employee) => (
+            <form key={employee.id} action={assignCustomEmployeeGrade} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+              <input type="hidden" name="memberId" value={employee.id} />
+              <div><p className="text-sm font-medium">Employé · {employee.user_id.slice(0, 8)}…</p><p className="text-xs text-muted-foreground">{employee.custom_role_id ? "Grade personnalisé attribué" : "Grade standard"}</p></div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select name="customRoleId" required defaultValue={employee.custom_role_id ?? ""} className="h-9 min-w-44 rounded-md border border-input bg-background px-2 text-sm">
+                  <option value="" disabled>Choisir un grade</option>
+                  {grades.filter((grade) => grade.is_active).map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}
+                </select>
+                <Button size="sm" type="submit" disabled={assignmentPending || grades.every((grade) => !grade.is_active)}>Attribuer</Button>
+              </div>
+            </form>
+          ))}
+          <p className="text-xs text-muted-foreground">L’attribution remplace les permissions du rôle standard par celles du grade personnalisé. Les autorisations individuelles restent prises en compte.</p>
+        </CardContent>
+      </Card>
+    </section>
+  );
+}
