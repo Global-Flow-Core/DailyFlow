@@ -149,7 +149,10 @@ export default async function MembersPage({ searchParams }: PageProps) {
       {params.success === "promoted" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le nouveau grade a été attribué. Les permissions de ce grade sont désormais appliquées.</p>
       ) : null}
-      {params.success === "custom-grade" ? (\n        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le grade de l’employé a été mis à jour.</p>\n      ) : null}\n      {params.success === "assignment" ? (
+      {params.success === "custom-grade" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le grade de l’employé a été mis à jour.</p>
+      ) : null}
+      {params.success === "assignment" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           L&apos;établissement a été attribué au membre.
         </p>
