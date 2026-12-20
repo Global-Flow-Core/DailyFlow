@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-import { assignCustomEmployeeGrade, saveCustomEmployeeGrade } from "@/app/actions/custom-grades";
+import { archiveCustomEmployeeGrade, assignCustomEmployeeGrade, saveCustomEmployeeGrade } from "@/app/actions/custom-grades";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
