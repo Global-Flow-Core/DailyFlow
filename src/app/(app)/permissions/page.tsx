@@ -30,16 +30,17 @@ export default async function PermissionsPage() {
   const currentRole = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
   const canManage = currentRole === "owner";
 
-  const [rolesResult, permissionsResult, membersResult, assignmentsResult, configsResult, customGradesResult] = await Promise.all([
+  const [rolesResult, permissionsResult, membersResult, assignmentsResult, configsResult, customGradesResult, customGradePermissionsResult] = await Promise.all([
     context.supabase.from("roles").select("id,code,name,is_system").order("name"),
     context.supabase.from("permissions").select("id,code,name,description").order("code"),
     context.supabase.from("organization_members").select("id,user_id,role_id,custom_role_id,status,created_at").eq("organization_id", organizationId).order("created_at"),
     context.supabase.from("member_locations").select("member_id,location_id").eq("organization_id", organizationId),
     scopedSupabase.from("organization_role_permission_configs").select("role_id").eq("organization_id", organizationId),
     scopedSupabase.from("organization_custom_roles").select("id,name,code,description,is_active").eq("organization_id", organizationId).order("name"),
+    scopedSupabase.from("organization_custom_role_permissions").select("custom_role_id,permission_id").eq("organization_id", organizationId),
   ]);
 
-  if (rolesResult.error || permissionsResult.error || membersResult.error || assignmentsResult.error || configsResult.error || customGradesResult.error) {
+  if (rolesResult.error || permissionsResult.error || membersResult.error || assignmentsResult.error || configsResult.error || customGradesResult.error || customGradePermissionsResult.error) {
     throw new Error("Impossible de charger les rôles et permissions de l&apos;entreprise.");
   }
 
@@ -192,7 +193,7 @@ export default async function PermissionsPage() {
         </CardContent>
       </Card>
 
-      <CustomEmployeeGrades grades={customGrades} permissions={permissionCatalog} employees={activeEmployees.map((member) => ({ id: member.id, user_id: member.user_id, custom_role_id: member.custom_role_id }))} />
+      <CustomEmployeeGrades grades={customGrades} permissions={permissionCatalog} gradePermissions={Object.fromEntries(customGrades.map((grade) => [grade.id, (customGradePermissionsResult.data ?? []).filter((item) => item.custom_role_id === grade.id).map((item) => item.permission_id)]))} employees={activeEmployees.map((member) => ({ id: member.id, user_id: member.user_id, custom_role_id: member.custom_role_id }))} />
 
       <section className="space-y-4">
         <div>
