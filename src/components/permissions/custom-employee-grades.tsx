@@ -22,6 +22,7 @@ export function CustomEmployeeGrades({ grades, permissions, employees }: Props) 
   const [state, formAction, pending] = useActionState(saveCustomEmployeeGrade, null);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [search, setSearch] = useState("");
+  const [editingGradeId, setEditingGradeId] = useState<string | null>(null);
   const visible = permissions.filter((permission) =>
     !PROTECTED.has(permission.code) &&
     [permission.name, permission.code, permission.description ?? ""].join(" ").toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr")),
@@ -83,7 +84,7 @@ export function CustomEmployeeGrades({ grades, permissions, employees }: Props) 
         <CardHeader><CardTitle>Grades créés</CardTitle><CardDescription>Ces grades ne s’appliquent qu’à cette entreprise.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
           {grades.length === 0 ? <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">Aucun grade personnalisé pour le moment.</p> : grades.map((grade) => (
-            <div key={grade.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+            <div key={grade.id} className="space-y-3 rounded-lg border p-3">
               <div><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{grade.name}</p><Badge variant={grade.is_active ? "success" : "secondary"}>{grade.is_active ? "Actif" : "Archivé"}</Badge></div><p className="mt-1 font-mono text-xs text-muted-foreground">{grade.code}</p>{grade.description ? <p className="mt-1 text-sm text-muted-foreground">{grade.description}</p> : null}</div>
               <span className="text-xs text-muted-foreground">{employees.filter((employee) => employee.custom_role_id === grade.id).length} employé(s)</span>
             </div>
