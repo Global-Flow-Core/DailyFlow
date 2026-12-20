@@ -15,7 +15,7 @@ type Props = { grades: Grade[]; permissions: PermissionOption[]; employees: Empl
 
 const PROTECTED = new Set([
   "permissions.manage", "members.manage", "locations.manage", "organization.manage",
-  "subscription.read", "career.employer.read",
+  "subscription.read", "career.employer.read", "dashboard.read",\n  "finance.read", "finances.read", "finance.manage", "budgets.read", "budgets.manage",\n  "expenses.read", "expenses.manage", "revenues.read", "revenues.manage",
 ]);
 
 export function CustomEmployeeGrades({ grades, permissions, employees, gradePermissions }: Props) {
