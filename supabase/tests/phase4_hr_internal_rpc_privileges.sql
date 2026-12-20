@@ -22,12 +22,26 @@ begin
       raise exception 'private_rpc_executable_by_client: %', v_name;
     end if;
   end loop;
-  if not (select prosecdef from pg_proc where oid='public.create_recruitment_job(uuid,uuid,text,text,text,text,date)'::regprocedure) then
-    raise exception 'public_recruitment_wrapper_not_security_definer';
-  end if;
-  if not has_function_privilege('authenticated','public.create_recruitment_job(uuid,uuid,text,text,text,text,date)','EXECUTE') then
-    raise exception 'public_recruitment_wrapper_not_executable';
-  end if;
+
+  for v_signature in
+    select signature from (values
+      ('public.create_recruitment_job(uuid,uuid,text,text,text,text,date)'),
+      ('public.update_recruitment_job_status(uuid,uuid,text)'),
+      ('public.create_recruitment_application(uuid,uuid,text,text,text,text)'),
+      ('public.update_recruitment_application_stage(uuid,uuid,text,text)'),
+      ('public.create_employee_contract(uuid,uuid,uuid,text,text,date,date,text)'),
+      ('public.update_employee_contract_status(uuid,uuid,text)')
+    ) as wrappers(signature)
+  loop
+    v_oid := to_regprocedure(v_signature);
+    if v_oid is null then raise exception 'missing_public_rpc: %', v_signature; end if;
+    if not (select prosecdef from pg_proc where oid=v_oid) then
+      raise exception 'public_rpc_not_security_definer: %', v_signature;
+    end if;
+    if not has_function_privilege('authenticated', v_oid, 'EXECUTE') then
+      raise exception 'public_rpc_not_executable_by_authenticated: %', v_signature;
+    end if;
+  end loop;
 end
 $$;
 select 'HR and recruitment internal RPCs are private; authenticated public wrappers remain callable' as result;
