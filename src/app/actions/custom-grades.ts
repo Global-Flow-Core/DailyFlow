@@ -63,8 +63,9 @@ export async function saveCustomEmployeeGrade(
 
 export async function assignCustomEmployeeGrade(formData: FormData): Promise<void> {
   const memberId = String(formData.get("memberId") ?? "").trim();
-  const customRoleId = String(formData.get("customRoleId") ?? "").trim();
-  if (!UUID_PATTERN.test(memberId) || !UUID_PATTERN.test(customRoleId)) {
+  const rawCustomRoleId = String(formData.get("customRoleId") ?? "").trim();
+  const customRoleId = rawCustomRoleId || null;
+  if (!UUID_PATTERN.test(memberId) || (customRoleId !== null && !UUID_PATTERN.test(customRoleId))) {
     throw new Error("Le membre ou le grade sélectionné est invalide.");
   }
 
