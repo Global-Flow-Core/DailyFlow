@@ -211,6 +211,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
                   <div className="min-w-0 space-y-1">
                     <p className="text-sm font-medium">Membre · {member.user_id.slice(0, 8)}…</p>
                     <p className="text-xs text-muted-foreground">{memberRole?.name ?? "Rôle non identifié"} · {memberRole?.code ?? "—"}</p>
+                    {member.custom_role_id ? <p className="text-xs font-medium text-primary">Grade personnalisé : {(customGradesResult.data ?? []).find((grade) => grade.id === member.custom_role_id)?.name ?? "Grade archivé"}</p> : null}
                     {member.status === "terminated" ? <p className="text-xs text-muted-foreground">Départ : {member.departure_date ? new Date(member.departure_date + "T00:00:00").toLocaleDateString("fr-FR") : "—"} · Motif : {departureReasonLabels[member.departure_reason ?? ""] ?? member.departure_reason ?? "—"}</p> : null}
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                       <MapPin className="size-3.5" />
