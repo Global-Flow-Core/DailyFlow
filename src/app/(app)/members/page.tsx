@@ -79,7 +79,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
   }
 
   const organizationId = context.activeOrganization.id;
-  const [membersResult, rolesResult, assignmentsResult, invitationsResult, activityResult] = await Promise.all([
+  const [membersResult, rolesResult, assignmentsResult, invitationsResult, activityResult, customGradesResult] = await Promise.all([
     context.supabase
       .from("organization_members")
       .select("id, user_id, role_id, status, joined_at, created_at, departure_reason, departure_date, departure_notes, departed_at")
@@ -100,9 +100,10 @@ export default async function MembersPage({ searchParams }: PageProps) {
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false })
       .limit(8),
+    context.supabase.from("organization_custom_roles").select("id,name,code,is_active").eq("organization_id", organizationId).eq("is_active", true).order("name"),
   ]);
 
-  if (membersResult.error || rolesResult.error || assignmentsResult.error || invitationsResult.error || activityResult.error) {
+  if (membersResult.error || rolesResult.error || assignmentsResult.error || invitationsResult.error || activityResult.error || customGradesResult.error) {
     throw new Error("Impossible de charger les membres et les accès de l'entreprise.");
   }
 
@@ -186,7 +187,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
         </Card>
       </div>
 
-      <InvitationForm roles={rolesResult.data ?? []} locations={context.locations} canAssignAdmin={role === "owner"} />
+      <InvitationForm roles={rolesResult.data ?? []} locations={context.locations} canAssignAdmin={role === "owner"} customGrades={customGradesResult.data ?? []} />
 
       <Card>
         <CardHeader>
