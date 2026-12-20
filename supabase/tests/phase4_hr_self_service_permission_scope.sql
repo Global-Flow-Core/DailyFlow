@@ -21,7 +21,7 @@ begin
     if position('is_active_org_member' in v_qual)=0 then
       raise exception 'hr_self_policy_missing_active_membership_guard: %',v_table;
     end if;
-    if position(permission_code in v_qual)=0 then
+    if position(v_permission in v_qual)=0 then
       raise exception 'hr_self_policy_missing_permission_guard: % (% )',v_table,permission_code;
     end if;
   end loop;
