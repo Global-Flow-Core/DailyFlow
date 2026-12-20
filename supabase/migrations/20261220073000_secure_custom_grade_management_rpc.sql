@@ -27,7 +27,7 @@ begin
   if exists (
     select 1 from public.permissions p
     where p.id = any(coalesce(p_permission_ids, '{}'::uuid[]))
-      and p.code in ('permissions.manage','members.manage','organization.manage','subscription.read','locations.manage','career.employer.read')
+      and p.code in ('permissions.manage','members.manage','organization.manage','subscription.read','locations.manage','career.employer.read','dashboard.read','finance.read','finances.read','finance.manage','budgets.read','budgets.manage','expenses.read','expenses.manage','revenues.read','revenues.manage')
   ) then
     raise exception 'protected permission' using errcode = '42501';
   end if;
