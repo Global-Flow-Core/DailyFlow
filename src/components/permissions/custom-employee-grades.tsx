@@ -97,7 +97,7 @@ export function CustomEmployeeGrades({ grades, permissions, employees }: Props) 
           {employees.filter((employee) => employee.user_id).length === 0 ? <p className="text-sm text-muted-foreground">Aucun employé actif disponible dans cette entreprise.</p> : employees.filter((employee) => employee.user_id).map((employee) => (
             <form key={employee.id} action={assignCustomEmployeeGrade} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
               <input type="hidden" name="memberId" value={employee.id} />
-              <div><p className="text-sm font-medium">Employé · {employee.user_id.slice(0, 8)}…</p><p className="text-xs text-muted-foreground">{employee.custom_role_id ? "Grade personnalisé attribué" : "Grade standard"}</p></div>
+              <div><p className="text-sm font-medium">Employé · {employee.user_id.slice(0, 8)}…</p><p className="text-xs text-muted-foreground">{employee.custom_role_id ? `Grade : ${grades.find((grade) => grade.id === employee.custom_role_id)?.name ?? "Personnalisé"}` : "Grade standard"}</p></div>
               <div className="flex flex-wrap items-center gap-2">
                 <select name="customRoleId" required defaultValue={employee.custom_role_id ?? ""} className="h-9 min-w-44 rounded-md border border-input bg-background px-2 text-sm">
                   <option value="" disabled>Choisir un grade</option>
