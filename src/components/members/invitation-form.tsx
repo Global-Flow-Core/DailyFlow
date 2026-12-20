@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 type Choice = { id: string; name: string };
 type RoleChoice = Choice & { code: string };
+type CustomGradeChoice = Choice & { code: string };
 type InviteMethod = "email" | "phone";
 
 const messages: Record<string, string> = {
@@ -15,10 +16,11 @@ const messages: Record<string, string> = {
   save: "L'invitation n'a pas pu être créée. Vérifiez les accès et réessayez.",
 };
 
-export function InvitationForm({ roles, locations, canAssignAdmin }: { roles: RoleChoice[]; locations: Choice[]; canAssignAdmin: boolean }) {
+export function InvitationForm({ roles, locations, canAssignAdmin, customGrades = [] }: { roles: RoleChoice[]; locations: Choice[]; canAssignAdmin: boolean; customGrades?: CustomGradeChoice[] }) {
   const [state, action, pending] = useActionState<InvitationActionResult | null, FormData>(createEmployeeInvitation, null);
   const [copied, setCopied] = useState(false);
   const [method, setMethod] = useState<InviteMethod>("email");
+  const [selectedRoleId, setSelectedRoleId] = useState("");
   const shareUrl = state?.ok && typeof window !== "undefined"
     ? new URL(state.invitationUrl, window.location.origin).toString()
     : "";
@@ -58,11 +60,12 @@ export function InvitationForm({ roles, locations, canAssignAdmin }: { roles: Ro
           )}
           <label className="grid gap-1.5 text-sm font-medium">
             Rôle
-            <select name="roleId" required defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 font-normal">
+            <select name="roleId" required value={selectedRoleId} onChange={(event) => setSelectedRoleId(event.target.value)} className="h-10 rounded-md border border-input bg-card px-3 font-normal">
               <option value="" disabled>Choisir un rôle</option>
               {roles.filter((role) => role.code !== "owner" && (canAssignAdmin || role.code !== "admin")).map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
             </select>
           </label>
+          {canAssignAdmin && roles.find((role) => role.id === selectedRoleId)?.code === "employee" && customGrades.some((grade) => grade.is_active !== false) ? <label className="grid gap-1.5 text-sm font-medium">Grade personnalisé (facultatif)<select name="customRoleId" defaultValue="" className="h-10 rounded-md border border-input bg-card px-3 font-normal"><option value="">Grade standard</option>{customGrades.filter((grade) => grade.is_active !== false).map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}</select><span className="text-xs font-normal text-muted-foreground">Le grade sera attribué automatiquement lorsque l’employé acceptera l’invitation.</span></label> : null}
           <fieldset className="grid gap-2 sm:col-span-2">
             <legend className="text-sm font-medium">Établissements autorisés</legend>
             {locations.map((location) => (
