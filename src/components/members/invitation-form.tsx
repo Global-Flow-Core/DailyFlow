@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 type Choice = { id: string; name: string };
 type RoleChoice = Choice & { code: string };
-type CustomGradeChoice = Choice & { code: string };
+type CustomGradeChoice = Choice & { code: string; is_active?: boolean };
 type InviteMethod = "email" | "phone";
 
 const messages: Record<string, string> = {
