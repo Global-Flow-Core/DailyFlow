@@ -2,6 +2,8 @@
 do $$
 declare
   v_definition text;
+  v_deny_position integer;
+  v_grant_position integer;
 begin
   select pg_get_functiondef('private.has_permission(uuid,text)'::regprocedure)
     into v_definition;
@@ -9,11 +11,16 @@ begin
   if position('organization_member_permission_overrides' in v_definition) = 0 then
     raise exception 'permission_resolver_missing_member_overrides';
   end if;
-  if position('o.effect=''deny''' in v_definition) = 0 then
+  v_deny_position := position('o.effect=''deny''' in v_definition);
+  v_grant_position := position('o.effect=''grant''' in v_definition);
+  if v_deny_position = 0 then
     raise exception 'permission_resolver_missing_member_denials';
   end if;
-  if position('o.effect=''grant''' in v_definition) = 0 then
+  if v_grant_position = 0 then
     raise exception 'permission_resolver_missing_member_grants';
+  end if;
+  if v_deny_position >= v_grant_position then
+    raise exception 'member_denials_must_precede_grants';
   end if;
   if position('organization_role_permissions' in v_definition) = 0
      or position('public.role_permissions' in v_definition) = 0 then
@@ -25,4 +32,4 @@ begin
   end if;
 end
 $$;
-select 'Database permission resolver applies member overrides before role permissions' as result;
+select 'Database permission resolver applies member overrides before role permissions; denials take precedence' as result;
