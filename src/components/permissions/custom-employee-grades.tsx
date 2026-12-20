@@ -85,8 +85,23 @@ export function CustomEmployeeGrades({ grades, permissions, employees, gradePerm
         <CardContent className="space-y-3">
           {grades.length === 0 ? <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">Aucun grade personnalisé pour le moment.</p> : grades.map((grade) => (
             <div key={grade.id} className="space-y-3 rounded-lg border p-3">
-              <div><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{grade.name}</p><Badge variant={grade.is_active ? "success" : "secondary"}>{grade.is_active ? "Actif" : "Archivé"}</Badge></div><p className="mt-1 font-mono text-xs text-muted-foreground">{grade.code}</p>{grade.description ? <p className="mt-1 text-sm text-muted-foreground">{grade.description}</p> : null}</div>
-              <span className="text-xs text-muted-foreground">{employees.filter((employee) => employee.custom_role_id === grade.id).length} employé(s)</span>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{grade.name}</p><Badge variant={grade.is_active ? "success" : "secondary"}>{grade.is_active ? "Actif" : "Archivé"}</Badge></div><p className="mt-1 font-mono text-xs text-muted-foreground">{grade.code}</p>{grade.description ? <p className="mt-1 text-sm text-muted-foreground">{grade.description}</p> : null}<p className="mt-2 text-xs text-muted-foreground">{employees.filter((employee) => employee.custom_role_id === grade.id).length} employé(s)</p></div>
+                <div className="flex gap-2">
+                  <Button type="button" size="sm" variant="outline" disabled={!grade.is_active} onClick={() => { setEditingGradeId(editingGradeId === grade.id ? null : grade.id); setSelectedPermissions(gradePermissions[grade.id] ?? []); }}>{editingGradeId === grade.id ? "Fermer" : "Modifier"}</Button>
+                  {grade.is_active ? <form action={archiveCustomEmployeeGrade}><input type="hidden" name="customRoleId" value={grade.id} /><Button type="submit" size="sm" variant="destructive">Archiver</Button></form> : null}
+                </div>
+              </div>
+              {editingGradeId === grade.id ? <form action={formAction} className="space-y-3 border-t pt-3">
+                <input type="hidden" name="customRoleId" value={grade.id} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="space-y-1 text-sm"><span className="font-medium">Nom</span><input name="name" required minLength={2} maxLength={80} defaultValue={grade.name} className="h-9 w-full rounded-md border border-input bg-background px-3" /></label>
+                  <label className="space-y-1 text-sm"><span className="font-medium">Code</span><input name="code" required pattern="[a-z][a-z0-9_]{1,47}" maxLength={48} defaultValue={grade.code} className="h-9 w-full rounded-md border border-input bg-background px-3 font-mono text-sm" /></label>
+                </div>
+                <label className="block space-y-1 text-sm"><span className="font-medium">Description</span><textarea name="description" maxLength={500} rows={2} defaultValue={grade.description ?? ""} className="w-full rounded-md border border-input bg-background p-2" /></label>
+                <div className="space-y-2"><p className="text-sm font-medium">Permissions du grade</p><div className="grid max-h-64 gap-2 overflow-y-auto rounded-md border p-2 sm:grid-cols-2">{permissions.filter((permission) => !PROTECTED.has(permission.code)).map((permission) => <label key={permission.id} className="flex items-start gap-2 rounded p-2 text-xs hover:bg-muted/40"><input type="checkbox" name="permissionIds" value={permission.id} checked={selectedPermissions.includes(permission.id)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current, permission.id] : current.filter((id) => id !== permission.id))} className="mt-0.5 size-4 accent-primary" /><span><span className="block font-medium">{permission.name}</span><span className="font-mono text-muted-foreground">{permission.code}</span></span></label>)}</div></div>
+                <Button type="submit" size="sm" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer les modifications"}</Button>
+              </form> : null}
             </div>
           ))}
         </CardContent>
