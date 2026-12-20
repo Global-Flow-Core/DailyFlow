@@ -22,7 +22,6 @@ export function CustomEmployeeGrades({ grades, permissions, employees }: Props) 
   const [state, formAction, pending] = useActionState(saveCustomEmployeeGrade, null);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [search, setSearch] = useState("");
-  const [assignmentPending, setAssignmentPending] = useState(false);
   const visible = permissions.filter((permission) =>
     !PROTECTED.has(permission.code) &&
     [permission.name, permission.code, permission.description ?? ""].join(" ").toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr")),
@@ -104,7 +103,7 @@ export function CustomEmployeeGrades({ grades, permissions, employees }: Props) 
                   <option value="" disabled>Choisir un grade</option>
                   {grades.filter((grade) => grade.is_active).map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}
                 </select>
-                <Button size="sm" type="submit" disabled={assignmentPending || grades.every((grade) => !grade.is_active)}>Attribuer</Button>
+                <Button size="sm" type="submit" disabled={grades.every((grade) => !grade.is_active)}>Attribuer</Button>
               </div>
             </form>
           ))}
