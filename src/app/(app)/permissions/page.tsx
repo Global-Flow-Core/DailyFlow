@@ -192,6 +192,8 @@ export default async function PermissionsPage() {
         </CardContent>
       </Card>
 
+      <CustomEmployeeGrades grades={customGrades} permissions={permissionCatalog} employees={activeEmployees.map((member) => ({ id: member.id, user_id: member.user_id, custom_role_id: member.custom_role_id }))} />
+
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold">Autorisations individuelles</h2>
