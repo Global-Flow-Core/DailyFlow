@@ -74,7 +74,7 @@ export function CustomEmployeeGrades({ grades, permissions, employees, gradePerm
               <p className="text-xs text-muted-foreground">Les droits fondamentaux d’administration, de sécurité et de gestion des abonnements restent réservés au propriétaire.</p>
             </div>
             {state && !state.ok ? <p role="alert" className="text-sm text-destructive">{state.error === "invalid" ? "Vérifiez le nom, le code et les permissions sélectionnées." : state.error === "forbidden" ? "Action réservée au propriétaire." : state.error === "conflict" ? "Ce code de grade existe déjà dans cette entreprise." : "Une erreur est survenue lors de l’enregistrement."}</p> : null}
-            {state?.ok ? <p role="status" className="text-sm text-emerald-600">Grade créé avec succès.</p> : null}
+            {state?.ok ? <p role="status" className="text-sm text-emerald-600">{state.customRoleId ? "Grade enregistré avec succès." : "Opération terminée."}</p> : null}
             <div className="flex justify-end"><Button type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Créer le grade"}</Button></div>
           </form>
         </CardContent>
@@ -116,14 +116,14 @@ export function CustomEmployeeGrades({ grades, permissions, employees, gradePerm
               <div><p className="text-sm font-medium">Employé · {employee.user_id.slice(0, 8)}…</p><p className="text-xs text-muted-foreground">{employee.custom_role_id ? `Grade : ${grades.find((grade) => grade.id === employee.custom_role_id)?.name ?? "Personnalisé"}` : "Grade standard"}</p></div>
               <div className="flex flex-wrap items-center gap-2">
                 <select name="customRoleId" required defaultValue={employee.custom_role_id ?? ""} className="h-9 min-w-44 rounded-md border border-input bg-background px-2 text-sm">
-                  <option value="" disabled>Choisir un grade</option>
+                  <option value="">Grade standard</option>
                   {grades.filter((grade) => grade.is_active).map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}
                 </select>
-                <Button size="sm" type="submit" disabled={grades.every((grade) => !grade.is_active)}>Attribuer</Button>
+                <Button size="sm" type="submit">Enregistrer</Button>
               </div>
             </form>
           ))}
-          <p className="text-xs text-muted-foreground">L’attribution remplace les permissions du rôle standard par celles du grade personnalisé. Les autorisations individuelles restent prises en compte.</p>
+          <p className="text-xs text-muted-foreground">Un grade personnalisé remplace les permissions du rôle standard. Le choix « Grade standard » rétablit les droits du rôle employé. Les autorisations individuelles restent prises en compte.</p>
         </CardContent>
       </Card>
     </section>
