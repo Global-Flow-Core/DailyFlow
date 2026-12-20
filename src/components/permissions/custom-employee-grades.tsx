@@ -117,7 +117,7 @@ export function CustomEmployeeGrades({ grades, permissions, employees, gradePerm
               <input type="hidden" name="memberId" value={employee.id} />
               <div><p className="text-sm font-medium">Employé · {employee.user_id.slice(0, 8)}…</p><p className="text-xs text-muted-foreground">{employee.custom_role_id ? `Grade : ${grades.find((grade) => grade.id === employee.custom_role_id)?.name ?? "Personnalisé"}` : "Grade standard"}</p></div>
               <div className="flex flex-wrap items-center gap-2">
-                <select name="customRoleId" required defaultValue={employee.custom_role_id ?? ""} className="h-9 min-w-44 rounded-md border border-input bg-background px-2 text-sm">
+                <select name="customRoleId" defaultValue={employee.custom_role_id ?? ""} className="h-9 min-w-44 rounded-md border border-input bg-background px-2 text-sm">
                   <option value="">Grade standard</option>
                   {grades.filter((grade) => grade.is_active).map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}
                 </select>
