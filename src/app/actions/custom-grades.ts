@@ -85,3 +85,22 @@ export async function assignCustomEmployeeGrade(formData: FormData): Promise<voi
   revalidatePath("/members");
   revalidatePath("/dashboard");
 }
+
+export async function archiveCustomEmployeeGrade(formData: FormData): Promise<void> {
+  const customRoleId = String(formData.get("customRoleId") ?? "").trim();
+  if (!UUID_PATTERN.test(customRoleId)) {
+    throw new Error("Le grade sélectionné est invalide.");
+  }
+
+  const access = await requireOwner();
+  if (!access.ok) throw new Error("Seul le propriétaire peut archiver un grade.");
+  const { context } = access;
+  const { error } = await context.supabase.rpc("archive_organization_custom_role", {
+    p_organization_id: context.activeOrganization.id,
+    p_custom_role_id: customRoleId,
+  });
+  if (error) throw new Error("Impossible d'archiver ce grade.");
+  revalidatePath("/permissions");
+  revalidatePath("/members");
+  revalidatePath("/dashboard");
+}
