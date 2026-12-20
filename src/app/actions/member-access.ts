@@ -237,3 +237,31 @@ export async function promoteOrganizationMember(formData: FormData) {
   revalidatePath("/members/activity");
   redirect("/members?success=promoted");
 }
+
+export async function assignMemberCustomGrade(formData: FormData) {
+  const memberId = String(formData.get("memberId") ?? "").trim();
+  const customRoleId = String(formData.get("customRoleId") ?? "").trim() || null;
+  if (!UUID_PATTERN.test(memberId) || (customRoleId !== null && !UUID_PATTERN.test(customRoleId))) {
+    redirect("/members?error=invalid");
+  }
+
+  const context = await getActiveBusinessContext();
+  const organizationId = context.activeOrganization.id;
+  const role = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
+  if (role !== "owner") redirect("/members?error=forbidden");
+
+  const { error } = await context.supabase.rpc("assign_organization_custom_role", {
+    p_organization_id: organizationId,
+    p_member_id: memberId,
+    p_custom_role_id: customRoleId,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/members?error=forbidden");
+    if (error.code === "22023" || error.code === "P0002") redirect("/members?error=invalid");
+    redirect("/members?error=save");
+  }
+  revalidatePath("/members");
+  revalidatePath("/permissions");
+  revalidatePath("/dashboard");
+  redirect("/members?success=custom-grade");
+}
