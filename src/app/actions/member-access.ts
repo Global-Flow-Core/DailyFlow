@@ -84,12 +84,14 @@ export async function createEmployeeInvitation(
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const phone = String(formData.get("phone") ?? "").trim();
   const roleId = String(formData.get("roleId") ?? "").trim();
+  const customRoleId = String(formData.get("customRoleId") ?? "").trim() || null;
   const locationIds = formData.getAll("locationIds").map((value) => String(value));
   if (
     ((email.length > 0) === (phone.length > 0)) ||
     (email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
     (phone.length > 0 && !/^\+[1-9]\d{7,14}$/.test(phone)) ||
     !UUID_PATTERN.test(roleId) ||
+    (customRoleId !== null && !UUID_PATTERN.test(customRoleId)) ||
     locationIds.length < 1 ||
     locationIds.length > 20 ||
     locationIds.some((id) => !UUID_PATTERN.test(id)) ||
@@ -101,7 +103,7 @@ export async function createEmployeeInvitation(
   const context = await getActiveBusinessContext();
   const organizationId = context.activeOrganization.id;
   const role = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
-  if (role !== "owner" && role !== "admin") {
+  if ((role !== "owner" && role !== "admin") || (customRoleId !== null && role !== "owner")) {
     return { ok: false, error: "forbidden" };
   }
 
@@ -112,6 +114,7 @@ export async function createEmployeeInvitation(
     p_email: email || null,
     p_phone: phone || null,
     p_role_id: roleId,
+    p_custom_role_id: customRoleId,
     p_token_hash: tokenHash,
     p_location_ids: locationIds,
     p_expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
