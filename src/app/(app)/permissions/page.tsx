@@ -9,6 +9,7 @@ import { requireModuleReadPermission } from "@/lib/permissions";
 import { getUserOrganizationRole } from "@/lib/organizations";
 import { RolePermissionForm } from "@/components/permissions/role-permission-form";
 import { MemberPermissionForm } from "@/components/permissions/member-permission-form";
+import { CustomEmployeeGrades } from "@/components/permissions/custom-employee-grades";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Rôles et permissions" };
@@ -29,21 +30,25 @@ export default async function PermissionsPage() {
   const currentRole = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
   const canManage = currentRole === "owner";
 
-  const [rolesResult, permissionsResult, membersResult, assignmentsResult, configsResult] = await Promise.all([
+  const [rolesResult, permissionsResult, membersResult, assignmentsResult, configsResult, customGradesResult] = await Promise.all([
     context.supabase.from("roles").select("id,code,name,is_system").order("name"),
     context.supabase.from("permissions").select("id,code,name,description").order("code"),
-    context.supabase.from("organization_members").select("id,user_id,role_id,status,created_at").eq("organization_id", organizationId).order("created_at"),
+    context.supabase.from("organization_members").select("id,user_id,role_id,custom_role_id,status,created_at").eq("organization_id", organizationId).order("created_at"),
     context.supabase.from("member_locations").select("member_id,location_id").eq("organization_id", organizationId),
     scopedSupabase.from("organization_role_permission_configs").select("role_id").eq("organization_id", organizationId),
+    scopedSupabase.from("organization_custom_roles").select("id,name,code,description,is_active").eq("organization_id", organizationId).order("name"),
   ]);
 
-  if (rolesResult.error || permissionsResult.error || membersResult.error || assignmentsResult.error || configsResult.error) {
+  if (rolesResult.error || permissionsResult.error || membersResult.error || assignmentsResult.error || configsResult.error || customGradesResult.error) {
     throw new Error("Impossible de charger les rôles et permissions de l&apos;entreprise.");
   }
 
   const roles = rolesResult.data ?? [];
   const permissionCatalog = permissionsResult.data ?? [];
   const members = membersResult.data ?? [];
+  const customGrades = customGradesResult.data ?? [];
+  const employeeRoleIds = new Set(roles.filter((role) => role.code === "employee").map((role) => role.id));
+  const activeEmployees = members.filter((member) => member.status === "active" && employeeRoleIds.has(member.role_id));
   const assignments = assignmentsResult.data ?? [];
   const memberIds = members.filter((member) => member.status === "active").map((member) => member.id);
   const memberOverridesResult = memberIds.length
