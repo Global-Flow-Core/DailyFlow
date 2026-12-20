@@ -105,24 +105,32 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
     : { data: [], error: null };
   if (overridePermissionsError) throw new Error("Impossible de charger vos autorisations individuelles.");
   const overrideCodes = new Map((overridePermissions ?? []).map((item) => [item.id, item.code]));
+  // Denials always win when conflicting overrides exist, including finance aliases.
+  const overrideEffects = new Map<string, { grant: boolean; deny: boolean }>();
   for (const override of memberOverrides ?? []) {
     const code = overrideCodes.get(override.permission_id);
     if (!code) continue;
-    if (override.effect === "grant") {
+    const current = overrideEffects.get(code) ?? { grant: false, deny: false };
+    if (override.effect === "grant") current.grant = true;
+    if (override.effect === "deny") current.deny = true;
+    overrideEffects.set(code, current);
+  }
+  for (const [code, effect] of overrideEffects) {
+    if (effect.deny) {
+      permissionCodes.delete(code);
+      if (code === "finance.read" || code === "finances.read") {
+        permissionCodes.delete("finance.read");
+        permissionCodes.delete("finances.read");
+      }
+    } else if (effect.grant) {
       permissionCodes.add(code);
       if (code === "finance.read" || code === "finances.read") {
         permissionCodes.add("finance.read");
         permissionCodes.add("finances.read");
       }
     }
-    if (override.effect === "deny") {
-      permissionCodes.delete(code);
-      if (code === "finance.read" || code === "finances.read") {
-        permissionCodes.delete("finance.read");
-        permissionCodes.delete("finances.read");
-      }
-    }
   }
+
 
   // The business owner alone gets the company dashboard. Invited members
   // work from their operational modules and cannot open the dashboard URL.
