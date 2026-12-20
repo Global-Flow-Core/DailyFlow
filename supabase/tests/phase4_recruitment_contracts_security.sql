@@ -9,8 +9,9 @@ begin
   raise exception 'employee_contract_select_grants_invalid';
  end if;
  if not exists(select 1 from pg_policies where schemaname='public' and tablename='employee_contracts'
-   and policyname='employee_contracts_read_authorized' and qual like '%employee_user_id%' and qual like '%contracts.hr.read%') then
-  raise exception 'employee_contract_read_policy_missing';
+   and policyname='employee_contracts_read_authorized' and qual like '%employees%' and qual like '%user_id%' and qual like '%contracts.hr.read%'
+   and qual not like '%employee_user_id%') then
+  raise exception 'employee_contract_read_policy_must_follow_current_employee_link';
  end if;
  if not has_table_privilege('authenticated','public.recruitment_jobs','SELECT')
   or not has_table_privilege('authenticated','public.recruitment_applications','SELECT')
