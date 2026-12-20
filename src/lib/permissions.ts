@@ -48,7 +48,7 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
   }
 
   const { data: membership, error: membershipError } = await supabase
-    .from("organization_members").select("id,role_id")
+    .from("organization_members").select("id,role_id,custom_role_id")
     .eq("organization_id", organizationId).eq("user_id", userId).eq("status", "active").maybeSingle();
   if (membershipError) throw new Error("Impossible de vérifier votre rôle.");
   if (!membership) return new Set();
@@ -61,15 +61,25 @@ export const getUserPermissionCodes = cache(async function getUserPermissionCode
     .from("employees").select("id").eq("organization_id", organizationId).eq("user_id", userId).limit(1).maybeSingle();
   if (linkedEmployeeError) throw new Error("Impossible de vérifier votre espace employé.");
 
-  const { data: roleConfig, error: roleConfigError } = await supabase
-    .from("organization_role_permission_configs").select("role_id")
-    .eq("organization_id", organizationId).eq("role_id", membership.role_id).maybeSingle();
-  if (roleConfigError) throw new Error("Impossible de vérifier la personnalisation des autorisations.");
-
-  const rolePermissionsQuery = roleConfig
-    ? supabase.from("organization_role_permissions").select("permission_id")
-        .eq("organization_id", organizationId).eq("role_id", membership.role_id)
-    : supabase.from("role_permissions").select("permission_id").eq("role_id", membership.role_id);
+  let rolePermissionsQuery;
+  if (membership.custom_role_id) {
+    const { data: customRole, error: customRoleError } = await supabase
+      .from("organization_custom_roles").select("id,is_active")
+      .eq("organization_id", organizationId).eq("id", membership.custom_role_id).maybeSingle();
+    if (customRoleError) throw new Error("Impossible de vérifier votre grade.");
+    if (!customRole?.is_active) return new Set();
+    rolePermissionsQuery = supabase.from("organization_custom_role_permissions").select("permission_id")
+      .eq("organization_id", organizationId).eq("custom_role_id", membership.custom_role_id);
+  } else {
+    const { data: roleConfig, error: roleConfigError } = await supabase
+      .from("organization_role_permission_configs").select("role_id")
+      .eq("organization_id", organizationId).eq("role_id", membership.role_id).maybeSingle();
+    if (roleConfigError) throw new Error("Impossible de vérifier la personnalisation des autorisations.");
+    rolePermissionsQuery = roleConfig
+      ? supabase.from("organization_role_permissions").select("permission_id")
+          .eq("organization_id", organizationId).eq("role_id", membership.role_id)
+      : supabase.from("role_permissions").select("permission_id").eq("role_id", membership.role_id);
+  }
   const { data: rolePermissions, error: rolePermissionsError } = await rolePermissionsQuery;
   if (rolePermissionsError) throw new Error("Impossible de charger les autorisations de votre rôle.");
 
