@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Activity, LockKeyhole, MapPin, Users } from "lucide-react";
 
-import { assignMemberLocation, promoteOrganizationMember, revokeEmployeeInvitation, terminateOrganizationMember } from "@/app/actions/member-access";
+import { assignMemberCustomGrade, assignMemberLocation, promoteOrganizationMember, revokeEmployeeInvitation, terminateOrganizationMember } from "@/app/actions/member-access";
 import { InvitationForm } from "@/components/members/invitation-form";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -82,7 +82,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
   const [membersResult, rolesResult, assignmentsResult, invitationsResult, activityResult, customGradesResult] = await Promise.all([
     context.supabase
       .from("organization_members")
-      .select("id, user_id, role_id, status, joined_at, created_at, departure_reason, departure_date, departure_notes, departed_at")
+      .select("id, user_id, role_id, custom_role_id, status, joined_at, created_at, departure_reason, departure_date, departure_notes, departed_at")
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false }),
     context.supabase.from("roles").select("id, name, code").order("name"),
@@ -149,7 +149,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
       {params.success === "promoted" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le nouveau grade a été attribué. Les permissions de ce grade sont désormais appliquées.</p>
       ) : null}
-      {params.success === "assignment" ? (
+      {params.success === "custom-grade" ? (\n        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le grade de l’employé a été mis à jour.</p>\n      ) : null}\n      {params.success === "assignment" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           L&apos;établissement a été attribué au membre.
         </p>
@@ -241,6 +241,21 @@ export default async function MembersPage({ searchParams }: PageProps) {
                         </label>
                         <div className="sm:col-span-2"><Button type="submit" size="sm">Confirmer le nouveau grade</Button></div>
                       </form>
+                      {role === "owner" && memberRole?.code === "employee" ? (
+                        <form action={assignMemberCustomGrade} className="mt-3 grid gap-2 border-t pt-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                          <input type="hidden" name="memberId" value={member.id} />
+                          <label className="grid gap-1 text-xs font-medium">Grade personnalisé
+                            <select name="customRoleId" defaultValue={member.custom_role_id ?? ""} className="h-9 rounded-md border border-input bg-card px-2 text-sm">
+                              <option value="">Grade standard de l’employé</option>
+                              {(customGradesResult.data ?? []).map((grade) => (
+                                <option key={grade.id} value={grade.id}>{grade.name}</option>
+                              ))}
+                            </select>
+                            <span className="text-xs font-normal text-muted-foreground">Choisissez un grade ou rétablissez les permissions standards.</span>
+                          </label>
+                          <Button type="submit" size="sm" variant="outline">Enregistrer le grade</Button>
+                        </form>
+                      ) : null}
                     </details>
                     {availableLocations.length > 0 ? (
                       <form action={assignMemberLocation} className="flex flex-col gap-2 sm:flex-row sm:items-end">
