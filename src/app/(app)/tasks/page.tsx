@@ -76,7 +76,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
 
   const [tasksResult, assigneesResult] = await Promise.all([
     context.supabase.from("tasks")
-      .select("id,title,description,status,priority,progress,due_at,assigned_to,created_at")
+      .select("id,title,description,status,priority,progress,due_at,assigned_to,created_at,completed_at")
       .eq("organization_id", context.activeOrganization.id)
       .eq("location_id", context.activeLocation.id)
       .order("due_at", { ascending: true, nullsFirst: false })
@@ -98,6 +98,19 @@ export default async function TasksPage({ searchParams }: PageProps) {
   const overdueTasks = activeTasks.filter((task) => task.due_at && task.due_at.slice(0, 10) < today);
   const averageProgress = tasks.length ? Math.round(tasks.reduce((total, task) => total + Number(task.progress ?? 0), 0) / tasks.length) : 0;
   const completionRate = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
+  const dailyActivity = Array.from({ length: 14 }, (_, index) => {
+    const date = new Date();
+    date.setDate(date.getDate() - (13 - index));
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+    return {
+      day,
+      label: new Intl.DateTimeFormat("fr-FR", { timeZone, day: "2-digit", month: "short" }).format(date),
+      created: tasks.filter((task) => task.created_at.slice(0, 10) === day).length,
+      completed: tasks.filter((task) => task.completed_at?.slice(0, 10) === day).length,
+      overdue: tasks.filter((task) => task.status !== "completed" && task.status !== "cancelled" && task.due_at?.slice(0, 10) === day && day < today).length,
+    };
+  });
+  const activityMaximum = Math.max(...dailyActivity.flatMap((item) => [item.created, item.completed, item.overdue]), 1);
   const assigneeLoads = canManage ? assignees.map((member: { user_id: string; email: string; role_name: string }) => ({ ...member, count: tasks.filter((task) => task.assigned_to === member.user_id && !["completed", "cancelled"].includes(task.status)).length })).filter((member: { count: number }) => member.count > 0).sort((a: { count: number }, b: { count: number }) => b.count - a.count) : [];
 
   return (
@@ -122,6 +135,32 @@ export default async function TasksPage({ searchParams }: PageProps) {
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-base">Avancement des tâches</CardTitle><CardDescription>{completionRate}% des tâches sont terminées sur cet établissement.</CardDescription></CardHeader>
         <CardContent className="space-y-2"><div className="h-3 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary transition-all" style={{ width: completionRate + "%" }} /></div><div className="flex justify-between text-xs text-muted-foreground"><span>{completedTasks.length} terminée(s)</span><span>{tasks.length} au total</span></div></CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Activité des 14 derniers jours</CardTitle>
+          <CardDescription>Créations, tâches terminées et échéances dépassées — données de cet établissement.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-primary" />Créées</span>
+            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-emerald-500" />Terminées</span>
+            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-destructive" />En retard</span>
+          </div>
+          <div className="grid grid-cols-7 gap-x-2 gap-y-4 sm:grid-cols-14">
+            {dailyActivity.map((item) => (
+              <div key={item.day} className="flex min-w-0 flex-col items-center gap-1.5">
+                <div className="flex h-24 w-full items-end justify-center gap-0.5 rounded-md bg-secondary/50 px-1">
+                  <div title={item.created + " créée(s)"} className="w-1/3 rounded-t-sm bg-primary" style={{ height: (item.created / activityMaximum * 100) + "%", minHeight: item.created ? "3px" : "0" }} />
+                  <div title={item.completed + " terminée(s)"} className="w-1/3 rounded-t-sm bg-emerald-500" style={{ height: (item.completed / activityMaximum * 100) + "%", minHeight: item.completed ? "3px" : "0" }} />
+                  <div title={item.overdue + " en retard"} className="w-1/3 rounded-t-sm bg-destructive" style={{ height: (item.overdue / activityMaximum * 100) + "%", minHeight: item.overdue ? "3px" : "0" }} />
+                </div>
+                <span className="text-[10px] text-muted-foreground">{item.label}</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">L’historique commence à la date de création des tâches actuellement accessibles. Les tâches plus anciennes ou non chargées ne sont pas incluses.</p>
+        </CardContent>
       </Card>
       {canManage && assigneeLoads.length > 0 ? (
         <Card>
