@@ -17,6 +17,7 @@ export function Topbar({
   activeLocationId,
   unreadNotificationCount = 0,
   canOpenNotifications = false,
+  canReadGoalNotifications = false,
   canOpenLocations = false,
   organizationId,
   userId,
@@ -28,6 +29,7 @@ export function Topbar({
   activeLocationId?: string;
   unreadNotificationCount?: number;
   canOpenNotifications?: boolean;
+  canReadGoalNotifications?: boolean;
   canOpenLocations?: boolean;
   organizationId: string;
   userId: string;
@@ -70,7 +72,7 @@ export function Topbar({
             </Link>
           ) : null}
           {canOpenNotifications ? (
-            <NotificationBell initialCount={unreadNotificationCount} organizationId={organizationId} userId={userId} />
+            <NotificationBell initialCount={unreadNotificationCount} organizationId={organizationId} userId={userId} includeGoalNotifications={canReadGoalNotifications} />
           ) : null}
           <Link href="/preferences" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Personnaliser mon interface" title="Personnaliser mon interface"><Palette className="size-4" aria-hidden="true" /></Link>
           <ThemeToggle />
