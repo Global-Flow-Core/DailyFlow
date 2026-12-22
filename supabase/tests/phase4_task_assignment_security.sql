@@ -33,6 +33,7 @@ begin
   if position('tasks.manage' in v_create_def)=0
      or position('assignee_not_active' in v_create_def)=0
      or position('assignee_location_forbidden' in v_create_def)=0
+     or position('member_locations' in v_create_def)=0
      or not ('search_path=""'=any(v_create_config)) then
     raise exception 'create_task_security_contract_missing';
   end if;
