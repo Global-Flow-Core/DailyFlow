@@ -15,7 +15,7 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 export const metadata: Metadata = { title: "Notifications" };
 
 type PageProps = {
-  searchParams: Promise<{ view?: string; priority?: string; success?: string }>;
+  searchParams: Promise<{ view?: string; priority?: string; category?: string; success?: string }>;
 };
 
 function dateLabel(value: string) {
@@ -101,9 +101,14 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const goalNotifications = goalNotificationsResult.data ?? [];
   const unreadGoalNotifications = goalNotifications.filter((item) => !item.read_at).length;
   const unreadCalendarCount = calendarNotifications.filter((item) => !item.read_at).length;
+  const visibleCalendarNotifications = view === "unread" ? calendarNotifications.filter((item) => !item.read_at) : calendarNotifications;
+  const visibleGoalNotifications = view === "unread" ? goalNotifications.filter((item) => !item.read_at) : goalNotifications;
   const view = params.view === "unread" ? "unread" : "all";
   const priority = ["important", "polls", "messages"].includes(params.priority ?? "")
     ? params.priority!
+    : "all";
+  const category = ["calendar", "goals", "connect"].includes(params.category ?? "")
+    ? params.category!
     : "all";
 
   const notificationsUnavailable = Boolean(notificationsResult.error || unreadCountResult.error);
@@ -154,14 +159,33 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         </p>
       ) : null}
 
-      {canReadCalendar ? (
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Link href="/notifications?category=all&view=all" className={`rounded-xl border p-3 transition-colors hover:bg-muted/40 ${category === "all" ? "border-primary/40 bg-primary/[0.05]" : "bg-card"}`}>
+          <span className="block text-xs text-muted-foreground">Toutes les catégories</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{unreadCount + unreadCalendarCount + unreadGoalNotifications}</span><span className="text-xs text-muted-foreground">non lues</span>
+        </Link>
+        {canReadCalendar ? <Link href="/notifications?category=calendar&view=all" className={`rounded-xl border p-3 transition-colors hover:bg-muted/40 ${category === "calendar" ? "border-primary/40 bg-primary/[0.05]" : "bg-card"}`}><span className="block text-xs text-muted-foreground">Calendrier</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{unreadCalendarCount}</span><span className="text-xs text-muted-foreground">rappels non lus</span></Link> : null}
+        {canReadGoals ? <Link href="/notifications?category=goals&view=all" className={`rounded-xl border p-3 transition-colors hover:bg-muted/40 ${category === "goals" ? "border-primary/40 bg-primary/[0.05]" : "bg-card"}`}><span className="block text-xs text-muted-foreground">Objectifs</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{unreadGoalNotifications}</span><span className="text-xs text-muted-foreground">alertes non lues</span></Link> : null}
+        {canReadConnect ? <Link href="/notifications?category=connect&view=all" className={`rounded-xl border p-3 transition-colors hover:bg-muted/40 ${category === "connect" ? "border-primary/40 bg-primary/[0.05]" : "bg-card"}`}><span className="block text-xs text-muted-foreground">Messages et annonces</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{unreadCount}</span><span className="text-xs text-muted-foreground">notifications non lues</span></Link> : null}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button asChild size="sm" variant={view === "all" ? "default" : "outline"}><Link href={`/notifications?category=${category}&view=all`}>Toutes</Link></Button>
+        <Button asChild size="sm" variant={view === "unread" ? "default" : "outline"}><Link href={`/notifications?category=${category}&view=unread`}>Non lues</Link></Button>
+        {category === "connect" || category === "all" ? <>
+          <Button asChild size="sm" variant={priority === "important" ? "default" : "outline"}><Link href={`/notifications?category=${category}&view=${view}&priority=important`}>Importantes</Link></Button>
+          <Button asChild size="sm" variant={priority === "polls" ? "default" : "outline"}><Link href={`/notifications?category=${category}&view=${view}&priority=polls`}>Sondages</Link></Button>
+          <Button asChild size="sm" variant={priority === "messages" ? "default" : "outline"}><Link href={`/notifications?category=${category}&view=${view}&priority=messages`}>Messages</Link></Button>
+        </> : null}
+      </div>
+
+      {category !== "connect" && canReadCalendar ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Rappels du calendrier</CardTitle>
             <CardDescription>{unreadCalendarCount} rappel{unreadCalendarCount > 1 ? "s" : ""} non lu{unreadCalendarCount > 1 ? "s" : ""} · Les rappels apparaissent ici à l’approche de vos événements.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {(calendarNotifications ?? []).length ? (calendarNotifications ?? []).map((notification) => (
+            {visibleCalendarNotifications.length ? visibleCalendarNotifications.map((notification) => (
               <div key={notification.id} className={`flex flex-col gap-3 rounded-xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:justify-between ${notification.read_at ? "bg-gradient-to-br from-card to-muted/20" : "border-primary/30 bg-gradient-to-br from-primary/[0.06] to-card"}`}>
                 <Link href="/calendar?view=personal" className="min-w-0 flex-1 hover:underline">
                   <span className="flex flex-wrap items-center gap-2 font-medium">{notification.title}{!notification.read_at ? <Badge variant="info">Nouveau</Badge> : null}</span>
@@ -179,14 +203,14 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         </Card>
       ) : null}
 
-      {canReadGoals ? (
+      {category !== "connect" && canReadGoals ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Objectifs qui vous sont attribués</CardTitle>
             <CardDescription>{unreadGoalNotifications} notification(s) non lue(s) liée(s) à vos objectifs.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {goalNotifications.length ? goalNotifications.map((notification) => (
+            {visibleGoalNotifications.length ? visibleGoalNotifications.map((notification) => (
               <div key={notification.id} className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${notification.read_at ? "bg-muted/20" : "border-primary/30 bg-primary/[0.04]"}`}>
                 <Link href="/goals" className="min-w-0 flex-1 hover:underline">
                   <span className="flex flex-wrap items-center gap-2 font-medium">{notification.title}{!notification.read_at ? <Badge variant="info">Nouveau</Badge> : null}<Badge variant={notification.notification_type === "goal_overdue" || notification.notification_type === "goal_limit_exceeded" || (notification.notification_type === "goal_team_risk" && notification.title.includes("retard")) ? "destructive" : notification.notification_type === "goal_completed" || notification.notification_type === "goal_reward" ? "success" : notification.notification_type === "goal_team_risk" ? "warning" : "secondary"}>{notification.notification_type === "goal_assigned" ? "Attribution" : notification.notification_type === "goal_due_soon" ? "Échéance proche" : notification.notification_type === "goal_overdue" ? "En retard" : notification.notification_type === "goal_limit_exceeded" ? "Plafond dépassé" : notification.notification_type === "goal_team_risk" ? "Vigilance équipe" : notification.notification_type === "goal_reward" ? "Récompense" : "Objectif atteint"}</Badge></span>
@@ -205,7 +229,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         </Card>
       ) : null}
 
-      {!canReadConnect ? (canReadCalendar || canReadGoals ? null : (
+      {category !== "calendar" && category !== "goals" && !canReadConnect ? (canReadCalendar || canReadGoals ? null : (
         <Card>
           <CardContent className="py-10 text-center">
             <Bell className="mx-auto mb-3 size-8 text-muted-foreground" />
@@ -215,7 +239,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
             </p>
           </CardContent>
         </Card>
-      )) : (
+      )) : category !== "calendar" && category !== "goals" && canReadConnect ? (
         <>
           {notificationsUnavailable || spacesUnavailable ? (
             <p role="status" className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm">
@@ -328,7 +352,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
             L’historique affiche les 100 notifications les plus récentes de l’entreprise active.
           </p>
         </>
-      )}
+      ) : null}
     </div>
   );
 }
