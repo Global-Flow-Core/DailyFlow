@@ -24,40 +24,52 @@ export function NotificationBell({
   useEffect(() => {
     const currentScope = organizationId + ":" + userId;
     const supabase = createClient();
-    const channel = supabase.channel("dailyflow-notification-count:" + currentScope);
+    let active = true;
 
+    const refreshCount = async () => {
+      const [connect, calendar, goals] = await Promise.all([
+        supabase.from("communication_notifications").select("id", { count: "exact", head: true })
+          .eq("organization_id", organizationId).eq("recipient_id", userId).is("read_at", null),
+        supabase.from("calendar_notifications").select("id", { count: "exact", head: true })
+          .eq("organization_id", organizationId).eq("recipient_id", userId).is("read_at", null),
+        includeGoalNotifications
+          ? supabase.from("goal_notifications").select("id", { count: "exact", head: true })
+              .eq("organization_id", organizationId).eq("recipient_id", userId).is("read_at", null)
+          : Promise.resolve({ count: 0, error: null }),
+      ]);
+      if (!active || connect.error || calendar.error || goals.error) return;
+      setCountState({
+        scope: currentScope,
+        count: (connect.count ?? 0) + (calendar.count ?? 0) + (goals.count ?? 0),
+      });
+    };
+
+    const channel = supabase.channel("dailyflow-notification-count:" + currentScope);
     const tables = includeGoalNotifications
       ? ["communication_notifications", "calendar_notifications", "goal_notifications"] as const
       : ["communication_notifications", "calendar_notifications"] as const;
     for (const table of tables) {
-      channel
-        .on("postgres_changes", {
-          event: "INSERT",
+      for (const event of ["INSERT", "UPDATE"] as const) {
+        channel.on("postgres_changes", {
+          event,
           schema: "public",
           table,
           filter: "recipient_id=eq." + userId,
         }, (payload) => {
-          const row = payload.new as { organization_id?: string; recipient_id?: string; read_at?: string | null };
-          if (row.organization_id === organizationId && row.recipient_id === userId && !row.read_at) {
-            setCountState((current) => ({ scope: currentScope, count: (current.scope === currentScope ? current.count : initialCount) + 1 }));
-          }
-        })
-        .on("postgres_changes", {
-          event: "UPDATE",
-          schema: "public",
-          table,
-          filter: "recipient_id=eq." + userId,
-        }, (payload) => {
-          const row = payload.new as { organization_id?: string; recipient_id?: string; read_at?: string | null };
-          if (row.organization_id === organizationId && row.recipient_id === userId && row.read_at) {
-            setCountState((current) => ({ scope: currentScope, count: Math.max(0, (current.scope === currentScope ? current.count : initialCount) - 1) }));
+          const row = payload.new as { organization_id?: string; recipient_id?: string };
+          if (row.organization_id === organizationId && row.recipient_id === userId) {
+            void refreshCount();
           }
         });
+      }
     }
 
     channel.subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, [includeGoalNotifications, initialCount, organizationId, userId]);
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [includeGoalNotifications, organizationId, userId]);
 
   return (
     <Link
