@@ -93,11 +93,11 @@ export default async function TasksPage({ searchParams }: PageProps) {
   const assignees = assigneesResult.data ?? [];
   const activeTasks = tasks.filter((task) => !["completed", "cancelled"].includes(task.status));
   const completedTasks = tasks.filter((task) => task.status === "completed");
-  const now = Date.now();
-  const overdueTasks = activeTasks.filter((task) => task.due_at && new Date(task.due_at).getTime() < now);
+  const timeZone = context.activeOrganization.timezone || "Africa/Abidjan";
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const overdueTasks = activeTasks.filter((task) => task.due_at && task.due_at.slice(0, 10) < today);
   const averageProgress = tasks.length ? Math.round(tasks.reduce((total, task) => total + Number(task.progress ?? 0), 0) / tasks.length) : 0;
   const completionRate = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
-  const timeZone = context.activeOrganization.timezone || "Africa/Abidjan";
   const assigneeLoads = canManage ? assignees.map((member: { user_id: string; email: string; role_name: string }) => ({ ...member, count: tasks.filter((task) => task.assigned_to === member.user_id && !["completed", "cancelled"].includes(task.status)).length })).filter((member: { count: number }) => member.count > 0).sort((a: { count: number }, b: { count: number }) => b.count - a.count) : [];
 
   return (
