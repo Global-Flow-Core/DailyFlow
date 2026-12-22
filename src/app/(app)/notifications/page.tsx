@@ -193,7 +193,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         </> : null}
       </div>
 
-      {category !== "connect" && canReadCalendar ? (
+      {(category === "all" || category === "calendar") && canReadCalendar ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Rappels du calendrier</CardTitle>
@@ -218,7 +218,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         </Card>
       ) : null}
 
-      {category !== "connect" && category !== "calendar" && canReadTasks ? (
+      {(category === "all" || category === "tasks") && canReadTasks ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Rappels des tâches</CardTitle>
@@ -238,7 +238,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
           </CardContent>
         </Card>
       ) : null}
-      {category !== "connect" && canReadGoals ? (
+      {(category === "all" || category === "goals") && canReadGoals ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Objectifs qui vous sont attribués</CardTitle>
@@ -264,7 +264,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         </Card>
       ) : null}
 
-      {category !== "calendar" && category !== "goals" && !canReadConnect ? (canReadCalendar || canReadGoals ? null : (
+      {(category === "all" || category === "connect") && !canReadConnect ? (canReadCalendar || canReadGoals ? null : (
         <Card>
           <CardContent className="py-10 text-center">
             <Bell className="mx-auto mb-3 size-8 text-muted-foreground" />
@@ -274,7 +274,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
             </p>
           </CardContent>
         </Card>
-      )) : category !== "calendar" && category !== "goals" && canReadConnect ? (
+      )) : (category === "all" || category === "connect") && canReadConnect ? (
         <>
           {notificationsUnavailable || spacesUnavailable ? (
             <p role="status" className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm">
