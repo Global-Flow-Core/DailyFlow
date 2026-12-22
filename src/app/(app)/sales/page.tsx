@@ -146,16 +146,20 @@ export default async function SalesPage({ searchParams }: PageProps) {
       }));
     }
 
-    const { data, error } = await context.supabase
-      .from("sales")
-      .select("id, sale_number, customer_id, status, sold_at, created_at")
-      .eq("organization_id", organizationId)
-      .eq("location_id", locationId)
-      .order("sold_at", { ascending: false })
-      .limit(50);
-    if (error) throw new Error("Impossible de charger les ventes.");
-    return (data ?? []).map((sale) => ({
+    const { data, error } = await context.supabase.rpc("get_sales_operational_rows", {
+      p_organization_id: organizationId,
+      p_location_id: locationId,
+    });
+    if (error) throw new Error("Impossible de charger le suivi opérationnel des ventes.");
+    return ((data ?? []) as Array<{
+      id: string;
+      sale_number: string;
+      status: string;
+      sold_at: string | null;
+      created_at: string;
+    }>).map((sale) => ({
       ...sale,
+      customer_id: null,
       currency: context.activeOrganization.base_currency,
       total_minor: null,
       paid_minor: null,
