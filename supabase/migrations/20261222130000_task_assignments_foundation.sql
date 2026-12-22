@@ -98,7 +98,7 @@ begin
   ) then
     raise exception 'assignee_not_active' using errcode='22023';
   end if;
-  if not private.can_manage_org(p_organization_id) and not exists (
+  if not exists (
     select 1
     from public.member_locations ml
     join public.organization_members m
