@@ -12,7 +12,7 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Tâches" };
 
-type PageProps = { searchParams?: Promise<{ success?: string; error?: string }> };
+type PageProps = { searchParams?: Promise<{ success?: string; error?: string; page?: string }> };
 
 const statusLabels: Record<string, string> = {
   todo: "À faire",
@@ -61,7 +61,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
     context.supabase, context.activeOrganization.id, context.user.id,
   );
   const canManage = permissions.has("tasks.manage");
-  const canUpdateAssigned = permissions.has("tasks.update_assigned");
+  const canUpdateAssigned = permissions.has("tasks.update_assigned");\n  const requestedPage = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);\n  const pageSize = 50;
 
   if (!context.activeLocation) {
     return (
@@ -76,7 +76,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
 
   const [tasksResult, assigneesResult, analyticsResult, summaryResult] = await Promise.all([
     context.supabase.from("tasks")
-      .select("id,title,description,status,priority,progress,due_at,assigned_to,created_at,completed_at")
+      .select("id,title,description,status,priority,progress,due_at,assigned_to,created_at,completed_at", { count: "exact" })
       .eq("organization_id", context.activeOrganization.id)
       .eq("location_id", context.activeLocation.id)
       .order("due_at", { ascending: true, nullsFirst: false })
@@ -99,7 +99,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
     throw new Error("Impossible de charger les tâches de cet établissement.");
   }
 
-  const tasks = tasksResult.data ?? [];
+  const tasks = tasksResult.data ?? [];\n  const taskTotal = tasksResult.count ?? 0;\n  const totalPages = Math.max(1, Math.ceil(taskTotal / pageSize));\n  const currentPage = Math.min(requestedPage, totalPages);
   const assignees = assigneesResult.data ?? [];
   type TaskOperationalSummary = {
     total_count: number;
