@@ -24,7 +24,7 @@ export function NotificationBell({
     const supabase = createClient();
     const channel = supabase.channel("dailyflow-notification-count:" + currentScope);
 
-    for (const table of ["communication_notifications", "calendar_notifications"] as const) {
+    for (const table of ["communication_notifications", "calendar_notifications", "goal_notifications"] as const) {
       channel
         .on("postgres_changes", {
           event: "INSERT",
