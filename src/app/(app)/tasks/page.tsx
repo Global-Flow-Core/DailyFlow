@@ -74,7 +74,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
     );
   }
 
-  const [tasksResult, assigneesResult] = await Promise.all([
+  const [tasksResult, assigneesResult, analyticsResult] = await Promise.all([
     context.supabase.from("tasks")
       .select("id,title,description,status,priority,progress,due_at,assigned_to,created_at,completed_at")
       .eq("organization_id", context.activeOrganization.id)
@@ -84,8 +84,13 @@ export default async function TasksPage({ searchParams }: PageProps) {
     canManage
       ? context.supabase.rpc("list_task_assignees", { p_organization_id: context.activeOrganization.id })
       : Promise.resolve({ data: [], error: null }),
+    context.supabase.rpc("get_task_analytics", {
+      p_organization_id: context.activeOrganization.id,
+      p_days: 14,
+      p_timezone: context.activeOrganization.timezone || "Africa/Abidjan",
+    }),
   ]);
-  if (tasksResult.error || assigneesResult.error) {
+  if (tasksResult.error || assigneesResult.error || analyticsResult.error) {
     throw new Error("Impossible de charger les tâches de cet établissement.");
   }
 
@@ -98,19 +103,26 @@ export default async function TasksPage({ searchParams }: PageProps) {
   const overdueTasks = activeTasks.filter((task) => task.due_at && task.due_at.slice(0, 10) < today);
   const averageProgress = tasks.length ? Math.round(tasks.reduce((total, task) => total + Number(task.progress ?? 0), 0) / tasks.length) : 0;
   const completionRate = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
-  const dailyActivity = Array.from({ length: 14 }, (_, index) => {
-    const date = new Date();
-    date.setDate(date.getDate() - (13 - index));
-    const day = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-    return {
-      day,
-      label: new Intl.DateTimeFormat("fr-FR", { timeZone, day: "2-digit", month: "short" }).format(date),
-      created: tasks.filter((task) => task.created_at.slice(0, 10) === day).length,
-      completed: tasks.filter((task) => task.completed_at?.slice(0, 10) === day).length,
-      overdue: tasks.filter((task) => task.status !== "completed" && task.status !== "cancelled" && task.due_at?.slice(0, 10) === day && day < today).length,
-    };
-  });
-  const activityMaximum = Math.max(...dailyActivity.flatMap((item) => [item.created, item.completed, item.overdue]), 1);
+  const analyticsRows = analyticsResult.data ?? [];
+  const locationActivity = analyticsRows.filter((item: { location_id: string }) => item.location_id === context.activeLocation?.id);
+  const dailyActivity = locationActivity.map((item: { activity_date: string; created_count: number; completed_count: number; overdue_count: number }) => ({
+    day: item.activity_date,
+    label: new Intl.DateTimeFormat("fr-FR", { timeZone, day: "2-digit", month: "short" }).format(new Date(item.activity_date + "T12:00:00")),
+    created: Number(item.created_count),
+    completed: Number(item.completed_count),
+    overdue: Number(item.overdue_count),
+  }));
+  const activityMaximum = Math.max(...dailyActivity.flatMap((item: { created: number; completed: number; overdue: number }) => [item.created, item.completed, item.overdue]), 1);
+  const locationComparisons = canManage
+    ? Array.from(analyticsRows.reduce((map: Map<string, { location_id: string; location_name: string; created: number; completed: number; overdue: number }>, item: { location_id: string; location_name: string; created_count: number; completed_count: number; overdue_count: number }) => {
+        const current = map.get(item.location_id) ?? { location_id: item.location_id, location_name: item.location_name, created: 0, completed: 0, overdue: 0 };
+        current.created += Number(item.created_count);
+        current.completed += Number(item.completed_count);
+        current.overdue += Number(item.overdue_count);
+        map.set(item.location_id, current);
+        return map;
+      }, new Map()).values())
+    : [];
   const assigneeLoads = canManage ? assignees.map((member: { user_id: string; email: string; role_name: string }) => ({ ...member, count: tasks.filter((task) => task.assigned_to === member.user_id && !["completed", "cancelled"].includes(task.status)).length })).filter((member: { count: number }) => member.count > 0).sort((a: { count: number }, b: { count: number }) => b.count - a.count) : [];
 
   return (
@@ -139,7 +151,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Activité des 14 derniers jours</CardTitle>
-          <CardDescription>Créations, tâches terminées et échéances dépassées — données de cet établissement.</CardDescription>
+          <CardDescription>Historique agrégé sur 14 jours par la base de données, sans limite de pagination. Données de cet établissement.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
@@ -159,9 +171,27 @@ export default async function TasksPage({ searchParams }: PageProps) {
               </div>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">L’historique commence à la date de création des tâches actuellement accessibles. Les tâches plus anciennes ou non chargées ne sont pas incluses.</p>
+          <p className="text-xs text-muted-foreground">Les retards sont reconstitués à la fin de chaque journée à partir des échéances et dates de clôture enregistrées.</p>
         </CardContent>
       </Card>
+      {canManage && locationComparisons.length > 1 ? (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Comparaison des établissements</CardTitle><CardDescription>Activité cumulée sur les 14 derniers jours pour les établissements auxquels vous avez accès.</CardDescription></CardHeader>
+          <CardContent className="space-y-3">
+            {locationComparisons.map((item: { location_id: string; location_name: string; created: number; completed: number; overdue: number }) => (
+              <div key={item.location_id} className="rounded-lg border p-3">
+                <p className="mb-2 font-medium">{item.location_name}</p>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div><p className="text-lg font-semibold tabular-nums">{item.created}</p><p className="text-xs text-muted-foreground">Créées</p></div>
+                  <div><p className="text-lg font-semibold tabular-nums">{item.completed}</p><p className="text-xs text-muted-foreground">Terminées</p></div>
+                  <div><p className="text-lg font-semibold tabular-nums">{item.overdue}</p><p className="text-xs text-muted-foreground">En retard</p></div>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
+
       {canManage && assigneeLoads.length > 0 ? (
         <Card>
           <CardHeader><CardTitle className="text-base">Répartition de la charge de travail</CardTitle><CardDescription>Nombre de tâches encore actives par membre de cet établissement.</CardDescription></CardHeader>
