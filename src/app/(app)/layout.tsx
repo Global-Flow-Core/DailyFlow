@@ -42,7 +42,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
   const canOpenLocations = allowedModuleSlugs.includes("locations");
   let unreadNotificationCount = 0;
   if (canOpenNotifications) {
-    const [connectCount, calendarCount] = await Promise.all([
+    const [connectCount, calendarCount, goalsCount] = await Promise.all([
       permissionCodes.has("connect.read")
         ? supabase.from("communication_notifications").select("id", { count: "exact", head: true })
             .eq("organization_id", activeOrganization.id).eq("recipient_id", user.id).is("read_at", null)
@@ -51,9 +51,14 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
         ? supabase.from("calendar_notifications").select("id", { count: "exact", head: true })
             .eq("organization_id", activeOrganization.id).eq("recipient_id", user.id).is("read_at", null)
         : Promise.resolve({ count: 0, error: null }),
+      permissionCodes.has("goals.read")
+        ? supabase.from("goal_notifications").select("id", { count: "exact", head: true })
+            .eq("organization_id", activeOrganization.id).eq("recipient_id", user.id).is("read_at", null)
+        : Promise.resolve({ count: 0, error: null }),
     ]);
     unreadNotificationCount = (connectCount.error ? 0 : connectCount.count ?? 0)
-      + (calendarCount.error ? 0 : calendarCount.count ?? 0);
+      + (calendarCount.error ? 0 : calendarCount.count ?? 0)
+      + (goalsCount.error ? 0 : goalsCount.count ?? 0);
   }
 
   return (
