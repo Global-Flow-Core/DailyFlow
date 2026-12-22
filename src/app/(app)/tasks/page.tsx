@@ -102,7 +102,10 @@ export default async function TasksPage({ searchParams }: PageProps) {
     throw new Error("Impossible de charger les tâches de cet établissement.");
   }
 
-  const tasks = tasksResult.data ?? [];\n  const taskTotal = tasksResult.count ?? 0;\n  const totalPages = Math.max(1, Math.ceil(taskTotal / pageSize));\n  const currentPage = Math.min(requestedPage, totalPages);
+  const tasks = tasksResult.data ?? [];
+  const taskTotal = tasksResult.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(taskTotal / pageSize));
+  const currentPage = Math.min(requestedPage, totalPages);
   const assignees = assigneesResult.data ?? [];
   type TaskOperationalSummary = {
     total_count: number;
