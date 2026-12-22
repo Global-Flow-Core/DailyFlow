@@ -114,7 +114,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
     overdue_count: number;
     urgent_count: number;
     progress_average: number;
-    assignees: { user_id: string; email: string; role_name: string; count: number }[];
+    assignees: { user_id: string; email: string; role_name: string; count: number; active_count: number; completed_count: number; overdue_count: number; total_count: number; completion_rate: number }[];
   };
   const summary = (summaryResult.data ?? {
     total_count: 0, active_count: 0, completed_count: 0, overdue_count: 0,
