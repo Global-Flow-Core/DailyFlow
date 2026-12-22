@@ -5,6 +5,7 @@ import { AlertTriangle, Bell, CheckCheck, MessageSquare, Vote } from "lucide-rea
 import { markAllCommunicationNotificationsRead, markCommunicationNotificationRead } from "@/app/actions/connect";
 import { markCalendarNotificationRead } from "@/app/actions/calendar";
 import { markGoalNotificationRead } from "@/app/actions/goals";
+import { markTaskNotificationRead } from "@/app/actions/tasks";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const canReadConnect = permissions.has("connect.read");
   const canReadCalendar = permissions.has("calendar.read");
   const canReadGoals = permissions.has("goals.read");
+  const canReadTasks = permissions.has("tasks.read");
   const [calendarResult, notificationsResult, unreadCountResult, goalNotificationsResult] = await Promise.all([
     canReadCalendar
       ? context.supabase.from("calendar_notifications")
@@ -97,22 +99,29 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
           .limit(50)
       : Promise.resolve({ data: [], error: null }),
   ]);
+  const taskNotificationsResult = canReadTasks
+    ? await context.supabase.from("task_notifications").select("id,title,message,notification_type,created_at,read_at,task_id").eq("organization_id", context.activeOrganization.id).eq("recipient_id", context.user.id).order("created_at", { ascending: false }).limit(50)
+    : { data: [], error: null };
+  const taskNotifications = taskNotificationsResult.data ?? [];
   const calendarNotifications = calendarResult.data ?? [];
   const goalNotifications = goalNotificationsResult.data ?? [];
   const unreadGoalNotifications = goalNotifications.filter((item) => !item.read_at).length;
+  const unreadTaskNotifications = taskNotifications.filter((item) => !item.read_at).length;
   const unreadCalendarCount = calendarNotifications.filter((item) => !item.read_at).length;
   const view = params.view === "unread" ? "unread" : "all";
   const visibleCalendarNotifications = view === "unread" ? calendarNotifications.filter((item) => !item.read_at) : calendarNotifications;
   const visibleGoalNotifications = view === "unread" ? goalNotifications.filter((item) => !item.read_at) : goalNotifications;
+  const visibleTaskNotifications = view === "unread" ? taskNotifications.filter((item) => !item.read_at) : taskNotifications;
   const priority = ["important", "polls", "messages"].includes(params.priority ?? "")
     ? params.priority!
     : "all";
-  const requestedCategory = ["calendar", "goals", "connect"].includes(params.category ?? "")
+  const requestedCategory = ["calendar", "goals", "connect", "tasks"].includes(params.category ?? "")
     ? params.category!
     : "all";
   const category = requestedCategory === "calendar" && !canReadCalendar
     || requestedCategory === "goals" && !canReadGoals
     || requestedCategory === "connect" && !canReadConnect
+    || requestedCategory === "tasks" && !canReadTasks
     ? "all"
     : requestedCategory;
 
@@ -166,10 +175,11 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Link href="/notifications?category=all&view=all" className={`rounded-xl border p-3 transition-colors hover:bg-muted/40 ${category === "all" ? "border-primary/40 bg-primary/[0.05]" : "bg-card"}`}>
-          <span className="block text-xs text-muted-foreground">Toutes les catégories</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{unreadCount + unreadCalendarCount + unreadGoalNotifications}</span><span className="text-xs text-muted-foreground">non lues</span>
+          <span className="block text-xs text-muted-foreground">Toutes les catégories</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{unreadCount + unreadCalendarCount + unreadGoalNotifications + unreadTaskNotifications}</span><span className="text-xs text-muted-foreground">non lues</span>
         </Link>
         {canReadCalendar ? <Link href="/notifications?category=calendar&view=all" className={`rounded-xl border p-3 transition-colors hover:bg-muted/40 ${category === "calendar" ? "border-primary/40 bg-primary/[0.05]" : "bg-card"}`}><span className="block text-xs text-muted-foreground">Calendrier</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{unreadCalendarCount}</span><span className="text-xs text-muted-foreground">rappels non lus</span></Link> : null}
         {canReadGoals ? <Link href="/notifications?category=goals&view=all" className={`rounded-xl border p-3 transition-colors hover:bg-muted/40 ${category === "goals" ? "border-primary/40 bg-primary/[0.05]" : "bg-card"}`}><span className="block text-xs text-muted-foreground">Objectifs</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{unreadGoalNotifications}</span><span className="text-xs text-muted-foreground">alertes non lues</span></Link> : null}
+        {canReadTasks ? <Link href="/notifications?category=tasks&view=all" className="rounded-xl border p-3 transition-colors hover:bg-muted/40"><span className="block text-xs text-muted-foreground">Tâches</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{unreadTaskNotifications}</span><span className="text-xs text-muted-foreground">alertes non lues</span></Link> : null}
         {canReadConnect ? <Link href="/notifications?category=connect&view=all" className={`rounded-xl border p-3 transition-colors hover:bg-muted/40 ${category === "connect" ? "border-primary/40 bg-primary/[0.05]" : "bg-card"}`}><span className="block text-xs text-muted-foreground">Messages et annonces</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{unreadCount}</span><span className="text-xs text-muted-foreground">notifications non lues</span></Link> : null}
       </div>
 
@@ -208,6 +218,26 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
         </Card>
       ) : null}
 
+      {category !== "connect" && category !== "calendar" && canReadTasks ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Rappels des tâches</CardTitle>
+            <CardDescription>{unreadTaskNotifications} alerte(s) non lue(s) concernant les tâches qui vous sont attribuées.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {visibleTaskNotifications.length ? visibleTaskNotifications.map((notification) => (
+              <div key={notification.id} className={notification.read_at ? "flex flex-col gap-3 rounded-xl border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between" : "flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/[0.04] p-4 sm:flex-row sm:items-center sm:justify-between"}>
+                <Link href="/tasks" className="min-w-0 flex-1 hover:underline">
+                  <span className="flex flex-wrap items-center gap-2 font-medium">{notification.title}{!notification.read_at ? <Badge variant="info">Nouveau</Badge> : null}<Badge variant={notification.notification_type === "task_overdue" ? "destructive" : "warning"}>{notification.notification_type === "task_overdue" ? "En retard" : "Échéance proche"}</Badge></span>
+                  <span className="mt-1 block text-sm text-muted-foreground">{notification.message}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{dateLabel(notification.created_at)}</span>
+                </Link>
+                {!notification.read_at ? <form action={markTaskNotificationRead}><input type="hidden" name="notification_id" value={notification.id} /><Button type="submit" size="sm" variant="outline">Marquer comme lu</Button></form> : <Badge variant="secondary">Lu</Badge>}
+              </div>
+            )) : <p className="py-4 text-center text-sm text-muted-foreground">Aucune alerte de tâche pour le moment.</p>}
+          </CardContent>
+        </Card>
+      ) : null}
       {category !== "connect" && canReadGoals ? (
         <Card>
           <CardHeader>
