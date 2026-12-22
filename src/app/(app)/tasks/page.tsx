@@ -93,7 +93,12 @@ export default async function TasksPage({ searchParams }: PageProps) {
   const assignees = assigneesResult.data ?? [];
   const activeTasks = tasks.filter((task) => !["completed", "cancelled"].includes(task.status));
   const completedTasks = tasks.filter((task) => task.status === "completed");
+  const now = Date.now();
+  const overdueTasks = activeTasks.filter((task) => task.due_at && new Date(task.due_at).getTime() < now);
+  const averageProgress = tasks.length ? Math.round(tasks.reduce((total, task) => total + Number(task.progress ?? 0), 0) / tasks.length) : 0;
+  const completionRate = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
   const timeZone = context.activeOrganization.timezone || "Africa/Abidjan";
+  const assigneeLoads = canManage ? assignees.map((member: { user_id: string; email: string; role_name: string }) => ({ ...member, count: tasks.filter((task) => task.assigned_to === member.user_id && !["completed", "cancelled"].includes(task.status)).length })).filter((member: { count: number }) => member.count > 0).sort((a: { count: number }, b: { count: number }) => b.count - a.count) : [];
 
   return (
     <div className="space-y-6">
@@ -107,11 +112,28 @@ export default async function TasksPage({ searchParams }: PageProps) {
       {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La progression de la tâche a été mise à jour.</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">À traiter</p><p className="text-2xl font-semibold tabular-nums">{activeTasks.length}</p></div><ClipboardList className="size-5 text-primary" /></CardContent></Card>
         <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">Terminées</p><p className="text-2xl font-semibold tabular-nums">{completedTasks.length}</p></div><CheckCircle2 className="size-5 text-primary" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">En retard</p><p className="text-2xl font-semibold tabular-nums">{overdueTasks.length}</p></div><CalendarClock className="size-5 text-destructive" /></CardContent></Card>
         <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">Urgentes</p><p className="text-2xl font-semibold tabular-nums">{activeTasks.filter((task) => task.priority === "urgent").length}</p></div><Flag className="size-5 text-destructive" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">Progression moyenne</p><p className="text-2xl font-semibold tabular-nums">{averageProgress}%</p></div><CheckCircle2 className="size-5 text-primary" /></CardContent></Card>
       </div>
+      <Card>
+        <CardHeader className="pb-3"><CardTitle className="text-base">Avancement des tâches</CardTitle><CardDescription>{completionRate}% des tâches sont terminées sur cet établissement.</CardDescription></CardHeader>
+        <CardContent className="space-y-2"><div className="h-3 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary transition-all" style={{ width: completionRate + "%" }} /></div><div className="flex justify-between text-xs text-muted-foreground"><span>{completedTasks.length} terminée(s)</span><span>{tasks.length} au total</span></div></CardContent>
+      </Card>
+      {canManage && assigneeLoads.length > 0 ? (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Répartition de la charge de travail</CardTitle><CardDescription>Nombre de tâches encore actives par membre de cet établissement.</CardDescription></CardHeader>
+          <CardContent className="space-y-4">
+            {assigneeLoads.map((member: { user_id: string; email: string; role_name: string; count: number }) => {
+              const maximum = Math.max(...assigneeLoads.map((item: { count: number }) => item.count), 1);
+              return <div key={member.user_id} className="space-y-1.5"><div className="flex items-center justify-between gap-3 text-sm"><span className="truncate">{member.email}</span><span className="shrink-0 text-xs tabular-nums text-muted-foreground">{member.count} tâche(s)</span></div><div className="h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary/80" style={{ width: (member.count / maximum * 100) + "%" }} /></div></div>;
+            })}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {canManage ? (
         <Card>
