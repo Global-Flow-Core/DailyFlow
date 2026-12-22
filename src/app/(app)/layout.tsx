@@ -71,6 +71,9 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
         soundEnabled={savedAppearance?.message_sound_enabled ?? true}
         sound={(savedAppearance?.message_sound ?? "chime") as MessageSound}
         volume={savedAppearance?.message_sound_volume ?? 65}
+        canReadConnect={permissionCodes.has("connect.read")}
+        canReadCalendar={permissionCodes.has("calendar.read")}
+        canReadGoals={permissionCodes.has("goals.read")}
       />
     ) : null}
     <div className="flex min-h-screen">
