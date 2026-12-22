@@ -13,6 +13,7 @@ export function NotificationBell({
   includeGoalNotifications = false,
   includeCommunicationNotifications = false,
   includeCalendarNotifications = false,
+  includeTaskNotifications = false,
 }: {
   initialCount: number;
   organizationId: string;
@@ -20,6 +21,7 @@ export function NotificationBell({
   includeGoalNotifications?: boolean;
   includeCommunicationNotifications?: boolean;
   includeCalendarNotifications?: boolean;
+  includeTaskNotifications?: boolean;
 }) {
   const scope = organizationId + ":" + userId;
   const [countState, setCountState] = useState({ scope, count: initialCount });
@@ -31,7 +33,7 @@ export function NotificationBell({
     let active = true;
 
     const refreshCount = async () => {
-      const [connect, calendar, goals] = await Promise.all([
+      const [connect, calendar, goals, tasks] = await Promise.all([
         includeCommunicationNotifications
           ? supabase.from("communication_notifications").select("id", { count: "exact", head: true })
               .eq("organization_id", organizationId).eq("recipient_id", userId).is("read_at", null)
@@ -44,11 +46,12 @@ export function NotificationBell({
           ? supabase.from("goal_notifications").select("id", { count: "exact", head: true })
               .eq("organization_id", organizationId).eq("recipient_id", userId).is("read_at", null)
           : Promise.resolve({ count: 0, error: null }),
+        includeTaskNotifications ? supabase.from("task_notifications").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("recipient_id", userId).is("read_at", null) : Promise.resolve({ count: 0, error: null }),
       ]);
-      if (!active || connect.error || calendar.error || goals.error) return;
+      if (!active || connect.error || calendar.error || goals.error || tasks.error) return;
       setCountState({
         scope: currentScope,
-        count: (connect.count ?? 0) + (calendar.count ?? 0) + (goals.count ?? 0),
+        count: (connect.count ?? 0) + (calendar.count ?? 0) + (goals.count ?? 0) + (tasks.count ?? 0),
       });
     };
 
@@ -57,6 +60,7 @@ export function NotificationBell({
       ...(includeCommunicationNotifications ? ["communication_notifications"] : []),
       ...(includeCalendarNotifications ? ["calendar_notifications"] : []),
       ...(includeGoalNotifications ? ["goal_notifications"] : []),
+      ...(includeTaskNotifications ? ["task_notifications"] : []),
     ];
     for (const table of tables) {
       for (const event of ["INSERT", "UPDATE"] as const) {
@@ -79,7 +83,7 @@ export function NotificationBell({
       active = false;
       void supabase.removeChannel(channel);
     };
-  }, [includeCalendarNotifications, includeCommunicationNotifications, includeGoalNotifications, organizationId, userId]);
+  }, [includeCalendarNotifications, includeCommunicationNotifications, includeGoalNotifications, includeTaskNotifications, organizationId, userId]);
 
   return (
     <Link
