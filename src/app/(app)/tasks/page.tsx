@@ -1,0 +1,190 @@
+import type { Metadata } from "next";
+import { CalendarClock, CheckCircle2, ClipboardList, Flag, UserRound } from "lucide-react";
+
+import { createTask, updateAssignedTask } from "@/app/actions/tasks";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { getUserPermissionCodes, requireModuleReadPermission } from "@/lib/permissions";
+import { getActiveBusinessContext } from "@/lib/supabase/active-context";
+
+export const metadata: Metadata = { title: "Tâches" };
+
+type PageProps = { searchParams?: Promise<{ success?: string; error?: string }> };
+
+const statusLabels: Record<string, string> = {
+  todo: "À faire",
+  in_progress: "En cours",
+  blocked: "Bloquée",
+  completed: "Terminée",
+  cancelled: "Annulée",
+};
+const priorityLabels: Record<string, string> = {
+  low: "Basse",
+  normal: "Normale",
+  high: "Élevée",
+  urgent: "Urgente",
+};
+const priorityVariants: Record<string, "secondary" | "outline" | "warning" | "destructive"> = {
+  low: "secondary",
+  normal: "outline",
+  high: "warning",
+  urgent: "destructive",
+};
+const errors: Record<string, string> = {
+  "no-location": "Sélectionnez un établissement avant de créer ou consulter les tâches.",
+  forbidden: "Votre rôle ne permet pas cette opération.",
+  invalid: "Vérifiez les informations saisies.",
+  member: "Le responsable sélectionné n'est plus membre actif de l'entreprise.",
+  location: "Le responsable sélectionné n'a pas accès à cet établissement.",
+  save: "La tâche n'a pas pu être créée. Réessayez.",
+  update: "La progression n'a pas pu être enregistrée.",
+};
+
+function dateLabel(value: string, timeZone: string) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(new Date(value));
+}
+
+export default async function TasksPage({ searchParams }: PageProps) {
+  await requireModuleReadPermission("tasks");
+  const [context, params] = await Promise.all([
+    getActiveBusinessContext(),
+    searchParams ?? Promise.resolve({} as NonNullable<Awaited<PageProps["searchParams"]>>),
+  ]);
+  const permissions = await getUserPermissionCodes(
+    context.supabase, context.activeOrganization.id, context.user.id,
+  );
+  const canManage = permissions.has("tasks.manage");
+  const canUpdateAssigned = permissions.has("tasks.update_assigned");
+
+  if (!context.activeLocation) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Tâches" description="Organisez le travail et suivez les missions de chaque établissement." />
+        <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">
+          Aucun établissement sélectionné. Choisissez un établissement pour afficher ses tâches.
+        </CardContent></Card>
+      </div>
+    );
+  }
+
+  const [tasksResult, assigneesResult] = await Promise.all([
+    context.supabase.from("tasks")
+      .select("id,title,description,status,priority,progress,due_at,assigned_to,created_at")
+      .eq("organization_id", context.activeOrganization.id)
+      .eq("location_id", context.activeLocation.id)
+      .order("due_at", { ascending: true, nullsFirst: false })
+      .limit(100),
+    canManage
+      ? context.supabase.rpc("list_task_assignees", { p_organization_id: context.activeOrganization.id })
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (tasksResult.error || assigneesResult.error) {
+    throw new Error("Impossible de charger les tâches de cet établissement.");
+  }
+
+  const tasks = tasksResult.data ?? [];
+  const assignees = assigneesResult.data ?? [];
+  const activeTasks = tasks.filter((task) => !["completed", "cancelled"].includes(task.status));
+  const completedTasks = tasks.filter((task) => task.status === "completed");
+  const timeZone = context.activeOrganization.timezone || "Africa/Abidjan";
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Tâches"
+        description={`Suivi du travail — ${context.activeLocation.name}`}
+        badge={<Badge variant="outline">{tasks.length} tâche(s)</Badge>}
+      />
+
+      {params.success === "created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La tâche a été créée et attribuée.</p> : null}
+      {params.success === "updated" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La progression de la tâche a été mise à jour.</p> : null}
+      {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">À traiter</p><p className="text-2xl font-semibold tabular-nums">{activeTasks.length}</p></div><ClipboardList className="size-5 text-primary" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">Terminées</p><p className="text-2xl font-semibold tabular-nums">{completedTasks.length}</p></div><CheckCircle2 className="size-5 text-primary" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">Urgentes</p><p className="text-2xl font-semibold tabular-nums">{activeTasks.filter((task) => task.priority === "urgent").length}</p></div><Flag className="size-5 text-destructive" /></CardContent></Card>
+      </div>
+
+      {canManage ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Créer et attribuer une tâche</CardTitle>
+            <CardDescription>Seuls les membres actifs ayant accès à cet établissement peuvent être sélectionnés.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {assignees.length === 0 ? <p className="text-sm text-muted-foreground">Aucun membre actif à qui attribuer une tâche.</p> : (
+              <form action={createTask} className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">Titre
+                  <Input name="title" required minLength={2} maxLength={140} placeholder="Ex. Réceptionner la livraison" />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">Description
+                  <textarea name="description" maxLength={2000} rows={3} className="rounded-lg border border-input bg-background px-3 py-2 text-sm" placeholder="Précisez le travail attendu…" />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">Responsable
+                  <select name="assigned_to" required defaultValue="" className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
+                    <option value="" disabled>Choisir un membre</option>
+                    {assignees.map((member: { user_id: string; email: string; role_name: string }) => (
+                      <option key={member.user_id} value={member.user_id}>{member.email} — {member.role_name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">Priorité
+                  <select name="priority" defaultValue="normal" className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
+                    <option value="low">Basse</option><option value="normal">Normale</option><option value="high">Élevée</option><option value="urgent">Urgente</option>
+                  </select>
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">Échéance
+                  <Input name="due_at" type="datetime-local" />
+                </label>
+                <div className="flex items-end"><Button type="submit">Créer la tâche</Button></div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Liste des tâches</h2><span className="text-xs text-muted-foreground">Données limitées à vos permissions</span></div>
+        {tasks.length === 0 ? (
+          <Card><CardContent className="flex flex-col items-center gap-2 p-8 text-center"><ClipboardList className="size-8 text-muted-foreground" /><p className="font-medium">Aucune tâche pour le moment</p><p className="text-sm text-muted-foreground">Les tâches qui vous sont attribuées apparaîtront ici.</p></CardContent></Card>
+        ) : tasks.map((task) => (
+          <Card key={task.id}>
+            <CardContent className="space-y-3 p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1"><h3 className="font-semibold">{task.title}</h3>{task.description ? <p className="text-sm text-muted-foreground">{task.description}</p> : null}</div>
+                <div className="flex flex-wrap gap-2"><Badge variant={priorityVariants[task.priority] ?? "outline"}>{priorityLabels[task.priority] ?? task.priority}</Badge><Badge variant={task.status === "completed" ? "success" : "outline"}>{statusLabels[task.status] ?? task.status}</Badge></div>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1"><UserRound className="size-3.5" />{task.assigned_to === context.user.id ? "Attribuée à vous" : "Attribuée à un membre"}</span>
+                {task.due_at ? <span className="inline-flex items-center gap-1"><CalendarClock className="size-3.5" />Échéance : {dateLabel(task.due_at, timeZone)}</span> : null}
+              </div>
+              <div className="space-y-1.5"><div className="flex justify-between text-xs text-muted-foreground"><span>Progression</span><span className="tabular-nums">{task.progress}%</span></div><div className="h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${task.progress}%` }} /></div></div>
+              {canUpdateAssigned && task.assigned_to === context.user.id && !["completed", "cancelled"].includes(task.status) ? (
+                <form action={updateAssignedTask} className="flex flex-wrap items-end gap-2 border-t pt-3">
+                  <input type="hidden" name="task_id" value={task.id} />
+                  <label className="grid gap-1 text-xs font-medium">Statut
+                    <select name="status" defaultValue={task.status} className="h-9 rounded-lg border border-input bg-background px-2 text-sm">
+                      <option value="todo">À faire</option><option value="in_progress">En cours</option><option value="blocked">Bloquée</option><option value="completed">Terminée</option>
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-xs font-medium">Progression (%)
+                    <Input name="progress" type="number" min={0} max={100} step={1} defaultValue={task.progress} className="h-9 w-28" />
+                  </label>
+                  <Button type="submit" size="sm" variant="outline">Enregistrer</Button>
+                </form>
+              ) : null}
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+    </div>
+  );
+}
