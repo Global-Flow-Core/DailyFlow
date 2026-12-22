@@ -17,12 +17,18 @@ export function NotificationRealtimeSync({
   soundEnabled,
   sound,
   volume,
+  canReadConnect,
+  canReadCalendar,
+  canReadGoals,
 }: {
   organizationId: string;
   userId: string;
   soundEnabled: boolean;
   sound: MessageSound;
   volume: number;
+  canReadConnect: boolean;
+  canReadCalendar: boolean;
+  canReadGoals: boolean;
 }) {
   const [messageAlert, setMessageAlert] = useState(false);
   const [calendarAlert, setCalendarAlert] = useState<string | null>(null);
@@ -36,9 +42,10 @@ export function NotificationRealtimeSync({
     const unlockAudio = () => unlockMessageAudio();
     window.addEventListener("pointerdown", unlockAudio, { once: true });
     window.addEventListener("keydown", unlockAudio, { once: true });
-    const channel = supabase
-      .channel(`dailyflow-notifications:${organizationId}:${userId}`)
-      .on(
+    const channel = supabase.channel(`dailyflow-notifications:${organizationId}:${userId}`);
+
+    if (canReadConnect) {
+      channel.on(
         "postgres_changes",
         {
           event: "INSERT",
@@ -52,20 +59,18 @@ export function NotificationRealtimeSync({
             recipient_id?: string;
             notification_type?: string;
           };
-          if (
-            notification.organization_id === organizationId &&
-            notification.recipient_id === userId
-          ) {
-            if (notification.notification_type === "new_message") {
-              setMessageAlert(true);
-              if (messageTimeout) clearTimeout(messageTimeout);
-              messageTimeout = setTimeout(() => setMessageAlert(false), 6500);
-              if (soundEnabled) playMessageSound(sound, volume);
-            }
+          if (notification.organization_id === organizationId && notification.recipient_id === userId && notification.notification_type === "new_message") {
+            setMessageAlert(true);
+            if (messageTimeout) clearTimeout(messageTimeout);
+            messageTimeout = setTimeout(() => setMessageAlert(false), 6500);
+            if (soundEnabled) playMessageSound(sound, volume);
           }
         },
-      )
-      .on(
+      );
+    }
+
+    if (canReadCalendar) {
+      channel.on(
         "postgres_changes",
         {
           event: "INSERT",
@@ -88,13 +93,15 @@ export function NotificationRealtimeSync({
               });
             }
             if (calendarTimeout) clearTimeout(calendarTimeout);
-      if (goalTimeout) clearTimeout(goalTimeout);
             calendarTimeout = setTimeout(() => setCalendarAlert(null), 8000);
             if (soundEnabled) playMessageSound(sound, volume);
           }
         },
-      )
-      .on(
+      );
+    }
+
+    if (canReadGoals) {
+      channel.on(
         "postgres_changes",
         {
           event: "INSERT",
@@ -115,8 +122,10 @@ export function NotificationRealtimeSync({
             if (soundEnabled) playMessageSound(sound, volume);
           }
         },
-      )
-      .subscribe();
+      );
+    }
+
+    channel.subscribe();
 
     return () => {
       if (messageTimeout) clearTimeout(messageTimeout);
@@ -125,7 +134,7 @@ export function NotificationRealtimeSync({
       window.removeEventListener("keydown", unlockAudio);
       void supabase.removeChannel(channel);
     };
-  }, [organizationId, userId, soundEnabled, sound, volume]);
+  }, [organizationId, userId, soundEnabled, sound, volume, canReadConnect, canReadCalendar, canReadGoals]);
 
   return messageAlert || calendarAlert || goalAlert ? (
     <div className="fixed inset-x-3 top-16 z-50 flex items-start gap-3 rounded-xl border border-primary/30 bg-card p-4 shadow-xl sm:inset-x-auto sm:right-4 sm:top-20 sm:w-full sm:max-w-sm" role="status" aria-live="polite">
