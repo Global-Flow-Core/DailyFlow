@@ -84,6 +84,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
           activeLocationId={activeLocation?.id}
           unreadNotificationCount={unreadNotificationCount}
           canOpenNotifications={canOpenNotifications}
+          canReadGoalNotifications={permissionCodes.has("goals.read")}
           canOpenLocations={canOpenLocations}
           organizationId={activeOrganization.id}
           userId={user.id}
