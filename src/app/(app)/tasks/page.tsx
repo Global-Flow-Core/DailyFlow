@@ -61,7 +61,9 @@ export default async function TasksPage({ searchParams }: PageProps) {
     context.supabase, context.activeOrganization.id, context.user.id,
   );
   const canManage = permissions.has("tasks.manage");
-  const canUpdateAssigned = permissions.has("tasks.update_assigned");\n  const requestedPage = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);\n  const pageSize = 50;
+  const canUpdateAssigned = permissions.has("tasks.update_assigned");
+  const requestedPage = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+  const pageSize = 50;
 
   if (!context.activeLocation) {
     return (
