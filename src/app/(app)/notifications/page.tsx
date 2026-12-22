@@ -107,9 +107,14 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const priority = ["important", "polls", "messages"].includes(params.priority ?? "")
     ? params.priority!
     : "all";
-  const category = ["calendar", "goals", "connect"].includes(params.category ?? "")
+  const requestedCategory = ["calendar", "goals", "connect"].includes(params.category ?? "")
     ? params.category!
     : "all";
+  const category = requestedCategory === "calendar" && !canReadCalendar
+    || requestedCategory === "goals" && !canReadGoals
+    || requestedCategory === "connect" && !canReadConnect
+    ? "all"
+    : requestedCategory;
 
   const notificationsUnavailable = Boolean(notificationsResult.error || unreadCountResult.error);
   const allNotifications = notificationsResult.error ? [] : notificationsResult.data ?? [];
