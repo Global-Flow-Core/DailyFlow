@@ -80,7 +80,8 @@ export default async function TasksPage({ searchParams }: PageProps) {
       .eq("organization_id", context.activeOrganization.id)
       .eq("location_id", context.activeLocation.id)
       .order("due_at", { ascending: true, nullsFirst: false })
-      .limit(100),
+      .order("created_at", { ascending: false })
+      .range((requestedPage - 1) * pageSize, requestedPage * pageSize - 1),
     canManage
       ? context.supabase.rpc("list_task_assignees", { p_organization_id: context.activeOrganization.id })
       : Promise.resolve({ data: [], error: null }),
@@ -260,7 +261,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
       ) : null}
 
       <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Liste des tâches</h2><span className="text-xs text-muted-foreground">Données limitées à vos permissions</span></div>
+        <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Liste des tâches</h2><span className="text-xs text-muted-foreground">{taskTotal} tâche(s) — page {currentPage} sur {totalPages}</span></div>
         {tasks.length === 0 ? (
           <Card><CardContent className="flex flex-col items-center gap-2 p-8 text-center"><ClipboardList className="size-8 text-muted-foreground" /><p className="font-medium">Aucune tâche pour le moment</p><p className="text-sm text-muted-foreground">Les tâches qui vous sont attribuées apparaîtront ici.</p></CardContent></Card>
         ) : tasks.map((task) => (
@@ -292,6 +293,13 @@ export default async function TasksPage({ searchParams }: PageProps) {
             </CardContent>
           </Card>
         ))}
+        {totalPages > 1 ? (
+          <nav aria-label="Pagination des tâches" className="flex items-center justify-between gap-3 border-t pt-4">
+            {currentPage > 1 ? <a href={"/tasks?page=" + (currentPage - 1)} className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent">Page précédente</a> : <span />}
+            <span className="text-xs text-muted-foreground">Page {currentPage} / {totalPages}</span>
+            {currentPage < totalPages ? <a href={"/tasks?page=" + (currentPage + 1)} className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent">Page suivante</a> : <span />}
+          </nav>
+        ) : null}
       </section>
     </div>
   );
