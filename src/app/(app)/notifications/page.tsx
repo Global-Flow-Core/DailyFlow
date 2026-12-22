@@ -101,9 +101,9 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const goalNotifications = goalNotificationsResult.data ?? [];
   const unreadGoalNotifications = goalNotifications.filter((item) => !item.read_at).length;
   const unreadCalendarCount = calendarNotifications.filter((item) => !item.read_at).length;
+  const view = params.view === "unread" ? "unread" : "all";
   const visibleCalendarNotifications = view === "unread" ? calendarNotifications.filter((item) => !item.read_at) : calendarNotifications;
   const visibleGoalNotifications = view === "unread" ? goalNotifications.filter((item) => !item.read_at) : goalNotifications;
-  const view = params.view === "unread" ? "unread" : "all";
   const priority = ["important", "polls", "messages"].includes(params.priority ?? "")
     ? params.priority!
     : "all";
