@@ -176,4 +176,31 @@ revoke all on function public.update_assigned_task(uuid,text,smallint) from publ
 grant execute on function public.create_task(uuid,uuid,text,text,text,timestamptz,uuid) to authenticated;
 grant execute on function public.update_assigned_task(uuid,text,smallint) to authenticated;
 
+create or replace function public.list_task_assignees(p_organization_id uuid)
+returns table(user_id uuid,email text,role_name text)
+language plpgsql
+stable
+security definer
+set search_path=''
+as $function$
+begin
+  if (select auth.uid()) is null then
+    raise exception 'authentication_required' using errcode='28000';
+  end if;
+  if not private.has_permission(p_organization_id,'tasks.manage') then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  return query
+    select m.user_id,coalesce(nullif(u.email,''),'Compte DailyFlow'),
+           coalesce(r.name,'Membre')
+    from public.organization_members m
+    join auth.users u on u.id=m.user_id
+    left join public.roles r on r.id=m.role_id
+    where m.organization_id=p_organization_id and m.status='active'
+    order by coalesce(nullif(u.email,''),'Compte DailyFlow');
+end;
+$function$;
+revoke all on function public.list_task_assignees(uuid) from public,anon;
+grant execute on function public.list_task_assignees(uuid) to authenticated;
+
 commit;
