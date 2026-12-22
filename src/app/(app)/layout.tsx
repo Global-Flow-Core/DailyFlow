@@ -42,7 +42,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
   const canOpenLocations = allowedModuleSlugs.includes("locations");
   let unreadNotificationCount = 0;
   if (canOpenNotifications) {
-    const [connectCount, calendarCount, goalsCount] = await Promise.all([
+    const [connectCount, calendarCount, goalsCount, tasksCount] = await Promise.all([
       permissionCodes.has("connect.read")
         ? supabase.from("communication_notifications").select("id", { count: "exact", head: true })
             .eq("organization_id", activeOrganization.id).eq("recipient_id", user.id).is("read_at", null)
@@ -55,16 +55,18 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
         ? supabase.from("goal_notifications").select("id", { count: "exact", head: true })
             .eq("organization_id", activeOrganization.id).eq("recipient_id", user.id).is("read_at", null)
         : Promise.resolve({ count: 0, error: null }),
+      permissionCodes.has("tasks.read") ? supabase.from("task_notifications").select("id", { count: "exact", head: true }).eq("organization_id", activeOrganization.id).eq("recipient_id", user.id).is("read_at", null) : Promise.resolve({ count: 0, error: null }),
     ]);
     unreadNotificationCount = (connectCount.error ? 0 : connectCount.count ?? 0)
       + (calendarCount.error ? 0 : calendarCount.count ?? 0)
-      + (goalsCount.error ? 0 : goalsCount.count ?? 0);
+      + (goalsCount.error ? 0 : goalsCount.count ?? 0)
+      + (tasksCount.error ? 0 : tasksCount.count ?? 0);
   }
 
   return (
     <UserAppearanceProvider preferences={appearance}>
     {permissionCodes.has("calendar.read") ? <CalendarReminderScheduler organizationId={activeOrganization.id} /> : null}
-    {canOpenNotifications && (permissionCodes.has("connect.read") || permissionCodes.has("calendar.read") || permissionCodes.has("goals.read")) ? (
+    {canOpenNotifications && (permissionCodes.has("connect.read") || permissionCodes.has("calendar.read") || permissionCodes.has("goals.read") || permissionCodes.has("tasks.read")) ? (
       <NotificationRealtimeSync
         organizationId={activeOrganization.id}
         userId={user.id}
@@ -74,6 +76,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
         canReadConnect={permissionCodes.has("connect.read")}
         canReadCalendar={permissionCodes.has("calendar.read")}
         canReadGoals={permissionCodes.has("goals.read")}
+        canReadTasks={permissionCodes.has("tasks.read")}
       />
     ) : null}
     <div className="flex min-h-screen">
@@ -90,6 +93,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
           canReadGoalNotifications={permissionCodes.has("goals.read")}
           canReadConnectNotifications={permissionCodes.has("connect.read")}
           canReadCalendarNotifications={permissionCodes.has("calendar.read")}
+          canReadTaskNotifications={permissionCodes.has("tasks.read")}
           canOpenLocations={canOpenLocations}
           organizationId={activeOrganization.id}
           userId={user.id}
