@@ -87,3 +87,24 @@ export async function updateAssignedTask(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/tasks?success=updated");
 }
+
+
+export async function markTaskNotificationRead(formData: FormData) {
+  const context = await getActiveBusinessContext();
+  const notificationId = value(formData, "notification_id");
+  if (!/^[0-9a-f-]{36}$/i.test(notificationId)) redirect("/notifications?error=invalid");
+  const permissions = await getUserPermissionCodes(
+    context.supabase, context.activeOrganization.id, context.user.id,
+  );
+  if (!permissions.has("tasks.read")) redirect("/notifications?error=forbidden");
+  const { error } = await context.supabase
+    .from("task_notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("id", notificationId)
+    .eq("organization_id", context.activeOrganization.id)
+    .eq("recipient_id", context.user.id)
+    .is("read_at", null);
+  if (error) redirect("/notifications?error=save");
+  revalidatePath("/notifications");
+  revalidatePath("/");
+}
