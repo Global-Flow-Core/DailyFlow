@@ -12,7 +12,7 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Tâches" };
 
-type PageProps = { searchParams?: Promise<{ success?: string; error?: string; page?: string }> };
+type PageProps = { searchParams?: Promise<{ success?: string; error?: string; page?: string; days?: string }> };
 
 const statusLabels: Record<string, string> = {
   todo: "À faire",
@@ -64,6 +64,10 @@ export default async function TasksPage({ searchParams }: PageProps) {
   const canUpdateAssigned = permissions.has("tasks.update_assigned");
   const requestedPage = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
   const pageSize = 50;
+  const allowedPeriods = [7, 14, 30, 90] as const;
+  const requestedDays = Number.parseInt(params.days ?? "14", 10);
+  const analyticsDays = allowedPeriods.includes(requestedDays as (typeof allowedPeriods)[number])
+    ? requestedDays : 14;
 
   if (!context.activeLocation) {
     return (
@@ -89,7 +93,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
       : Promise.resolve({ data: [], error: null }),
     context.supabase.rpc("get_task_analytics", {
       p_organization_id: context.activeOrganization.id,
-      p_days: 14,
+      p_days: analyticsDays,
       p_timezone: context.activeOrganization.timezone || "Africa/Abidjan",
     }),
     context.supabase.rpc("get_task_operational_summary", {
@@ -174,10 +178,18 @@ export default async function TasksPage({ searchParams }: PageProps) {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Activité des 14 derniers jours</CardTitle>
-          <CardDescription>Historique agrégé sur 14 jours par la base de données, sans limite de pagination. Données de cet établissement.</CardDescription>
+          <CardTitle className="text-base">Activité des {analyticsDays} derniers jours</CardTitle>
+          <CardDescription>Historique agrégé sur {analyticsDays} jours par la base de données, sans limite de pagination. Données de cet établissement.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">Période d’analyse</p>
+            <nav aria-label="Période du graphique" className="flex flex-wrap gap-1">
+              {allowedPeriods.map((days) => (
+                <a key={days} href={"/tasks?days=" + days} aria-current={analyticsDays === days ? "page" : undefined} className={analyticsDays === days ? "rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground" : "rounded-md border px-3 py-1.5 text-xs hover:bg-accent"}>{days} j</a>
+              ))}
+            </nav>
+          </div>
           <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-primary" />Créées</span>
             <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-emerald-500" />Terminées</span>
@@ -200,7 +212,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
       </Card>
       {canManage && locationComparisons.length > 1 ? (
         <Card>
-          <CardHeader><CardTitle className="text-base">Comparaison des établissements</CardTitle><CardDescription>Activité cumulée sur les 14 derniers jours pour les établissements auxquels vous avez accès.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-base">Comparaison des établissements</CardTitle><CardDescription>Activité cumulée sur {analyticsDays} jours pour les établissements auxquels vous avez accès.</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             {locationComparisons.map((item) => (
               <div key={item.location_id} className="rounded-lg border p-3">
