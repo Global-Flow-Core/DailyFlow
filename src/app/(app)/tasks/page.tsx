@@ -89,6 +89,11 @@ export default async function TasksPage({ searchParams }: PageProps) {
       p_days: 14,
       p_timezone: context.activeOrganization.timezone || "Africa/Abidjan",
     }),
+    context.supabase.rpc("get_task_operational_summary", {
+      p_organization_id: context.activeOrganization.id,
+      p_location_id: context.activeLocation.id,
+      p_timezone: context.activeOrganization.timezone || "Africa/Abidjan",
+    }),
   ]);
   if (tasksResult.error || assigneesResult.error || analyticsResult.error || summaryResult.error) {
     throw new Error("Impossible de charger les tâches de cet établissement.");
@@ -96,12 +101,23 @@ export default async function TasksPage({ searchParams }: PageProps) {
 
   const tasks = tasksResult.data ?? [];
   const assignees = assigneesResult.data ?? [];
-  const activeTasks = tasks.filter((task) => !["completed", "cancelled"].includes(task.status));
-  const completedTasks = tasks.filter((task) => task.status === "completed");
+  type TaskOperationalSummary = {
+    total_count: number;
+    active_count: number;
+    completed_count: number;
+    overdue_count: number;
+    urgent_count: number;
+    progress_average: number;
+    assignees: { user_id: string; email: string; role_name: string; count: number }[];
+  };
+  const summary = (summaryResult.data ?? {
+    total_count: 0, active_count: 0, completed_count: 0, overdue_count: 0,
+    urgent_count: 0, progress_average: 0, assignees: [],
+  }) as TaskOperationalSummary;
   const timeZone = context.activeOrganization.timezone || "Africa/Abidjan";
-  const overdueTasks = activeTasks.filter((task) => task.due_at && task.due_at.slice(0, 10) < today);
-  const averageProgress = tasks.length ? Math.round(tasks.reduce((total, task) => total + Number(task.progress ?? 0), 0) / tasks.length) : 0;
-  const completionRate = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
+  const completionRate = summary.total_count
+    ? Math.round((summary.completed_count / summary.total_count) * 100)
+    : 0;
   type TaskAnalyticsRow = { activity_date: string; location_id: string; location_name: string; created_count: number; completed_count: number; overdue_count: number };
   type LocationComparison = { location_id: string; location_name: string; created: number; completed: number; overdue: number };
   const analyticsRows = (analyticsResult.data ?? []) as TaskAnalyticsRow[];
