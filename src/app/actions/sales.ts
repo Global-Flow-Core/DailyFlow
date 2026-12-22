@@ -141,23 +141,10 @@ export async function completeSale(formData: FormData) {
     redirect("/sales?error=forbidden");
   }
 
-  const { data: sale, error: saleError } = await context.supabase
-    .from("sales")
-    .select("id")
-    .eq("id", saleId)
-    .eq("organization_id", context.activeOrganization.id)
-    .eq("location_id", context.activeLocation.id)
-    .eq("status", "draft")
-    .maybeSingle();
-
-  if (saleError || !sale) {
-    redirect("/sales?error=invalid-items");
-  }
-
   const { error } = await context.supabase.rpc("complete_sale", {
     p_organization_id: context.activeOrganization.id,
     p_location_id: context.activeLocation.id,
-    p_sale_id: sale.id,
+    p_sale_id: saleId,
     p_payment_amount_minor: 0,
     p_payment_method: null,
     p_payment_reference: null,
