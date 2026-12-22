@@ -19,12 +19,12 @@ import {
 const REQUIRED_SLUGS = [
   "dashboard", "calendar", "sales", "products", "categories", "stock", "customers", "suppliers",
   "invoices", "quotes", "finances", "expenses", "revenues", "budgets", "locations", "members", "employees",
-  "permissions", "reports", "assistant", "notifications", "settings", "subscription", "connect", "goals", "hr", "myhr", "contracts", "career", "recruitment",
+  "permissions", "reports", "assistant", "notifications", "settings", "subscription", "connect", "goals", "hr", "myhr", "contracts", "career", "recruitment", "tasks",
 ];
 
 describe("configuration des modules", () => {
   it("contient tous les modules du cahier des charges", () => {
-    expect(MODULES).toHaveLength(30);
+    expect(MODULES).toHaveLength(31);
     expect(MODULES.map((m) => m.slug).sort()).toEqual([...REQUIRED_SLUGS].sort());
   });
 
@@ -52,7 +52,7 @@ describe("configuration des modules", () => {
   });
 
   it("exclut le tableau de bord des pages « en préparation »", () => {
-    expect(PLACEHOLDER_MODULES).toHaveLength(29);
+    expect(PLACEHOLDER_MODULES).toHaveLength(30);
     expect(PLACEHOLDER_MODULES.some((m) => m.slug === "dashboard")).toBe(false);
   });
 
