@@ -80,7 +80,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
     );
   }
 
-  const [tasksResult, assigneesResult, analyticsResult, summaryResult] = await Promise.all([
+  const [tasksResult, assigneesResult, analyticsResult, summaryResult, periodComparisonResult] = await Promise.all([
     context.supabase.from("tasks")
       .select("id,title,description,status,priority,progress,due_at,assigned_to,created_at,completed_at", { count: "exact" })
       .eq("organization_id", context.activeOrganization.id)
@@ -101,8 +101,14 @@ export default async function TasksPage({ searchParams }: PageProps) {
       p_location_id: context.activeLocation.id,
       p_timezone: context.activeOrganization.timezone || "Africa/Abidjan",
     }),
+    context.supabase.rpc("get_task_analytics_period_comparison", {
+      p_organization_id: context.activeOrganization.id,
+      p_location_id: context.activeLocation.id,
+      p_days: analyticsDays,
+      p_timezone: context.activeOrganization.timezone || "Africa/Abidjan",
+    }),
   ]);
-  if (tasksResult.error || assigneesResult.error || analyticsResult.error || summaryResult.error) {
+  if (tasksResult.error || assigneesResult.error || analyticsResult.error || summaryResult.error || periodComparisonResult.error) {
     throw new Error("Impossible de charger les tâches de cet établissement.");
   }
 
@@ -124,6 +130,12 @@ export default async function TasksPage({ searchParams }: PageProps) {
     total_count: 0, active_count: 0, completed_count: 0, overdue_count: 0,
     urgent_count: 0, progress_average: 0, assignees: [],
   }) as TaskOperationalSummary;
+  type PeriodComparison = { days: number; current: { created: number; completed: number }; previous: { created: number; completed: number }; change: { created_percent: number | null; completed_percent: number | null } };
+  const periodComparison = (periodComparisonResult.data ?? {
+    days: analyticsDays, current: { created: 0, completed: 0 },
+    previous: { created: 0, completed: 0 }, change: { created_percent: null, completed_percent: null },
+  }) as PeriodComparison;
+  const formatChange = (value: number | null) => value === null ? "Pas de référence" : (value > 0 ? "+" : "") + value.toLocaleString("fr-FR") + "%";
   const timeZone = context.activeOrganization.timezone || "Africa/Abidjan";
   const completionRate = summary.total_count
     ? Math.round((summary.completed_count / summary.total_count) * 100)
@@ -175,6 +187,26 @@ export default async function TasksPage({ searchParams }: PageProps) {
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-base">Avancement des tâches</CardTitle><CardDescription>{completionRate}% des tâches sont terminées sur cet établissement.</CardDescription></CardHeader>
         <CardContent className="space-y-2"><div className="h-3 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary transition-all" style={{ width: completionRate + "%" }} /></div><div className="flex justify-between text-xs text-muted-foreground"><span>{summary.completed_count} terminée(s)</span><span>{summary.total_count} au total</span></div></CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Évolution par rapport à la période précédente</CardTitle>
+          <CardDescription>Comparaison des {analyticsDays} derniers jours avec les {analyticsDays} jours précédents, sur cet établissement.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border p-4">
+            <p className="text-sm text-muted-foreground">Tâches créées</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{periodComparison.current.created}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Période précédente : {periodComparison.previous.created}</p>
+            <Badge variant={periodComparison.change.created_percent === null ? "outline" : periodComparison.change.created_percent >= 0 ? "success" : "destructive"}>{formatChange(periodComparison.change.created_percent)}</Badge>
+          </div>
+          <div className="rounded-lg border p-4">
+            <p className="text-sm text-muted-foreground">Tâches terminées</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{periodComparison.current.completed}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Période précédente : {periodComparison.previous.completed}</p>
+            <Badge variant={periodComparison.change.completed_percent === null ? "outline" : periodComparison.change.completed_percent >= 0 ? "success" : "destructive"}>{formatChange(periodComparison.change.completed_percent)}</Badge>
+          </div>
+        </CardContent>
       </Card>
       <Card>
         <CardHeader>
