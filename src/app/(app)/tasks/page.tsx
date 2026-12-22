@@ -217,12 +217,22 @@ export default async function TasksPage({ searchParams }: PageProps) {
 
       {canManage && assigneeLoads.length > 0 ? (
         <Card>
-          <CardHeader><CardTitle className="text-base">Répartition de la charge de travail</CardTitle><CardDescription>Nombre de tâches encore actives par membre de cet établissement.</CardDescription></CardHeader>
-          <CardContent className="space-y-4">
-            {assigneeLoads.map((member: { user_id: string; email: string; role_name: string; count: number }) => {
-              const maximum = Math.max(...assigneeLoads.map((item: { count: number }) => item.count), 1);
-              return <div key={member.user_id} className="space-y-1.5"><div className="flex items-center justify-between gap-3 text-sm"><span className="truncate">{member.email}</span><span className="shrink-0 text-xs tabular-nums text-muted-foreground">{member.count} tâche(s)</span></div><div className="h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary/80" style={{ width: (member.count / maximum * 100) + "%" }} /></div></div>;
-            })}
+          <CardHeader><CardTitle className="text-base">Performance de l’équipe</CardTitle><CardDescription>Charge active, tâches terminées, retards et taux de réalisation par membre. Réservé aux responsables autorisés.</CardDescription></CardHeader>
+          <CardContent className="space-y-5">
+            {assigneeLoads.map((member: { user_id: string; email: string; role_name: string; count: number; active_count: number; completed_count: number; overdue_count: number; total_count: number; completion_rate: number }) => (
+              <div key={member.user_id} className="space-y-3 rounded-lg border p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0"><p className="truncate text-sm font-semibold">{member.email}</p><p className="text-xs text-muted-foreground">{member.role_name}</p></div>
+                  <Badge variant={member.overdue_count > 0 ? "destructive" : "outline"}>{member.overdue_count} retard(s)</Badge>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-md bg-secondary/50 p-2"><p className="text-lg font-semibold tabular-nums">{member.active_count}</p><p className="text-[11px] text-muted-foreground">En cours</p></div>
+                  <div className="rounded-md bg-secondary/50 p-2"><p className="text-lg font-semibold tabular-nums">{member.completed_count}</p><p className="text-[11px] text-muted-foreground">Terminées</p></div>
+                  <div className="rounded-md bg-secondary/50 p-2"><p className="text-lg font-semibold tabular-nums">{member.completion_rate}%</p><p className="text-[11px] text-muted-foreground">Réalisation</p></div>
+                </div>
+                <div className="space-y-1"><div className="flex justify-between text-xs text-muted-foreground"><span>Taux de réalisation</span><span>{member.completion_rate}%</span></div><div className="h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-emerald-500" style={{ width: member.completion_rate + "%" }} /></div></div>
+              </div>
+            ))}
           </CardContent>
         </Card>
       ) : null}
