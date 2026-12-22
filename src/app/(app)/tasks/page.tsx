@@ -195,8 +195,9 @@ export default async function TasksPage({ searchParams }: PageProps) {
             <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-emerald-500" />Terminées</span>
             <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-destructive" />En retard</span>
           </div>
-          <div className="grid grid-cols-7 gap-x-2 gap-y-4 sm:grid-cols-14">
-            {dailyActivity.map((item) => (
+          <div className="overflow-x-auto pb-2">
+            <div className="grid min-w-[720px] grid-cols-14 gap-x-2 gap-y-4">
+              {dailyActivity.map((item) => (
               <div key={item.day} className="flex min-w-0 flex-col items-center gap-1.5">
                 <div className="flex h-24 w-full items-end justify-center gap-0.5 rounded-md bg-secondary/50 px-1">
                   <div title={item.created + " créée(s)"} className="w-1/3 rounded-t-sm bg-primary" style={{ height: (item.created / activityMaximum * 100) + "%", minHeight: item.created ? "3px" : "0" }} />
@@ -205,7 +206,8 @@ export default async function TasksPage({ searchParams }: PageProps) {
                 </div>
                 <span className="text-[10px] text-muted-foreground">{item.label}</span>
               </div>
-            ))}
+              ))}
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">Les retards sont reconstitués à la fin de chaque journée à partir des échéances et dates de clôture enregistrées.</p>
         </CardContent>
