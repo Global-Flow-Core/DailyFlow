@@ -11,11 +11,15 @@ export function NotificationBell({
   organizationId,
   userId,
   includeGoalNotifications = false,
+  includeCommunicationNotifications = false,
+  includeCalendarNotifications = false,
 }: {
   initialCount: number;
   organizationId: string;
   userId: string;
   includeGoalNotifications?: boolean;
+  includeCommunicationNotifications?: boolean;
+  includeCalendarNotifications?: boolean;
 }) {
   const scope = organizationId + ":" + userId;
   const [countState, setCountState] = useState({ scope, count: initialCount });
@@ -28,10 +32,14 @@ export function NotificationBell({
 
     const refreshCount = async () => {
       const [connect, calendar, goals] = await Promise.all([
-        supabase.from("communication_notifications").select("id", { count: "exact", head: true })
-          .eq("organization_id", organizationId).eq("recipient_id", userId).is("read_at", null),
-        supabase.from("calendar_notifications").select("id", { count: "exact", head: true })
-          .eq("organization_id", organizationId).eq("recipient_id", userId).is("read_at", null),
+        includeCommunicationNotifications
+          ? supabase.from("communication_notifications").select("id", { count: "exact", head: true })
+              .eq("organization_id", organizationId).eq("recipient_id", userId).is("read_at", null)
+          : Promise.resolve({ count: 0, error: null }),
+        includeCalendarNotifications
+          ? supabase.from("calendar_notifications").select("id", { count: "exact", head: true })
+              .eq("organization_id", organizationId).eq("recipient_id", userId).is("read_at", null)
+          : Promise.resolve({ count: 0, error: null }),
         includeGoalNotifications
           ? supabase.from("goal_notifications").select("id", { count: "exact", head: true })
               .eq("organization_id", organizationId).eq("recipient_id", userId).is("read_at", null)
@@ -45,9 +53,11 @@ export function NotificationBell({
     };
 
     const channel = supabase.channel("dailyflow-notification-count:" + currentScope);
-    const tables = includeGoalNotifications
-      ? ["communication_notifications", "calendar_notifications", "goal_notifications"] as const
-      : ["communication_notifications", "calendar_notifications"] as const;
+    const tables = [
+      ...(includeCommunicationNotifications ? ["communication_notifications"] : []),
+      ...(includeCalendarNotifications ? ["calendar_notifications"] : []),
+      ...(includeGoalNotifications ? ["goal_notifications"] : []),
+    ];
     for (const table of tables) {
       for (const event of ["INSERT", "UPDATE"] as const) {
         channel.on("postgres_changes", {
@@ -69,7 +79,7 @@ export function NotificationBell({
       active = false;
       void supabase.removeChannel(channel);
     };
-  }, [includeGoalNotifications, organizationId, userId]);
+  }, [includeCalendarNotifications, includeCommunicationNotifications, includeGoalNotifications, organizationId, userId]);
 
   return (
     <Link
