@@ -188,6 +188,19 @@ export default async function TasksPage({ searchParams }: PageProps) {
         <CardHeader className="pb-3"><CardTitle className="text-base">Avancement des tâches</CardTitle><CardDescription>{completionRate}% des tâches sont terminées sur cet établissement.</CardDescription></CardHeader>
         <CardContent className="space-y-2"><div className="h-3 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary transition-all" style={{ width: completionRate + "%" }} /></div><div className="flex justify-between text-xs text-muted-foreground"><span>{summary.completed_count} terminée(s)</span><span>{summary.total_count} au total</span></div></CardContent>
       </Card>
+      {(summary.overdue_count > 0 || summary.urgent_count > 0 || (periodComparison.change.completed_percent !== null && periodComparison.change.completed_percent <= -20)) ? (
+        <Card className="border-amber-500/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base"><Flag className="size-4 text-amber-600" />Points de vigilance</CardTitle>
+            <CardDescription>Indicateurs opérationnels à examiner pour cet établissement.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {summary.overdue_count > 0 ? <p className="rounded-md bg-destructive/5 p-3">{summary.overdue_count} tâche(s) sont actuellement en retard. Vérifiez les échéances et réattribuez les tâches si nécessaire.</p> : null}
+            {summary.urgent_count > 0 ? <p className="rounded-md bg-amber-500/10 p-3">{summary.urgent_count} tâche(s) sont marquées urgentes. Priorisez leur traitement.</p> : null}
+            {periodComparison.change.completed_percent !== null && periodComparison.change.completed_percent <= -20 ? <p className="rounded-md bg-amber-500/10 p-3">Le nombre de tâches terminées a diminué de {Math.abs(periodComparison.change.completed_percent)}% par rapport à la période précédente. Vérifiez la charge et les éventuels blocages.</p> : null}
+          </CardContent>
+        </Card>
+      ) : null}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Évolution par rapport à la période précédente</CardTitle>
