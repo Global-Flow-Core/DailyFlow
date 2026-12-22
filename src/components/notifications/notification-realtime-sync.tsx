@@ -34,6 +34,7 @@ export function NotificationRealtimeSync({
   const [priorityAlert, setPriorityAlert] = useState<"announcement" | "poll" | null>(null);
   const [calendarAlert, setCalendarAlert] = useState<string | null>(null);
   const [goalAlert, setGoalAlert] = useState<string | null>(null);
+  const [goalAlertType, setGoalAlertType] = useState<string | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -134,9 +135,20 @@ export function NotificationRealtimeSync({
             organization_id?: string;
             recipient_id?: string;
             title?: string;
+            message?: string;
+            notification_type?: string;
           };
           if (notification.organization_id === organizationId && notification.recipient_id === userId) {
-            setGoalAlert(notification.title ?? "Une mise à jour concerne un objectif");
+            setGoalAlert(notification.message ?? notification.title ?? "Une mise à jour concerne un objectif");
+            setGoalAlertType(notification.notification_type ?? null);
+            if (notification.notification_type === "goal_overdue" || notification.notification_type === "goal_due_soon" || notification.notification_type === "goal_team_risk") {
+              if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+                new Notification(notification.title ?? "Alerte sur un objectif", {
+                  body: notification.message ?? "Une échéance nécessite votre attention.",
+                  tag: "dailyflow-goal-" + (payload.new as { id?: string }).id,
+                });
+              }
+            }
             if (goalTimeout) clearTimeout(goalTimeout);
             goalTimeout = setTimeout(() => setGoalAlert(null), 8000);
             if (soundEnabled) playMessageSound(sound, volume);
@@ -158,13 +170,13 @@ export function NotificationRealtimeSync({
 
   return messageAlert || priorityAlert || calendarAlert || goalAlert ? (
     <div className="fixed inset-x-3 top-16 z-50 flex items-start gap-3 rounded-xl border border-primary/30 bg-card p-4 shadow-xl sm:inset-x-auto sm:right-4 sm:top-20 sm:w-full sm:max-w-sm" role="status" aria-live="polite">
-      <span className="rounded-lg bg-primary/10 p-2 text-primary">{calendarAlert ? <CalendarDays className="size-5" /> : goalAlert ? <Target className="size-5" /> : priorityAlert === "announcement" ? <AlertTriangle className="size-5" /> : priorityAlert === "poll" ? <Vote className="size-5" /> : <MessageSquare className="size-5" />}</span>
+      <span className="rounded-lg bg-primary/10 p-2 text-primary">{calendarAlert ? <CalendarDays className="size-5" /> : goalAlert ? (goalAlertType === "goal_overdue" || goalAlertType === "goal_due_soon" || goalAlertType === "goal_team_risk" ? <AlertTriangle className="size-5" /> : <Target className="size-5" />) : priorityAlert === "announcement" ? <AlertTriangle className="size-5" /> : priorityAlert === "poll" ? <Vote className="size-5" /> : <MessageSquare className="size-5" />}</span>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">{calendarAlert ? "Rappel du calendrier" : goalAlert ? "Alerte sur un objectif" : priorityAlert === "announcement" ? "Annonce importante" : priorityAlert === "poll" ? "Nouveau sondage" : "Nouveau message reçu"}</p>
+        <p className="font-semibold">{calendarAlert ? "Rappel du calendrier" : goalAlert ? (goalAlertType === "goal_overdue" ? "Objectif en retard" : goalAlertType === "goal_due_soon" ? "Échéance proche" : goalAlertType === "goal_team_risk" ? "Objectif collectif à surveiller" : "Alerte sur un objectif") : priorityAlert === "announcement" ? "Annonce importante" : priorityAlert === "poll" ? "Nouveau sondage" : "Nouveau message reçu"}</p>
         <p className="text-sm text-muted-foreground">{calendarAlert ?? goalAlert ?? (priorityAlert === "announcement" ? "Une annonce officielle vient d’être publiée dans votre espace." : priorityAlert === "poll" ? "Un nouveau sondage attend votre participation." : "Vous avez reçu un message dans DailyFlow Connect.")}</p>
         <Link href={calendarAlert ? "/notifications?category=calendar&view=unread" : goalAlert ? "/notifications?category=goals&view=unread" : priorityAlert === "announcement" ? "/notifications?category=connect&priority=important&view=unread" : priorityAlert === "poll" ? "/notifications?category=connect&priority=polls&view=unread" : "/notifications?category=connect&priority=messages&view=unread"} className="mt-2 inline-block text-sm font-medium text-primary underline underline-offset-4">Consulter la notification</Link>
       </div>
-      <button type="button" onClick={() => { setMessageAlert(false); setPriorityAlert(null); setCalendarAlert(null); setGoalAlert(null); }} className="min-h-11 min-w-11 rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted" aria-label="Fermer l’alerte"><X className="size-4" /></button>
+      <button type="button" onClick={() => { setMessageAlert(false); setPriorityAlert(null); setCalendarAlert(null); setGoalAlert(null); setGoalAlertType(null); }} className="min-h-11 min-w-11 rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted" aria-label="Fermer l’alerte"><X className="size-4" /></button>
     </div>
   ) : null;
 }
