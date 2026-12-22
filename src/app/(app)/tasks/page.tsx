@@ -74,7 +74,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
     );
   }
 
-  const [tasksResult, assigneesResult, analyticsResult] = await Promise.all([
+  const [tasksResult, assigneesResult, analyticsResult, summaryResult] = await Promise.all([
     context.supabase.from("tasks")
       .select("id,title,description,status,priority,progress,due_at,assigned_to,created_at,completed_at")
       .eq("organization_id", context.activeOrganization.id)
@@ -90,7 +90,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
       p_timezone: context.activeOrganization.timezone || "Africa/Abidjan",
     }),
   ]);
-  if (tasksResult.error || assigneesResult.error || analyticsResult.error) {
+  if (tasksResult.error || assigneesResult.error || analyticsResult.error || summaryResult.error) {
     throw new Error("Impossible de charger les tâches de cet établissement.");
   }
 
@@ -125,14 +125,14 @@ export default async function TasksPage({ searchParams }: PageProps) {
         return map;
       }, new Map<string, LocationComparison>()).values())
     : [];
-  const assigneeLoads = canManage ? assignees.map((member: { user_id: string; email: string; role_name: string }) => ({ ...member, count: tasks.filter((task) => task.assigned_to === member.user_id && !["completed", "cancelled"].includes(task.status)).length })).filter((member: { count: number }) => member.count > 0).sort((a: { count: number }, b: { count: number }) => b.count - a.count) : [];
+  const assigneeLoads = canManage ? summary.assignees : [];
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Tâches"
         description={`Suivi du travail — ${context.activeLocation.name}`}
-        badge={<Badge variant="outline">{tasks.length} tâche(s)</Badge>}
+        badge={<Badge variant="outline">{summary.total_count} tâche(s)</Badge>}
       />
 
       {params.success === "created" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La tâche a été créée et attribuée.</p> : null}
@@ -140,15 +140,15 @@ export default async function TasksPage({ searchParams }: PageProps) {
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors[params.error] ?? "Une erreur est survenue."}</p> : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">À traiter</p><p className="text-2xl font-semibold tabular-nums">{activeTasks.length}</p></div><ClipboardList className="size-5 text-primary" /></CardContent></Card>
-        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">Terminées</p><p className="text-2xl font-semibold tabular-nums">{completedTasks.length}</p></div><CheckCircle2 className="size-5 text-primary" /></CardContent></Card>
-        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">En retard</p><p className="text-2xl font-semibold tabular-nums">{overdueTasks.length}</p></div><CalendarClock className="size-5 text-destructive" /></CardContent></Card>
-        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">Urgentes</p><p className="text-2xl font-semibold tabular-nums">{activeTasks.filter((task) => task.priority === "urgent").length}</p></div><Flag className="size-5 text-destructive" /></CardContent></Card>
-        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">Progression moyenne</p><p className="text-2xl font-semibold tabular-nums">{averageProgress}%</p></div><CheckCircle2 className="size-5 text-primary" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">À traiter</p><p className="text-2xl font-semibold tabular-nums">{summary.active_count}</p></div><ClipboardList className="size-5 text-primary" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">Terminées</p><p className="text-2xl font-semibold tabular-nums">{summary.completed_count}</p></div><CheckCircle2 className="size-5 text-primary" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">En retard</p><p className="text-2xl font-semibold tabular-nums">{summary.overdue_count}</p></div><CalendarClock className="size-5 text-destructive" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">Urgentes</p><p className="text-2xl font-semibold tabular-nums">{summary.urgent_count}</p></div><Flag className="size-5 text-destructive" /></CardContent></Card>
+        <Card><CardContent className="flex items-center justify-between p-4"><div><p className="text-sm text-muted-foreground">Progression moyenne</p><p className="text-2xl font-semibold tabular-nums">{summary.progress_average}%</p></div><CheckCircle2 className="size-5 text-primary" /></CardContent></Card>
       </div>
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-base">Avancement des tâches</CardTitle><CardDescription>{completionRate}% des tâches sont terminées sur cet établissement.</CardDescription></CardHeader>
-        <CardContent className="space-y-2"><div className="h-3 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary transition-all" style={{ width: completionRate + "%" }} /></div><div className="flex justify-between text-xs text-muted-foreground"><span>{completedTasks.length} terminée(s)</span><span>{tasks.length} au total</span></div></CardContent>
+        <CardContent className="space-y-2"><div className="h-3 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary transition-all" style={{ width: completionRate + "%" }} /></div><div className="flex justify-between text-xs text-muted-foreground"><span>{summary.completed_count} terminée(s)</span><span>{summary.total_count} au total</span></div></CardContent>
       </Card>
       <Card>
         <CardHeader>
