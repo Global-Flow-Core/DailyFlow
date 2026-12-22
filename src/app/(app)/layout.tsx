@@ -64,7 +64,7 @@ async function ProtectedApplication({ children }: { children: ReactNode }) {
   return (
     <UserAppearanceProvider preferences={appearance}>
     {permissionCodes.has("calendar.read") ? <CalendarReminderScheduler organizationId={activeOrganization.id} /> : null}
-    {canOpenNotifications && (permissionCodes.has("connect.read") || permissionCodes.has("calendar.read")) ? (
+    {canOpenNotifications && (permissionCodes.has("connect.read") || permissionCodes.has("calendar.read") || permissionCodes.has("goals.read")) ? (
       <NotificationRealtimeSync
         organizationId={activeOrganization.id}
         userId={user.id}
