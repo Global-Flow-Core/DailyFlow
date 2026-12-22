@@ -99,7 +99,6 @@ export default async function TasksPage({ searchParams }: PageProps) {
   const activeTasks = tasks.filter((task) => !["completed", "cancelled"].includes(task.status));
   const completedTasks = tasks.filter((task) => task.status === "completed");
   const timeZone = context.activeOrganization.timezone || "Africa/Abidjan";
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const overdueTasks = activeTasks.filter((task) => task.due_at && task.due_at.slice(0, 10) < today);
   const averageProgress = tasks.length ? Math.round(tasks.reduce((total, task) => total + Number(task.progress ?? 0), 0) / tasks.length) : 0;
   const completionRate = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
