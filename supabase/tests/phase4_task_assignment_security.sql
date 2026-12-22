@@ -3,6 +3,8 @@ do $$
 declare
   v_rls boolean;
   v_policy text;
+  v_create_config text[];
+  v_update_config text[];
   v_create_def text;
   v_update_def text;
 begin
@@ -24,21 +26,25 @@ begin
     raise exception 'tasks_read_policy_missing_scope';
   end if;
 
-  select pg_get_functiondef('public.create_task(uuid,uuid,text,text,text,timestamp with time zone,uuid)'::regprocedure)
-    into v_create_def;
+  select p.proconfig, pg_get_functiondef(p.oid)
+    into v_create_config, v_create_def
+  from pg_proc p
+  where p.oid='public.create_task(uuid,uuid,text,text,text,timestamp with time zone,uuid)'::regprocedure;
   if position('tasks.manage' in v_create_def)=0
      or position('assignee_not_active' in v_create_def)=0
      or position('assignee_location_forbidden' in v_create_def)=0
-     or position('search_path TO ''''' in v_create_def)=0 then
+     or not ('search_path=""'=any(v_create_config)) then
     raise exception 'create_task_security_contract_missing';
   end if;
 
-  select pg_get_functiondef('public.update_assigned_task(uuid,text,smallint)'::regprocedure)
-    into v_update_def;
+  select p.proconfig, pg_get_functiondef(p.oid)
+    into v_update_config, v_update_def
+  from pg_proc p
+  where p.oid='public.update_assigned_task(uuid,text,smallint)'::regprocedure;
   if position('tasks.update_assigned' in v_update_def)=0
      or position('assigned_to' in v_update_def)=0
      or position('can_access_location' in v_update_def)=0
-     or position('search_path TO ''''' in v_update_def)=0 then
+     or not ('search_path=""'=any(v_update_config)) then
     raise exception 'update_assigned_task_security_contract_missing';
   end if;
 
