@@ -147,6 +147,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
       }, new Map<string, LocationComparison>()).values())
     : [];
   const assigneeLoads = canManage ? summary.assignees : [];
+  const maxAssigneeTasks = Math.max(...assigneeLoads.map((member) => member.active_count + member.completed_count), 1);
 
   return (
     <div className="space-y-6">
@@ -229,6 +230,21 @@ export default async function TasksPage({ searchParams }: PageProps) {
                   <div className="rounded-md bg-secondary/50 p-2"><p className="text-lg font-semibold tabular-nums">{member.active_count}</p><p className="text-[11px] text-muted-foreground">En cours</p></div>
                   <div className="rounded-md bg-secondary/50 p-2"><p className="text-lg font-semibold tabular-nums">{member.completed_count}</p><p className="text-[11px] text-muted-foreground">Terminées</p></div>
                   <div className="rounded-md bg-secondary/50 p-2"><p className="text-lg font-semibold tabular-nums">{member.completion_rate}%</p><p className="text-[11px] text-muted-foreground">Réalisation</p></div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span>Répartition des tâches attribuées</span>
+                    <span>{member.total_count} au total</span>
+                  </div>
+                  <div className="flex h-3 overflow-hidden rounded-full bg-secondary" role="img" aria-label={member.completed_count + " tâches terminées et " + member.active_count + " tâches actives"}>
+                    <div className="h-full bg-emerald-500" style={{ width: ((member.completed_count / maxAssigneeTasks) * 100) + "%" }} />
+                    <div className="h-full bg-primary" style={{ width: ((member.active_count / maxAssigneeTasks) * 100) + "%" }} />
+                  </div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-emerald-500" />Terminées : {member.completed_count}</span>
+                    <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-primary" />Actives : {member.active_count}</span>
+                    <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-destructive" />En retard : {member.overdue_count}</span>
+                  </div>
                 </div>
                 <div className="space-y-1"><div className="flex justify-between text-xs text-muted-foreground"><span>Taux de réalisation</span><span>{member.completion_rate}%</span></div><div className="h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-emerald-500" style={{ width: member.completion_rate + "%" }} /></div></div>
               </div>
