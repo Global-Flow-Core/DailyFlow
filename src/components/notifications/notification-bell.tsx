@@ -10,10 +10,12 @@ export function NotificationBell({
   initialCount,
   organizationId,
   userId,
+  includeGoalNotifications = false,
 }: {
   initialCount: number;
   organizationId: string;
   userId: string;
+  includeGoalNotifications?: boolean;
 }) {
   const scope = organizationId + ":" + userId;
   const [countState, setCountState] = useState({ scope, count: initialCount });
@@ -24,7 +26,10 @@ export function NotificationBell({
     const supabase = createClient();
     const channel = supabase.channel("dailyflow-notification-count:" + currentScope);
 
-    for (const table of ["communication_notifications", "calendar_notifications", "goal_notifications"] as const) {
+    const tables = includeGoalNotifications
+      ? ["communication_notifications", "calendar_notifications", "goal_notifications"] as const
+      : ["communication_notifications", "calendar_notifications"] as const;
+    for (const table of tables) {
       channel
         .on("postgres_changes", {
           event: "INSERT",
@@ -52,7 +57,7 @@ export function NotificationBell({
 
     channel.subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [initialCount, organizationId, userId]);
+  }, [includeGoalNotifications, initialCount, organizationId, userId]);
 
   return (
     <Link
