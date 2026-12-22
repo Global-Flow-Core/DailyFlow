@@ -103,7 +103,9 @@ export default async function TasksPage({ searchParams }: PageProps) {
   const overdueTasks = activeTasks.filter((task) => task.due_at && task.due_at.slice(0, 10) < today);
   const averageProgress = tasks.length ? Math.round(tasks.reduce((total, task) => total + Number(task.progress ?? 0), 0) / tasks.length) : 0;
   const completionRate = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
-  const analyticsRows = analyticsResult.data ?? [];
+  type TaskAnalyticsRow = { activity_date: string; location_id: string; location_name: string; created_count: number; completed_count: number; overdue_count: number };
+  type LocationComparison = { location_id: string; location_name: string; created: number; completed: number; overdue: number };
+  const analyticsRows = (analyticsResult.data ?? []) as TaskAnalyticsRow[];
   const locationActivity = analyticsRows.filter((item: { location_id: string }) => item.location_id === context.activeLocation?.id);
   const dailyActivity = locationActivity.map((item: { activity_date: string; created_count: number; completed_count: number; overdue_count: number }) => ({
     day: item.activity_date,
@@ -113,15 +115,15 @@ export default async function TasksPage({ searchParams }: PageProps) {
     overdue: Number(item.overdue_count),
   }));
   const activityMaximum = Math.max(...dailyActivity.flatMap((item: { created: number; completed: number; overdue: number }) => [item.created, item.completed, item.overdue]), 1);
-  const locationComparisons = canManage
-    ? Array.from(analyticsRows.reduce((map: Map<string, { location_id: string; location_name: string; created: number; completed: number; overdue: number }>, item: { location_id: string; location_name: string; created_count: number; completed_count: number; overdue_count: number }) => {
+  const locationComparisons: LocationComparison[] = canManage
+    ? Array.from(analyticsRows.reduce((map: Map<string, LocationComparison>, item) => {
         const current = map.get(item.location_id) ?? { location_id: item.location_id, location_name: item.location_name, created: 0, completed: 0, overdue: 0 };
         current.created += Number(item.created_count);
         current.completed += Number(item.completed_count);
         current.overdue += Number(item.overdue_count);
         map.set(item.location_id, current);
         return map;
-      }, new Map()).values())
+      }, new Map<string, LocationComparison>()).values())
     : [];
   const assigneeLoads = canManage ? assignees.map((member: { user_id: string; email: string; role_name: string }) => ({ ...member, count: tasks.filter((task) => task.assigned_to === member.user_id && !["completed", "cancelled"].includes(task.status)).length })).filter((member: { count: number }) => member.count > 0).sort((a: { count: number }, b: { count: number }) => b.count - a.count) : [];
 
@@ -178,7 +180,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
         <Card>
           <CardHeader><CardTitle className="text-base">Comparaison des établissements</CardTitle><CardDescription>Activité cumulée sur les 14 derniers jours pour les établissements auxquels vous avez accès.</CardDescription></CardHeader>
           <CardContent className="space-y-3">
-            {locationComparisons.map((item: { location_id: string; location_name: string; created: number; completed: number; overdue: number }) => (
+            {locationComparisons.map((item) => (
               <div key={item.location_id} className="rounded-lg border p-3">
                 <p className="mb-2 font-medium">{item.location_name}</p>
                 <div className="grid grid-cols-3 gap-2 text-center">
