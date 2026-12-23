@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Activity, LockKeyhole, MapPin, Users } from "lucide-react";
 
-import { assignMemberCustomGrade, assignMemberLocation, promoteOrganizationMember, revokeEmployeeInvitation, terminateOrganizationMember } from "@/app/actions/member-access";
+import { assignMemberCustomGrade, assignMemberLocation, promoteOrganizationMember, removeMemberLocationAssignment, revokeEmployeeInvitation, terminateOrganizationMember } from "@/app/actions/member-access";
 import { InvitationForm } from "@/components/members/invitation-form";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +42,8 @@ const errors: Record<string, string> = {
   save: "L'opération n'a pas pu être enregistrée. Réessayez.",
   forbidden: "Votre rôle ne permet pas cette opération ou la ressource n'est pas accessible.",
   invalid: "Les informations transmises sont invalides.",
+  "last-location": "Un membre actif doit conserver au moins un établissement attribué. Attribuez-lui d'abord un autre établissement."
+
 };
 
 function memberRoleLabel(roleId: string, rolesById: Map<string, { name: string; code: string }>) {
@@ -157,6 +159,11 @@ export default async function MembersPage({ searchParams }: PageProps) {
           L&apos;établissement a été attribué au membre.
         </p>
       ) : null}
+      {params.success === "location-removed" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+          L&apos;accès du membre à cet établissement a été retiré.
+        </p>
+      ) : null}
       {params.error ? (
         <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
           {errors[params.error] ?? "Une erreur est survenue."}
@@ -220,6 +227,25 @@ export default async function MembersPage({ searchParams }: PageProps) {
                       <MapPin className="size-3.5" />
                       <span>{assignedLocations.length ? assignedLocations.join(", ") : "Aucun établissement attribué"}</span>
                     </div>
+                    {assignedIds.size > 1 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {Array.from(assignedIds).map((assignedLocationId) => {
+                          const assignedLocation = locationsById.get(assignedLocationId);
+                          if (!assignedLocation) return null;
+                          return (
+                            <form key={assignedLocationId} action={removeMemberLocationAssignment}>
+                              <input type="hidden" name="memberId" value={member.id} />
+                              <input type="hidden" name="locationId" value={assignedLocationId} />
+                              <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">
+                                Retirer l&apos;accès · {assignedLocation.name}
+                              </Button>
+                            </form>
+                          );
+                        })}
+                      </div>
+                    ) : assignedIds.size === 1 ? (
+                      <p className="text-xs text-muted-foreground">Au moins un établissement doit rester attribué à un membre actif.</p>
+                    ) : null}
                   </div>
                   <Badge variant={member.status === "active" ? "success" : member.status === "suspended" ? "destructive" : "secondary"}>
                     {memberStatusLabels[member.status] ?? member.status}
