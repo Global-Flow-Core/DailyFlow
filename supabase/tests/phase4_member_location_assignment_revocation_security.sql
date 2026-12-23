@@ -28,8 +28,13 @@ begin
   if position('private.can_manage_org' in v_definition)=0
      or position('member_must_keep_one_location' in v_definition)=0
      or position('admin_location_assignment_requires_owner' in v_definition)=0
-     or position('delete from public.member_locations' in lower(v_definition))=0 then
-    raise exception 'location assignment removal is missing authorization or last-location guards';
+     or position('delete from public.member_locations' in lower(v_definition))=0
+     or position('l.is_active=true' in lower(v_definition))=0 then
+    raise exception 'location assignment removal is missing authorization or active-location guards';
+  end if;
+
+  if position('l.is_active = true' in lower(pg_get_functiondef('private.can_access_location(uuid)'::regprocedure)))=0 then
+    raise exception 'inactive locations must not remain accessible to ordinary assigned members';
   end if;
 
   select exists (
