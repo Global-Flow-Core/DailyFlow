@@ -81,9 +81,8 @@ export default async function CareerPage({ searchParams }: PageProps) {
           </form> : <p className="text-sm text-muted-foreground">{canShareCareerProfile ? "Aucune autre entreprise associée à votre compte n'est disponible comme destinataire." : "Associez d&apos;abord votre compte à une fiche employé pour partager votre parcours."}</p>}
           {shares.length === 0 ? <p className="text-sm text-muted-foreground">Aucun partage actif ou passé.</p> : shares.map((share) => {
             const organization = organizationById.get(share.target_organization_id);
-            const expired = Date.parse(share.expires_at) <= Date.now();
-            const active = !share.revoked_at && !expired;
-            const statusLabel = share.revoked_at ? "Accès révoqué" : expired ? "Autorisation expirée" : "Autorisation active";
+            const active = !share.revoked_at;
+            const statusLabel = share.revoked_at ? "Accès révoqué" : "Partage avec échéance";
             return <div key={share.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
               <div><p className="text-sm font-medium">{organization?.name ?? "Entreprise destinataire"}</p><p className="text-xs text-muted-foreground">Autorisé le {new Date(share.granted_at).toLocaleDateString("fr-FR")} · Expire le {new Date(share.expires_at).toLocaleDateString("fr-FR")}</p></div>
               <div className="flex items-center gap-2"><Badge variant={active ? "success" : "outline"}>{statusLabel}</Badge>
