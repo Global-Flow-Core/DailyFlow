@@ -5,7 +5,7 @@ declare
   v_definition text;
   v_signatures text[] := array[
     'public.complete_sale(uuid,uuid,uuid,bigint,text,text)',
-    'public.create_organization_promotion(uuid,text,text,text,numeric,timestamptz,timestamptz,bigint,integer,uuid[])',
+    'public.create_organization_promotion(uuid,text,text,text,text,numeric,timestamptz,timestamptz,bigint,integer,uuid[])',
     'public.create_product(uuid,uuid,text,text,text,text,text,bigint,bigint,boolean)',
     'public.create_sale_draft(uuid,uuid,uuid,text,jsonb)',
     'public.get_own_sales_amount_rows(uuid,uuid)',
