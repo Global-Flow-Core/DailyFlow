@@ -1,8 +1,11 @@
 -- Read-only assertions for Phase 4B HR operations.
+-- Public RPCs are thin SECURITY DEFINER entry points because their private
+-- implementation helpers are intentionally not executable by app roles.
 do $$
 declare
   v_public regprocedure;
   v_private regprocedure;
+  v_definition text;
   v_names text[] := array[
     'link_employee_account(uuid,uuid,uuid)',
     'record_employee_attendance(uuid,uuid,uuid,text)',
@@ -36,17 +39,24 @@ begin
   foreach v_name in array v_names loop
     v_public := ('public.' || v_name)::regprocedure;
     v_private := ('private.' || replace(v_name,'(', '_internal('))::regprocedure;
-    if (select prosecdef from pg_proc where oid=v_public)
+    if not (select prosecdef from pg_proc where oid=v_public)
        or not ((select proconfig from pg_proc where oid=v_public) @> array['search_path=""'])
        or has_function_privilege('anon',v_public,'EXECUTE')
        or not has_function_privilege('authenticated',v_public,'EXECUTE') then
-      raise exception 'hr_public_rpc_must_be_invoker_and_restricted: %',v_public;
+      raise exception 'hr_public_rpc_must_be_restricted_definer_wrapper: %',v_public;
+    end if;
+    v_definition := pg_get_functiondef(v_public);
+    if position(v_private::text in v_definition)=0 then
+      raise exception 'hr_public_rpc_must_only_forward_to_private_helper: %',v_public;
     end if;
     if not (select prosecdef from pg_proc where oid=v_private)
        or not ((select proconfig from pg_proc where oid=v_private) @> array['search_path=""'])
        or has_function_privilege('anon',v_private,'EXECUTE')
-       or not has_function_privilege('authenticated',v_private,'EXECUTE') then
+       or has_function_privilege('authenticated',v_private,'EXECUTE') then
       raise exception 'hr_private_helper_security_configuration_invalid: %',v_private;
+    end if;
+    if position('auth.uid()' in pg_get_functiondef(v_private))=0 then
+      raise exception 'hr_private_helper_missing_authentication_guard: %',v_private;
     end if;
   end loop;
 
