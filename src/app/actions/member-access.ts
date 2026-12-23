@@ -71,6 +71,39 @@ export async function assignMemberLocation(formData: FormData) {
   redirect("/members?success=assignment");
 }
 
+export async function removeMemberLocationAssignment(formData: FormData) {
+  const memberId = String(formData.get("memberId") ?? "").trim();
+  const locationId = String(formData.get("locationId") ?? "").trim();
+  if (!UUID_PATTERN.test(memberId) || !UUID_PATTERN.test(locationId)) {
+    redirect("/members?error=invalid");
+  }
+
+  const context = await getActiveBusinessContext();
+  const organizationId = context.activeOrganization.id;
+  const role = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
+  if (role !== "owner" && role !== "admin") {
+    redirect("/members?error=forbidden");
+  }
+
+  const { error } = await context.supabase.rpc("remove_member_location_assignment", {
+    p_organization_id: organizationId,
+    p_member_id: memberId,
+    p_location_id: locationId,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/members?error=forbidden");
+    if (error.code === "22023") redirect("/members?error=last-location");
+    if (error.code === "P0002") redirect("/members?error=invalid");
+    redirect("/members?error=save");
+  }
+
+  revalidatePath("/members");
+  revalidatePath("/dashboard");
+  revalidatePath("/members/activity");
+  redirect("/members?success=location-removed");
+}
+
 
 
 export type InvitationActionResult =
