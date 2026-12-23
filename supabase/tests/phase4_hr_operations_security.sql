@@ -46,7 +46,7 @@ begin
       raise exception 'hr_public_rpc_must_be_restricted_definer_wrapper: %',v_public;
     end if;
     v_definition := pg_get_functiondef(v_public);
-    if position(v_private::text in v_definition)=0 then
+    if position(split_part(v_private::text,'(',1) in v_definition)=0 then
       raise exception 'hr_public_rpc_must_only_forward_to_private_helper: %',v_public;
     end if;
     if not (select prosecdef from pg_proc where oid=v_private)
