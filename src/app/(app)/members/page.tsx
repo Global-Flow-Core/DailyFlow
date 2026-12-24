@@ -84,7 +84,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
   const [membersResult, rolesResult, assignmentsResult, invitationsResult, activityResult, customGradesResult] = await Promise.all([
     context.supabase
       .from("organization_members")
-      .select("id, user_id, role_id, custom_role_id, status, joined_at, created_at, departure_reason, departure_date, departure_notes, departed_at")
+      .select("id, user_id, role_id, custom_role_id, status, joined_at, created_at, departure_reason, departure_date, departed_at")
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false }),
     context.supabase.from("roles").select("id, name, code").order("name"),
@@ -98,7 +98,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false }),
     context.supabase.from("activity_events")
-      .select("id, actor_id, summary, visibility, details, created_at, location_id")
+      .select("id, actor_id, summary, visibility, created_at, location_id")
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false })
       .limit(8),
