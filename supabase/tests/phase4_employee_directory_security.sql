@@ -4,6 +4,7 @@ declare
   v_create regprocedure := 'public.create_employee(uuid,text,text,text,text,text,text,text,text,date,text,uuid[],uuid)'::regprocedure;
   v_status regprocedure := 'public.update_employee_status(uuid,uuid,text)'::regprocedure;
   v_sensitive regprocedure := 'public.get_employee_sensitive_details(uuid)'::regprocedure;
+  v_sensitive_internal regprocedure := 'private.get_employee_sensitive_details_internal(uuid)'::regprocedure;
   v_definition text;
 begin
   if not (select relrowsecurity from pg_class where oid='public.employees'::regclass)
@@ -35,13 +36,19 @@ begin
     raise exception 'employee_table_grants_not_least_privilege';
   end if;
 
-  if not (select prosecdef from pg_proc where oid=v_sensitive)
+  if (select prosecdef from pg_proc where oid=v_sensitive)
      or not ((select proconfig from pg_proc where oid=v_sensitive) @> array['search_path=""'])
      or has_function_privilege('anon',v_sensitive,'EXECUTE')
      or not has_function_privilege('authenticated',v_sensitive,'EXECUTE') then
-    raise exception 'employee_sensitive_rpc_security_configuration_invalid';
+    raise exception 'employee_sensitive_rpc_wrapper_security_invalid';
   end if;
-  v_definition := pg_get_functiondef(v_sensitive);
+  if not (select prosecdef from pg_proc where oid=v_sensitive_internal)
+     or not ((select proconfig from pg_proc where oid=v_sensitive_internal) @> array['search_path=""'])
+     or has_function_privilege('anon',v_sensitive_internal,'EXECUTE')
+     or not has_function_privilege('authenticated',v_sensitive_internal,'EXECUTE') then
+    raise exception 'employee_sensitive_rpc_internal_security_invalid';
+  end if;
+  v_definition := pg_get_functiondef(v_sensitive_internal);
   if position('has_active_auth_session' in v_definition)=0
      or position('hr.read' in v_definition)=0
      or position('hr.manage' in v_definition)=0
