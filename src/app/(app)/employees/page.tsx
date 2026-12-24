@@ -94,8 +94,16 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
   }
 
   const employees = employeesResult.data ?? [];
-  const sensitiveEmployeesById = new Map(
-    (sensitiveEmployeesResult.data ?? []).map((employee) => [employee.employee_id, employee]),
+  type EmployeeSensitiveDetails = {
+    employee_id: string;
+    email: string | null;
+    phone: string | null;
+    departure_reason: string | null;
+    departure_date: string | null;
+  };
+  const sensitiveEmployees = (sensitiveEmployeesResult.data ?? []) as EmployeeSensitiveDetails[];
+  const sensitiveEmployeesById = new Map<string, EmployeeSensitiveDetails>(
+    sensitiveEmployees.map((employee: EmployeeSensitiveDetails) => [employee.employee_id, employee]),
   );
   const assignmentsByEmployee = new Map<string, { name: string; isPrimary: boolean }[]>();
   for (const assignment of assignmentsResult.data ?? []) {
