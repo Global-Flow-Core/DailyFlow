@@ -3,6 +3,8 @@ do $$
 declare
   v_definition text;
   v_employee_role uuid;
+  v_employee_guard_position integer;
+  v_finance_guard_position integer;
 begin
   select pg_get_functiondef(
     'public.save_organization_role_permissions(uuid,uuid,uuid[])'::regprocedure
@@ -15,10 +17,16 @@ begin
     raise exception 'Core organization administration protections are missing';
   end if;
 
-  if position('finance.read' in v_definition)>0
-     or position('finances.read' in v_definition)>0
-     or position('expenses.read' in v_definition)>0 then
-    raise exception 'Financial permissions must be selectively grantable by the owner';
+  -- Financial access must remain configurable for non-employee roles.
+  -- The function may mention financial permission codes only inside its
+  -- explicit employee-role rejection guard.
+  v_employee_guard_position := position('v_role_code=''employee'' and exists' in v_definition);
+  v_finance_guard_position := position(quote_literal('finance.read') in v_definition);
+  if v_employee_guard_position=0
+     or v_finance_guard_position=0
+     or v_finance_guard_position < v_employee_guard_position
+     or position(quote_literal('expenses.read') in v_definition) < v_employee_guard_position then
+    raise exception 'Financial permissions must remain configurable except for the employee role';
   end if;
 
   select id into v_employee_role from public.roles where code='employee';
