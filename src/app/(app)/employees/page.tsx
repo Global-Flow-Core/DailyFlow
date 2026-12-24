@@ -54,6 +54,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
   );
   const canRead = permissions.has("employees.read");
   const canManage = permissions.has("hr.manage");
+  const canReadSensitiveHr = permissions.has("hr.read") || canManage;
   const params = searchParams ? await searchParams : {};
 
   if (!canRead) {
@@ -69,10 +70,10 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
     );
   }
 
-  const [employeesResult, assignmentsResult] = await Promise.all([
+  const [employeesResult, assignmentsResult, sensitiveEmployeesResult] = await Promise.all([
     context.supabase
       .from("employees")
-      .select("id,employee_number,first_name,last_name,email,phone,job_title,department,employment_type,status,hired_on,created_at,departure_reason,departure_date,departure_notes,departed_at")
+      .select("id,employee_number,first_name,last_name,job_title,department,employment_type,status,hired_on,created_at")
       .eq("organization_id", context.activeOrganization.id)
       .order("last_name")
       .order("first_name")
@@ -81,13 +82,24 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
       .from("employee_locations")
       .select("employee_id,location_id,is_primary")
       .eq("organization_id", context.activeOrganization.id),
+    canReadSensitiveHr
+      ? context.supabase
+          .from("employees")
+          .select("id,email,phone,departure_reason,departure_date")
+          .eq("organization_id", context.activeOrganization.id)
+          .order("last_name")
+          .limit(200)
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
-  if (employeesResult.error || assignmentsResult.error) {
+  if (employeesResult.error || assignmentsResult.error || sensitiveEmployeesResult.error) {
     throw new Error("Impossible de charger les fiches employés.");
   }
 
   const employees = employeesResult.data ?? [];
+  const sensitiveEmployeesById = new Map(
+    (sensitiveEmployeesResult.data ?? []).map((employee) => [employee.id, employee]),
+  );
   const assignmentsByEmployee = new Map<string, { name: string; isPrimary: boolean }[]>();
   for (const assignment of assignmentsResult.data ?? []) {
     const location = context.locations.find((item) => item.id === assignment.location_id);
@@ -291,7 +303,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
                         <td className="px-4 py-3">
                           <p className="font-medium">{employee.first_name} {employee.last_name}</p>
                           <p className="text-xs text-muted-foreground">{employee.employee_number}</p>
-                          <p className="text-xs text-muted-foreground">{employee.email || employee.phone || "—"}</p>
+                          <p className="text-xs text-muted-foreground">{canReadSensitiveHr ? (sensitiveEmployeesById.get(employee.id)?.email || sensitiveEmployeesById.get(employee.id)?.phone || "—") : "Coordonnées réservées aux RH"}</p>
                         </td>
                         <td className="px-4 py-3">
                           <p>{employee.job_title || "—"}</p>
@@ -311,7 +323,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
                           <Badge variant={employee.status === "active" ? "success" : employee.status === "terminated" ? "secondary" : "outline"}>
                             {statusLabels[employee.status] ?? employee.status}
                           </Badge>
-                          {employee.status === "terminated" ? <p className="mt-1 text-xs text-muted-foreground">{departureReasonLabels[employee.departure_reason ?? ""] ?? employee.departure_reason ?? "Départ"} · {employee.departure_date ?? "Date non renseignée"}</p> : null}
+                          {employee.status === "terminated" && canReadSensitiveHr ? <p className="mt-1 text-xs text-muted-foreground">{departureReasonLabels[sensitiveEmployeesById.get(employee.id)?.departure_reason ?? ""] ?? sensitiveEmployeesById.get(employee.id)?.departure_reason ?? "Départ"} · {sensitiveEmployeesById.get(employee.id)?.departure_date ?? "Date non renseignée"}</p> : null}
                         </td>
                         {canManage ? (
                           <td className="px-4 py-3">
@@ -372,7 +384,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
             <p className="text-sm text-muted-foreground">Aucun départ enregistré.</p>
           ) : employees.filter((item) => item.status === "terminated").map((employee) => (
             <div key={employee.id} className="flex flex-col gap-1 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div><p className="text-sm font-medium">{employee.first_name} {employee.last_name} · {employee.employee_number}</p><p className="text-xs text-muted-foreground">{employmentLabels[employee.employment_type] ?? employee.employment_type} · {departureReasonLabels[employee.departure_reason ?? ""] ?? employee.departure_reason ?? "Départ"} · {employee.departure_date ?? "Date non renseignée"}</p></div>
+              <div><p className="text-sm font-medium">{employee.first_name} {employee.last_name} · {employee.employee_number}</p><p className="text-xs text-muted-foreground">{employmentLabels[employee.employment_type] ?? employee.employment_type}{canReadSensitiveHr ? ` · ${departureReasonLabels[sensitiveEmployeesById.get(employee.id)?.departure_reason ?? ""] ?? sensitiveEmployeesById.get(employee.id)?.departure_reason ?? "Départ"} · ${sensitiveEmployeesById.get(employee.id)?.departure_date ?? "Date non renseignée"}` : ""}</p></div>
               <Badge variant="secondary">Terminé</Badge>
             </div>
           ))}
