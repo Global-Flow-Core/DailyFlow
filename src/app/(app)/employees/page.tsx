@@ -83,12 +83,9 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
       .select("employee_id,location_id,is_primary")
       .eq("organization_id", context.activeOrganization.id),
     canReadSensitiveHr
-      ? context.supabase
-          .from("employees")
-          .select("id,email,phone,departure_reason,departure_date")
-          .eq("organization_id", context.activeOrganization.id)
-          .order("last_name")
-          .limit(200)
+      ? context.supabase.rpc("get_employee_sensitive_details", {
+          p_organization_id: context.activeOrganization.id,
+        })
       : Promise.resolve({ data: [], error: null }),
   ]);
 
@@ -98,7 +95,7 @@ export default async function EmployeesPage({ searchParams }: PageProps) {
 
   const employees = employeesResult.data ?? [];
   const sensitiveEmployeesById = new Map(
-    (sensitiveEmployeesResult.data ?? []).map((employee) => [employee.id, employee]),
+    (sensitiveEmployeesResult.data ?? []).map((employee) => [employee.employee_id, employee]),
   );
   const assignmentsByEmployee = new Map<string, { name: string; isPrimary: boolean }[]>();
   for (const assignment of assignmentsResult.data ?? []) {
