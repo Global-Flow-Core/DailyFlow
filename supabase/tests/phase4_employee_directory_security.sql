@@ -48,6 +48,9 @@ begin
      or not has_function_privilege('authenticated',v_sensitive_internal,'EXECUTE') then
     raise exception 'employee_sensitive_rpc_internal_security_invalid';
   end if;
+  if has_schema_privilege('anon','private','USAGE') then
+    raise exception 'private_schema_must_not_be_exposed_to_anon';
+  end if;
   v_definition := pg_get_functiondef(v_sensitive_internal);
   if position('has_active_auth_session' in v_definition)=0
      or position('hr.read' in v_definition)=0
@@ -90,4 +93,4 @@ begin
   end if;
 end
 $$;
-select 'Phase 4A employee directory security verified' as result;
+select 'Employee directory operational columns and guarded PII access verified' as result;
