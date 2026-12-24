@@ -20,7 +20,7 @@ begin
     raise exception 'promotion_location_read_policy_missing_org_scope';
   end if;
 
-  if not has_table_privilege('anon', 'public.organization_promotion_locations', 'SELECT') = false then
+  if has_table_privilege('anon', 'public.organization_promotion_locations', 'SELECT') then
     raise exception 'anonymous_role_must_not_read_promotion_locations';
   end if;
 end;
