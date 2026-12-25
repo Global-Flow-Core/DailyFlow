@@ -91,7 +91,7 @@ export default async function PublicFeedbackPage({
                 <div className="grid gap-2">
                   <label htmlFor="locationId" className="text-sm font-medium">Établissement concerné</label>
                   <select id="locationId" name="locationId" defaultValue="" className="h-11 rounded-lg border border-input bg-background px-3 text-sm">
-                    <option value="">Toute l'entreprise / Non précisé</option>
+                    <option value="">Toute l&apos;entreprise / Non précisé</option>
                     {form.locations.map((location) => (
                       <option key={location.id} value={location.id}>{location.name}</option>
                     ))}
@@ -116,7 +116,7 @@ export default async function PublicFeedbackPage({
                 <label htmlFor="feedbackType" className="text-sm font-medium">Type de retour *</label>
                 <select id="feedbackType" name="feedbackType" required defaultValue="review" className="h-11 rounded-lg border border-input bg-background px-3 text-sm">
                   <option value="review">Avis / témoignage</option>
-                  <option value="suggestion">Suggestion d'amélioration</option>
+                  <option value="suggestion">Suggestion d&apos;amélioration</option>
                   <option value="complaint">Réclamation</option>
                 </select>
               </div>

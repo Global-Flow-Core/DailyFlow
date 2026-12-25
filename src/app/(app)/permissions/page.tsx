@@ -102,7 +102,7 @@ export default async function PermissionsPage() {
         <PageHeader title="Rôles et permissions" description="Consultez les droits associés à votre rôle dans cette entreprise." />
         <Card><CardContent className="p-6">
           <Badge variant="outline">Accès en lecture seule</Badge>
-          <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de gérer les membres et leurs accès. Contactez un administrateur de l'entreprise.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de gérer les membres et leurs accès. Contactez un administrateur de l&apos;entreprise.</p>
         </CardContent></Card>
       </div>
     );
@@ -112,7 +112,7 @@ export default async function PermissionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Rôles et permissions"
-        description={`Gérez les accès de l'entreprise : ${context.activeOrganization.name}. Les données affichées proviennent de votre espace sécurisé.`}
+        description={`Gérez les accès de l&apos;entreprise : ${context.activeOrganization.name}. Les données affichées proviennent de votre espace sécurisé.`}
         badge={<Badge variant="info">Accès entreprise</Badge>}
       />
 
@@ -123,7 +123,7 @@ export default async function PermissionsPage() {
         </CardContent></Card>
         <Card><CardContent className="flex items-center gap-4 p-5">
           <span className="rounded-lg bg-primary/10 p-3 text-primary"><Users className="size-5" /></span>
-          <div><p className="text-sm text-muted-foreground">Membres de l'entreprise</p><p className="text-2xl font-semibold tabular-nums">{members.length}</p></div>
+          <div><p className="text-sm text-muted-foreground">Membres de l&apos;entreprise</p><p className="text-2xl font-semibold tabular-nums">{members.length}</p></div>
         </CardContent></Card>
         <Card><CardContent className="flex items-center gap-4 p-5">
           <span className="rounded-lg bg-primary/10 p-3 text-primary"><KeyRound className="size-5" /></span>

@@ -212,7 +212,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                   <span className="mt-1 block text-xs text-muted-foreground">Rejoindre une entreprise</span>
                 </label>
               </div>
-              {accountType === "employee" ? <p className="text-xs leading-5 text-muted-foreground">Votre employeur devra vous envoyer une invitation. Un compte employé ne peut pas créer l'espace de l'entreprise.</p> : null}
+              {accountType === "employee" ? <p className="text-xs leading-5 text-muted-foreground">Votre employeur devra vous envoyer une invitation. Un compte employé ne peut pas créer l&apos;espace de l&apos;entreprise.</p> : null}
             </fieldset>
           </>
         ) : null}
@@ -236,7 +236,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                 <Phone className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input id="phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+2250700000000" className="pl-9" value={phone} onChange={(event) => setPhone(event.target.value)} required disabled={otpSent} />
               </div>
-              <p className="text-xs text-muted-foreground">Utilisez le format international avec le préfixe du pays, par exemple +225 pour la Côte d'Ivoire.</p>
+              <p className="text-xs text-muted-foreground">Utilisez le format international avec le préfixe du pays, par exemple +225 pour la Côte d&apos;Ivoire.</p>
             </div>
             {otpSent ? (
               <div className="space-y-2">
@@ -245,7 +245,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                 <button type="button" onClick={() => { setOtpSent(false); setMessage(""); setError(""); }} className="text-sm font-medium text-primary hover:underline">Modifier le numéro</button>
               </div>
             ) : null}
-            <p className="text-xs leading-5 text-muted-foreground">La connexion par téléphone nécessite l'activation du fournisseur SMS dans Supabase. Aucun e-mail n'est demandé pour cette méthode.</p>
+            <p className="text-xs leading-5 text-muted-foreground">La connexion par téléphone nécessite l&apos;activation du fournisseur SMS dans Supabase. Aucun e-mail n&apos;est demandé pour cette méthode.</p>
           </>
         ) : mode !== "reset-password" ? (
           <div className="space-y-2">
@@ -291,7 +291,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
       <div className="text-center text-sm text-muted-foreground">
         {mode === "login" ? (
-          <>Vous n'avez pas de compte ? <Link href="/signup" className="font-medium text-primary hover:underline">Créer un compte</Link></>
+          <>Vous n&apos;avez pas de compte ? <Link href="/signup" className="font-medium text-primary hover:underline">Créer un compte</Link></>
         ) : mode === "signup" ? (
           <>Vous avez déjà un compte ? <Link href="/login" className="font-medium text-primary hover:underline">Se connecter</Link></>
         ) : (

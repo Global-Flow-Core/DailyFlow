@@ -86,7 +86,7 @@ export default async function CareerPage({ searchParams }: PageProps) {
             return <div key={share.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
               <div><p className="text-sm font-medium">{organization?.name ?? "Entreprise destinataire"}</p><p className="text-xs text-muted-foreground">Autorisé le {new Date(share.granted_at).toLocaleDateString("fr-FR")} · Expire le {new Date(share.expires_at).toLocaleDateString("fr-FR")}</p></div>
               <div className="flex items-center gap-2"><Badge variant={active ? "success" : "outline"}>{statusLabel}</Badge>
-                {active ? <form action={revokeCareerProfileShare}><input type="hidden" name="target_organization_id" value={share.target_organization_id} /><Button type="submit" size="sm" variant="outline">Retirer l'accès</Button></form> : null}
+                {active ? <form action={revokeCareerProfileShare}><input type="hidden" name="target_organization_id" value={share.target_organization_id} /><Button type="submit" size="sm" variant="outline">Retirer l&apos;accès</Button></form> : null}
               </div>
             </div>;
           })}
@@ -96,7 +96,7 @@ export default async function CareerPage({ searchParams }: PageProps) {
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><BriefcaseBusiness className="size-5" /> Mon historique professionnel</CardTitle><CardDescription>Les expériences enregistrées par les employeurs auprès desquels vous avez travaillé.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
-          {ownHistory.length === 0 ? <p className="text-sm text-muted-foreground">Aucune expérience vérifiée n'est encore associée à votre compte.</p> :
+          {ownHistory.length === 0 ? <p className="text-sm text-muted-foreground">Aucune expérience vérifiée n&apos;est encore associée à votre compte.</p> :
             ownHistory.map((item) => <div key={item.id} className="rounded-lg border p-4">
               <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-medium">{item.employee_display_name} — {item.job_title}</p><p className="text-sm text-muted-foreground">{item.organization_name} · {item.location_name}</p></div><Badge variant="outline">{employmentLabels[item.employment_type] ?? item.employment_type}</Badge></div>
               <p className="mt-2 text-xs text-muted-foreground">{item.start_date} → {item.end_date ?? "En cours"}{item.department ? " · " + item.department : ""}</p>
@@ -113,7 +113,7 @@ export default async function CareerPage({ searchParams }: PageProps) {
           {ownReviews.length === 0 ? <p className="text-sm text-muted-foreground">Aucune évaluation disponible.</p> : null}
           {ownReviews.map((review) => <div key={review.id} className="rounded-lg border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-medium">{historyByEmployee.get(review.organization_id + ":" + review.employee_id)?.organization_name ?? "Évaluation professionnelle"}</p><p className="text-xs text-muted-foreground">{review.period_start} → {review.period_end}</p></div><Badge variant="secondary">{review.overall_rating}/5</Badge></div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2"><div><p className="text-xs font-semibold text-muted-foreground">Points forts</p><p className="mt-1 whitespace-pre-wrap text-sm">{review.strengths}</p></div><div><p className="text-xs font-semibold text-muted-foreground">Axes d'amélioration</p><p className="mt-1 whitespace-pre-wrap text-sm">{review.improvement_areas}</p></div></div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2"><div><p className="text-xs font-semibold text-muted-foreground">Points forts</p><p className="mt-1 whitespace-pre-wrap text-sm">{review.strengths}</p></div><div><p className="text-xs font-semibold text-muted-foreground">Axes d&apos;amélioration</p><p className="mt-1 whitespace-pre-wrap text-sm">{review.improvement_areas}</p></div></div>
             {review.manager_comments ? <p className="mt-3 text-sm">{review.manager_comments}</p> : null}
             {!ownDisputes.some((dispute) => dispute.review_id === review.id && dispute.status !== "resolved") ? <form action={submitCareerReviewDispute} className="mt-3 space-y-2"><input type="hidden" name="review_id" value={review.id} /><label className="grid gap-1 text-xs font-medium">Contester ou commenter cette évaluation<textarea name="message" required minLength={10} maxLength={3000} rows={2} className="rounded-md border border-input bg-card p-3 text-sm" placeholder="Expliquez votre désaccord ou apportez votre réponse." /></label><Button type="submit" size="sm" variant="outline">Envoyer ma réponse</Button></form> : null}
           </div>)}
@@ -121,7 +121,7 @@ export default async function CareerPage({ searchParams }: PageProps) {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><MessageSquareText className="size-5" /> Droit de réponse et contestations</CardTitle><CardDescription>Une évaluation peut être contestée. La réponse de l'employeur et le statut restent visibles dans l'historique partagé.</CardDescription></CardHeader>
+        <CardHeader><CardTitle className="flex items-center gap-2"><MessageSquareText className="size-5" /> Droit de réponse et contestations</CardTitle><CardDescription>Une évaluation peut être contestée. La réponse de l&apos;employeur et le statut restent visibles dans l&apos;historique partagé.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
           {disputes.length === 0 ? <p className="text-sm text-muted-foreground">Aucune contestation enregistrée.</p> :
             disputes.map((dispute) => <div key={dispute.id} className="rounded-lg border p-4">

@@ -53,7 +53,7 @@ export default async function RecruitmentPage({ searchParams }: PageProps) {
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{params.error === "forbidden" ? "Votre rôle ne permet pas cette opération." : "Impossible d'enregistrer cette opération. Vérifiez les champs et les droits."}</p> : null}
 
       {canManage ? <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><BriefcaseBusiness className="size-5" /> Créer une offre de poste</CardTitle><CardDescription>Les offres restent internes à votre entreprise et à l'établissement sélectionné.</CardDescription></CardHeader>
+        <CardHeader><CardTitle className="flex items-center gap-2"><BriefcaseBusiness className="size-5" /> Créer une offre de poste</CardTitle><CardDescription>Les offres restent internes à votre entreprise et à l&apos;établissement sélectionné.</CardDescription></CardHeader>
         <CardContent>
           <form action={createRecruitmentJob} className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-medium">Établissement
@@ -66,7 +66,7 @@ export default async function RecruitmentPage({ searchParams }: PageProps) {
             </label>
             <label className="grid gap-1.5 text-sm font-medium">Date limite (facultative)<Input name="closing_date" type="date" /></label>
             <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">Description et compétences attendues<textarea name="description" required maxLength={5000} rows={4} className="rounded-md border border-input bg-card p-3 text-sm" /></label>
-            <div className="sm:col-span-2"><Button type="submit">Créer l'offre</Button></div>
+            <div className="sm:col-span-2"><Button type="submit">Créer l&apos;offre</Button></div>
           </form>
         </CardContent>
       </Card> : null}
@@ -108,7 +108,7 @@ export default async function RecruitmentPage({ searchParams }: PageProps) {
             return <div key={application.id} className="rounded-lg border p-3">
               <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-medium">{application.candidate_name}</p><p className="text-xs text-muted-foreground">{application.candidate_email}{application.candidate_phone ? " · " + application.candidate_phone : ""}</p><p className="mt-1 text-xs text-muted-foreground">{job?.title ?? "Poste archivé"}</p></div><Badge variant={application.stage === "hired" ? "success" : application.stage === "rejected" ? "destructive" : "outline"}>{stageLabels[application.stage] ?? application.stage}</Badge></div>
               {application.notes ? <p className="mt-2 whitespace-pre-wrap text-sm">{application.notes}</p> : null}
-              {canManage ? <form action={updateRecruitmentApplicationStage} className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="application_id" value={application.id} /><label className="grid gap-1 text-xs font-medium">Étape<select name="stage" defaultValue={application.stage} className="h-9 rounded-md border border-input bg-card px-2 text-sm"><option value="applied">Reçue</option><option value="screening">Présélection</option><option value="interview">Entretien</option><option value="offer">Offre</option><option value="hired">Recruté</option><option value="rejected">Refusé</option></select></label><Button type="submit" size="sm" variant="outline">Enregistrer l'étape</Button></form> : null}
+              {canManage ? <form action={updateRecruitmentApplicationStage} className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="application_id" value={application.id} /><label className="grid gap-1 text-xs font-medium">Étape<select name="stage" defaultValue={application.stage} className="h-9 rounded-md border border-input bg-card px-2 text-sm"><option value="applied">Reçue</option><option value="screening">Présélection</option><option value="interview">Entretien</option><option value="offer">Offre</option><option value="hired">Recruté</option><option value="rejected">Refusé</option></select></label><Button type="submit" size="sm" variant="outline">Enregistrer l&apos;étape</Button></form> : null}
             </div>;
           })}
         </CardContent>
