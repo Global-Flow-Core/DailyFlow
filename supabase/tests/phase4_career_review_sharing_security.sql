@@ -11,7 +11,7 @@ begin
   from pg_policies
   where schemaname='public'
     and tablename='employee_reviews'
-    and policyname='employee_reviews_read_shared_career'
+    and policyname='employee_reviews_read_authorized'
     and cmd='SELECT'
     and 'authenticated'=any(roles);
 
