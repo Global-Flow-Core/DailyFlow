@@ -13,6 +13,20 @@ begin
     raise exception 'Activity capture must include financial amounts only for finance-visible events';
   end if;
 
+  if position(
+    '''currency'', case when v_visibility = ''finance'' then v_row->>''currency'' else null end,'
+    in v_definition
+  ) = 0 then
+    raise exception 'Activity capture must include currency only for finance-visible events';
+  end if;
+
+  if position(
+    '''payment_method'', case when v_visibility = ''finance'' then v_row->>''payment_method'' else null end,'
+    in v_definition
+  ) = 0 then
+    raise exception 'Activity capture must include payment method only for finance-visible events';
+  end if;
+
   if exists (
     select 1
     from public.role_permissions rp
