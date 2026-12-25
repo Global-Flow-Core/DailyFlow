@@ -18,6 +18,15 @@ begin
   if v_count<>cardinality(v_expected) then
     raise exception 'Expected % inaccessible internal helpers, found %',cardinality(v_expected),v_count;
   end if;
+  if (select count(*) from pg_proc p where p.oid in (
+    'public.get_goal_location_comparison_period(uuid,date,date)'::regprocedure,
+    'public.get_goal_performance_history(uuid,uuid,uuid,date,date)'::regprocedure,
+    'public.get_goal_reward_leaderboard(uuid,date,date,integer)'::regprocedure,
+    'public.get_goal_team_performance_period(uuid,uuid,date,date,integer)'::regprocedure,
+    'public.get_goal_team_reward_leaderboard(uuid,date,date,integer)'::regprocedure
+  ) and p.prosecdef and p.proconfig @> array['search_path=""']) <> 5 then
+    raise exception 'public_goal_analytics_wrappers_must_be_secure_definers';
+  end if;
   if not has_function_privilege('authenticated','public.get_goal_location_comparison_period(uuid,date,date)','EXECUTE')
      or not has_function_privilege('authenticated','public.get_goal_performance_history(uuid,uuid,uuid,date,date)','EXECUTE')
      or not has_function_privilege('authenticated','public.get_goal_reward_leaderboard(uuid,date,date,integer)','EXECUTE')
