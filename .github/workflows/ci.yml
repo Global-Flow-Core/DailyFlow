@@ -6,12 +6,14 @@ on:
       - main
       - "integration/phase-1-foundations"
       - "integration/phase-2-commerce"
+      - "integration/phase-3-finance-admin"
   push:
     branches:
       - main
       - "feature/**"
       - "integration/phase-1-foundations"
       - "integration/phase-3-finance-admin"
+      - "integration/phase-4-hr-access"
 
 permissions:
   contents: read

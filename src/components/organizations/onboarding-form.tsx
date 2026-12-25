@@ -61,7 +61,7 @@ export function OrganizationOnboardingForm() {
         return;
       }
 
-      router.replace("/dashboard");
+      router.replace("/workspace");
       router.refresh();
     } catch {
       setError("La connexion au service est indisponible. Réessayez dans un instant.");

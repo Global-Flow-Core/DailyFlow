@@ -27,10 +27,10 @@ const errors: Record<string,string> = {
   "not-cancellable":"Seules les factures non réglées peuvent être annulées.",
   "cancel-save":"La facture n'a pas pu être annulée. Réessayez.",
   "invalid-credit-note":"Vérifiez le montant, le motif et la date de l'avoir.",
-  "credit-note-invalid":"La date ou le montant de l'avoir n&apos;est pas compatible avec la facture.",
+  "credit-note-invalid":"La date ou le montant de l'avoir n'est pas compatible avec la facture.",
   "credit-note-save":"L'avoir n'a pas pu être créé.",
   "invalid-refund":"Vérifiez le montant et les informations du remboursement.",
-  "refund-invalid":"La date ou le montant du remboursement n&apos;est pas compatible avec l'avoir et les règlements.",
+  "refund-invalid":"La date ou le montant du remboursement n'est pas compatible avec l'avoir et les règlements.",
   "refund-save":"Le remboursement n'a pas pu être enregistré.",
 };
 const paymentLabels: Record<string,string> = { cash:"Espèces", mobile_money:"Mobile Money", bank_transfer:"Virement", card:"Carte", other:"Autre" };
