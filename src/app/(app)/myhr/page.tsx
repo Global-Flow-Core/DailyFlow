@@ -42,7 +42,7 @@ export default async function MyHrPage({ searchParams }: PageProps) {
         <PageHeader title="Mon espace RH" description="Vos présences, demandes de congés et évaluations professionnelles." />
         <Card><CardContent className="p-6">
           <Badge variant="outline">Profil non associé</Badge>
-          <p className="mt-3 text-sm text-muted-foreground">Votre compte DailyFlow n&apos;est pas encore associé à une fiche employé. Demandez à votre responsable de relier votre compte depuis l&apos;annuaire RH.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Votre compte DailyFlow n'est pas encore associé à une fiche employé. Demandez à votre responsable de relier votre compte depuis l'annuaire RH.</p>
         </CardContent></Card>
       </div>
     );
@@ -79,7 +79,7 @@ export default async function MyHrPage({ searchParams }: PageProps) {
       {params.success === "attendance" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Votre pointage a été enregistré.</p> : null}
       {params.success === "leave" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Votre demande de congé a été envoyée.</p> : null}
       {params.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-        {params.error === "forbidden" ? "Votre profil ou votre établissement n&apos;est pas autorisé pour cette opération." :
+        {params.error === "forbidden" ? "Votre profil ou votre établissement n'est pas autorisé pour cette opération." :
           params.error === "leave_overlap" ? "Une demande en attente ou approuvée existe déjà sur cette période." :
           params.error === "attendance_exists" ? "Votre pointage d'arrivée est déjà enregistré." :
           "L'opération n'a pas pu être effectuée. Vérifiez les informations et réessayez."}
@@ -100,7 +100,7 @@ export default async function MyHrPage({ searchParams }: PageProps) {
         <CardHeader><CardTitle className="flex items-center gap-2"><CalendarDays className="size-5" /> Pointage du jour</CardTitle>
           <CardDescription>{activeLocation ? "Établissement : " + activeLocation.name + " · " + today : "Aucun établissement accessible."}</CardDescription></CardHeader>
         <CardContent className="space-y-3">
-          {!activeLocation ? <p className="text-sm text-muted-foreground">Aucun établissement n&apos;est associé à votre session.</p> :
+          {!activeLocation ? <p className="text-sm text-muted-foreground">Aucun établissement n'est associé à votre session.</p> :
             todayAttendance?.check_out_at ? <Badge variant="success">Journée clôturée</Badge> :
             todayAttendance?.check_in_at ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -109,7 +109,7 @@ export default async function MyHrPage({ searchParams }: PageProps) {
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground">Aucun pointage enregistré pour aujourd&apos;hui.</p>
+                <p className="text-sm text-muted-foreground">Aucun pointage enregistré pour aujourd'hui.</p>
                 <form action={clockEmployeeAttendance}><input type="hidden" name="employee_id" value={employee.id} /><input type="hidden" name="location_id" value={activeLocation.id} /><input type="hidden" name="action" value="check_in" /><Button type="submit">Enregistrer mon arrivée</Button></form>
               </div>
             )}
@@ -145,7 +145,7 @@ export default async function MyHrPage({ searchParams }: PageProps) {
       </div>
 
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><Star className="size-5" /> Mes évaluations professionnelles</CardTitle><CardDescription>Seules vos propres évaluations sont visibles dans cet espace.</CardDescription></CardHeader><CardContent className="space-y-3">
-        {(reviews ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Aucune évaluation publiée.</p> : (reviews ?? []).map((review) => <div key={review.id} className="rounded-lg border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{review.period_start} → {review.period_end}</p><Badge variant="secondary">{review.overall_rating}/5</Badge></div><div className="mt-3 grid gap-3 sm:grid-cols-2"><div><p className="text-xs font-semibold text-muted-foreground">Points forts</p><p className="mt-1 whitespace-pre-wrap text-sm">{review.strengths}</p></div><div><p className="text-xs font-semibold text-muted-foreground">Axes d&apos;amélioration</p><p className="mt-1 whitespace-pre-wrap text-sm">{review.improvement_areas}</p></div></div>{review.manager_comments ? <p className="mt-3 text-sm">{review.manager_comments}</p> : null}</div>)}
+        {(reviews ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Aucune évaluation publiée.</p> : (reviews ?? []).map((review) => <div key={review.id} className="rounded-lg border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{review.period_start} → {review.period_end}</p><Badge variant="secondary">{review.overall_rating}/5</Badge></div><div className="mt-3 grid gap-3 sm:grid-cols-2"><div><p className="text-xs font-semibold text-muted-foreground">Points forts</p><p className="mt-1 whitespace-pre-wrap text-sm">{review.strengths}</p></div><div><p className="text-xs font-semibold text-muted-foreground">Axes d'amélioration</p><p className="mt-1 whitespace-pre-wrap text-sm">{review.improvement_areas}</p></div></div>{review.manager_comments ? <p className="mt-3 text-sm">{review.manager_comments}</p> : null}</div>)}
       </CardContent></Card>
     </div>
   );

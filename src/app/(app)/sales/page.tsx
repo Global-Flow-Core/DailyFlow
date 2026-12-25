@@ -279,7 +279,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
 
       <Card className="df-card">
         <CardHeader>
-          <CardTitle className="text-base">{canViewOwnSalesAmounts && !canViewFinancials ? "Vue d'ensemble de mes ventes" : "Vue d&apos;ensemble des ventes"}</CardTitle>
+          <CardTitle className="text-base">{canViewOwnSalesAmounts && !canViewFinancials ? "Vue d'ensemble de mes ventes" : "Vue d'ensemble des ventes"}</CardTitle>
           <CardDescription>{canViewOwnSalesAmounts && !canViewFinancials ? "Répartition de vos propres opérations récentes par statut." : "Répartition des opérations récentes par statut."}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -340,10 +340,10 @@ export default async function SalesPage({ searchParams }: PageProps) {
       ) : params.success === "payment-recorded" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le paiement a été enregistré.</p>
       ) : params.success === "sale-completed" ? (
-        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La vente est validée et le stock a été mis à jour. Aucun paiement n&apos;a été enregistré pour le moment.</p>
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">La vente est validée et le stock a été mis à jour. Aucun paiement n'a été enregistré pour le moment.</p>
       ) : params.success === "draft-created" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
-          Le brouillon de vente a été créé. Il n&apos;est pas encore validé ni encaissé.
+          Le brouillon de vente a été créé. Il n'est pas encore validé ni encaissé.
         </p>
       ) : null}
       {params.error ? (

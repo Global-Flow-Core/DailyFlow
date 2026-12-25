@@ -104,11 +104,11 @@ export default async function FeedbackSettingsPage({
       />
 
       {params.saved === "1" ? (
-        <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">Vos paramètres d&apos;avis clients ont été enregistrés.</p>
+        <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">Vos paramètres d'avis clients ont été enregistrés.</p>
       ) : null}
       {params.error ? (
         <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {params.error === "forbidden" ? "Vous ne disposez pas des droits nécessaires." : params.error === "email" ? "L&apos;adresse e-mail est invalide." : "Une erreur est survenue. Vérifiez les informations puis réessayez."}
+          {params.error === "forbidden" ? "Vous ne disposez pas des droits nécessaires." : params.error === "email" ? "L'adresse e-mail est invalide." : "Une erreur est survenue. Vérifiez les informations puis réessayez."}
         </p>
       ) : null}
 
@@ -141,7 +141,7 @@ export default async function FeedbackSettingsPage({
               <CardTitle className="text-base">Notifications par e-mail</CardTitle>
             </div>
             <CardDescription>
-              Indiquez l&apos;adresse qui recevra une notification lorsqu&apos;un client envoie un avis.
+              Indiquez l'adresse qui recevra une notification lorsqu'un client envoie un avis.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -157,7 +157,7 @@ export default async function FeedbackSettingsPage({
               <Button type="submit" className="w-fit">Enregistrer les préférences</Button>
             </form>
             <p className="mt-4 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-              L&apos;envoi automatique nécessite la configuration des variables serveur RESEND_API_KEY, DAILYFLOW_EMAIL_FROM et SUPABASE_SERVICE_ROLE_KEY dans Vercel. Tant qu&apos;elles ne sont pas configurées, les avis restent enregistrés dans DailyFlow mais aucun e-mail ne peut être garanti.
+              L'envoi automatique nécessite la configuration des variables serveur RESEND_API_KEY, DAILYFLOW_EMAIL_FROM et SUPABASE_SERVICE_ROLE_KEY dans Vercel. Tant qu'elles ne sont pas configurées, les avis restent enregistrés dans DailyFlow mais aucun e-mail ne peut être garanti.
             </p>
           </CardContent>
         </Card>

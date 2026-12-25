@@ -15,8 +15,8 @@ import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 export const metadata: Metadata = { title: "Rôles et permissions" };
 
 const roleDescriptions: Record<string, string> = {
-  owner: "Propriétaire de l&apos;entreprise — contrôle complet.",
-  admin: "Administration de l&apos;entreprise et de ses membres.",
+  owner: "Propriétaire de l'entreprise — contrôle complet.",
+  admin: "Administration de l'entreprise et de ses membres.",
   manager: "Gestion opérationnelle selon les droits attribués.",
   employee: "Accès opérationnel limité.",
   viewer: "Consultation des informations autorisées.",
@@ -41,7 +41,7 @@ export default async function PermissionsPage() {
   ]);
 
   if (rolesResult.error || permissionsResult.error || membersResult.error || assignmentsResult.error || configsResult.error || customGradesResult.error || customGradePermissionsResult.error) {
-    throw new Error("Impossible de charger les rôles et permissions de l&apos;entreprise.");
+    throw new Error("Impossible de charger les rôles et permissions de l'entreprise.");
   }
 
   const roles = rolesResult.data ?? [];
@@ -102,7 +102,7 @@ export default async function PermissionsPage() {
         <PageHeader title="Rôles et permissions" description="Consultez les droits associés à votre rôle dans cette entreprise." />
         <Card><CardContent className="p-6">
           <Badge variant="outline">Accès en lecture seule</Badge>
-          <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de gérer les membres et leurs accès. Contactez un administrateur de l&apos;entreprise.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de gérer les membres et leurs accès. Contactez un administrateur de l'entreprise.</p>
         </CardContent></Card>
       </div>
     );
@@ -112,7 +112,7 @@ export default async function PermissionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Rôles et permissions"
-        description={`Gérez les accès de l&apos;entreprise : ${context.activeOrganization.name}. Les données affichées proviennent de votre espace sécurisé.`}
+        description={`Gérez les accès de l'entreprise : ${context.activeOrganization.name}. Les données affichées proviennent de votre espace sécurisé.`}
         badge={<Badge variant="info">Accès entreprise</Badge>}
       />
 
@@ -123,7 +123,7 @@ export default async function PermissionsPage() {
         </CardContent></Card>
         <Card><CardContent className="flex items-center gap-4 p-5">
           <span className="rounded-lg bg-primary/10 p-3 text-primary"><Users className="size-5" /></span>
-          <div><p className="text-sm text-muted-foreground">Membres de l&apos;entreprise</p><p className="text-2xl font-semibold tabular-nums">{members.length}</p></div>
+          <div><p className="text-sm text-muted-foreground">Membres de l'entreprise</p><p className="text-2xl font-semibold tabular-nums">{members.length}</p></div>
         </CardContent></Card>
         <Card><CardContent className="flex items-center gap-4 p-5">
           <span className="rounded-lg bg-primary/10 p-3 text-primary"><KeyRound className="size-5" /></span>
@@ -148,7 +148,7 @@ export default async function PermissionsPage() {
                   <p className="font-semibold">{role.name}</p>
                   <Badge variant={role.code === "owner" ? "default" : "secondary"}>{membersByRole.get(role.id) ?? 0} membre(s)</Badge>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">{roleDescriptions[role.code] ?? "Rôle de l&apos;entreprise."}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{roleDescriptions[role.code] ?? "Rôle de l'entreprise."}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {granted.map((item) => (
                     <Badge key={item.permission_id} variant="outline">{permissionNames.get(item.permission_id) ?? "Droit"}</Badge>

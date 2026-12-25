@@ -58,7 +58,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
     <div className="space-y-6">
       <PageHeader
         title="Clients"
-        description="Centralisez les contacts de vos clients dans toute l&apos;entreprise."
+        description="Centralisez les contacts de vos clients dans toute l'entreprise."
         badge={<Badge variant="info">Données réelles</Badge>}
         actions={
           <Link
@@ -75,7 +75,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
           <CardContent className="p-5">
             <p className="text-sm text-muted-foreground">Total clients</p>
             <p className="mt-2 text-2xl font-semibold tabular-nums">{customerList.length}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Dans toute l&apos;entreprise</p>
+            <p className="mt-1 text-xs text-muted-foreground">Dans toute l'entreprise</p>
           </CardContent>
         </Card>
         <Card className="transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
@@ -104,7 +104,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Composition du portefeuille</CardTitle>
-          <CardDescription>Répartition des clients selon leur type, calculée sur les fiches de l&apos;entreprise.</CardDescription>
+          <CardDescription>Répartition des clients selon leur type, calculée sur les fiches de l'entreprise.</CardDescription>
         </CardHeader>
         <CardContent>
           {customerList.length > 0 ? (
@@ -140,7 +140,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
             </div>
           ) : (
             <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-              Les statistiques apparaîtront après l&apos;ajout des premiers clients.
+              Les statistiques apparaîtront après l'ajout des premiers clients.
             </div>
           )}
         </CardContent>
@@ -178,7 +178,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
                 <Input name="name" required minLength={1} maxLength={180} placeholder="Nom complet ou raison sociale" />
               </label>
               <label className="grid gap-1.5 text-sm font-medium">
-                Nom de l&apos;entreprise
+                Nom de l'entreprise
                 <Input name="company_name" maxLength={180} placeholder="Facultatif" />
               </label>
               <label className="grid gap-1.5 text-sm font-medium">
