@@ -21,7 +21,7 @@ async function OnboardingContent() {
 
   const organizations = await getUserOrganizations(supabase, user.id);
   if (organizations.length > 0) {
-    redirect("/dashboard");
+    redirect("/workspace");
   }
 
   if (user.user_metadata?.account_type === "employee") {

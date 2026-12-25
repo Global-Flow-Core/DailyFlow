@@ -16,7 +16,7 @@ const cookieOptions = {
 export async function selectActiveOrganization(formData: FormData) {
   const organizationId = String(formData.get("organizationId") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(organizationId)) {
-    redirect("/dashboard?organization=invalid");
+    redirect("/workspace");
   }
 
   const supabase = await createClient();
@@ -46,15 +46,15 @@ export async function selectActiveOrganization(formData: FormData) {
   ]);
 
   if (membershipResult.error || ownerResult.error) {
-    redirect("/dashboard?organization=unavailable");
+    redirect("/workspace");
   }
 
   if (!membershipResult.data && !ownerResult.data) {
-    redirect("/dashboard?organization=forbidden");
+    redirect("/workspace");
   }
 
   const cookieStore = await cookies();
   cookieStore.set("dailyflow_active_organization", organizationId, cookieOptions);
   cookieStore.delete("dailyflow_active_location");
-  redirect("/dashboard");
+  redirect("/workspace");
 }
