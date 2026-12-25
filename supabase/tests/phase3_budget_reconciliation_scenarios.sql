@@ -8,6 +8,7 @@ do $test$
 declare
   v_org uuid;
   v_user uuid;
+  v_session_id uuid;
   v_locations uuid[];
   v_hq uuid;
   v_other uuid;
@@ -20,8 +21,9 @@ declare
   v_audit_count bigint;
 begin
   select o.id,o.owner_user_id,
+         (select s.id from auth.sessions s where s.user_id=o.owner_user_id and s.not_after>now() order by s.created_at desc limit 1),
          array_agg(l.id order by l.is_primary desc,l.created_at asc)
-    into v_org,v_user,v_locations
+    into v_org,v_user,v_session_id,v_locations
   from public.organizations o
   join public.locations l on l.organization_id=o.id and l.is_active
   group by o.id,o.owner_user_id
@@ -31,10 +33,19 @@ begin
   if v_org is null or coalesce(array_length(v_locations,1),0)<2 then
     raise exception 'two_active_locations_required_for_budget_test';
   end if;
+  if v_session_id is null then
+    raise exception 'active_owner_session_required_for_budget_test';
+  end if;
   v_hq:=v_locations[1];
   v_other:=v_locations[2];
   v_today:=current_date;
   perform set_config('request.jwt.claim.sub',v_user::text,true);
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object('sub',v_user::text,'session_id',v_session_id::text,'role','authenticated')::text,
+    true
+  );
+  perform set_config('request.jwt.claim.session_id',v_session_id::text,true);
   if not private.has_permission(v_org,'finance.manage')
      or not private.can_access_location(v_hq)
      or not private.can_access_location(v_other) then
