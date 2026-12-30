@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { MessageSquareHeart, Star } from "lucide-react";
 
 import { submitCustomerFeedback } from "@/app/actions/feedback";
@@ -26,6 +27,7 @@ export default async function PublicFeedbackPage({
   params,
   searchParams,
 }: FeedbackPageProps) {
+  await connection();
   const [{ organizationId }, query] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/i.test(organizationId)) notFound();
 
