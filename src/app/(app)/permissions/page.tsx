@@ -8,13 +8,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireModuleReadPermission } from "@/lib/permissions";
 import { getUserOrganizationRole } from "@/lib/organizations";
 import { RolePermissionForm } from "@/components/permissions/role-permission-form";
+import { MemberPermissionForm } from "@/components/permissions/member-permission-form";
+import { CustomEmployeeGrades } from "@/components/permissions/custom-employee-grades";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
 
 export const metadata: Metadata = { title: "Rôles et permissions" };
 
 const roleDescriptions: Record<string, string> = {
-  owner: "Propriétaire de l&apos;entreprise — contrôle complet.",
-  admin: "Administration de l&apos;entreprise et de ses membres.",
+  owner: "Propriétaire de l'entreprise — contrôle complet.",
+  admin: "Administration de l'entreprise et de ses membres.",
   manager: "Gestion opérationnelle selon les droits attribués.",
   employee: "Accès opérationnel limité.",
   viewer: "Consultation des informations autorisées.",
@@ -28,22 +30,38 @@ export default async function PermissionsPage() {
   const currentRole = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
   const canManage = currentRole === "owner";
 
-  const [rolesResult, permissionsResult, membersResult, assignmentsResult, configsResult] = await Promise.all([
+  const [rolesResult, permissionsResult, membersResult, assignmentsResult, configsResult, customGradesResult, customGradePermissionsResult] = await Promise.all([
     context.supabase.from("roles").select("id,code,name,is_system").order("name"),
     context.supabase.from("permissions").select("id,code,name,description").order("code"),
-    context.supabase.from("organization_members").select("id,user_id,role_id,status,created_at").eq("organization_id", organizationId).order("created_at"),
+    context.supabase.from("organization_members").select("id,user_id,role_id,custom_role_id,status,created_at").eq("organization_id", organizationId).order("created_at"),
     context.supabase.from("member_locations").select("member_id,location_id").eq("organization_id", organizationId),
     scopedSupabase.from("organization_role_permission_configs").select("role_id").eq("organization_id", organizationId),
+    scopedSupabase.from("organization_custom_roles").select("id,name,code,description,is_active").eq("organization_id", organizationId).order("name"),
+    scopedSupabase.from("organization_custom_role_permissions").select("custom_role_id,permission_id").eq("organization_id", organizationId),
   ]);
 
-  if (rolesResult.error || permissionsResult.error || membersResult.error || assignmentsResult.error || configsResult.error) {
-    throw new Error("Impossible de charger les rôles et permissions de l&apos;entreprise.");
+  if (rolesResult.error || permissionsResult.error || membersResult.error || assignmentsResult.error || configsResult.error || customGradesResult.error || customGradePermissionsResult.error) {
+    throw new Error("Impossible de charger les rôles et permissions de l'entreprise.");
   }
 
   const roles = rolesResult.data ?? [];
   const permissionCatalog = permissionsResult.data ?? [];
   const members = membersResult.data ?? [];
+  const customGrades = customGradesResult.data ?? [];
+  const employeeRoleIds = new Set(roles.filter((role) => role.code === "employee").map((role) => role.id));
+  const activeEmployees = members.filter((member) => member.status === "active" && employeeRoleIds.has(member.role_id));
   const assignments = assignmentsResult.data ?? [];
+  const memberIds = members.filter((member) => member.status === "active").map((member) => member.id);
+  const memberOverridesResult = memberIds.length
+    ? await scopedSupabase
+        .from("organization_member_permission_overrides")
+        .select("member_id,permission_id,effect")
+        .eq("organization_id", organizationId)
+        .in("member_id", memberIds)
+    : { data: [], error: null };
+  if (memberOverridesResult.error) {
+    throw new Error("Impossible de charger les autorisations individuelles.");
+  }
   const roleIds = roles.map((role) => role.id);
   const rolePermissionsResult = roleIds.length
     ? await context.supabase.from("role_permissions").select("role_id,permission_id").in("role_id", roleIds)
@@ -130,7 +148,7 @@ export default async function PermissionsPage() {
                   <p className="font-semibold">{role.name}</p>
                   <Badge variant={role.code === "owner" ? "default" : "secondary"}>{membersByRole.get(role.id) ?? 0} membre(s)</Badge>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">{roleDescriptions[role.code] ?? "Rôle de l&apos;entreprise."}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{roleDescriptions[role.code] ?? "Rôle de l'entreprise."}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {granted.map((item) => (
                     <Badge key={item.permission_id} variant="outline">{permissionNames.get(item.permission_id) ?? "Droit"}</Badge>
@@ -175,6 +193,36 @@ export default async function PermissionsPage() {
         </CardContent>
       </Card>
 
+      <CustomEmployeeGrades grades={customGrades} permissions={permissionCatalog} gradePermissions={Object.fromEntries(customGrades.map((grade) => [grade.id, (customGradePermissionsResult.data ?? []).filter((item) => item.custom_role_id === grade.id).map((item) => item.permission_id)]))} employees={activeEmployees.map((member) => ({ id: member.id, user_id: member.user_id, custom_role_id: member.custom_role_id }))} />
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Autorisations individuelles</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Ajoutez ou retirez une permission à une personne sans changer les droits des autres membres de son grade.
+          </p>
+        </div>
+        {members.filter((member) => member.status === "active" && member.user_id !== context.user.id).map((member) => {
+          const role = roles.find((item) => item.id === member.role_id);
+          const memberOverrides = (memberOverridesResult.data ?? [])
+            .filter((item) => item.member_id === member.id)
+            .map((item) => ({ permission_id: item.permission_id, effect: item.effect as "grant" | "deny" }));
+          return (
+            <MemberPermissionForm
+              key={member.id}
+              memberId={member.id}
+              memberLabel={member.user_id === context.user.id ? "Vous (propriétaire)" : `Membre · ${member.user_id.slice(0, 8)}…`}
+              roleLabel={role?.name ?? "Rôle inconnu"}
+              permissions={permissionCatalog}
+              overrides={memberOverrides}
+            />
+          );
+        })}
+        {members.filter((member) => member.status === "active" && member.user_id !== context.user.id).length === 0 ? (
+          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Aucun autre membre actif à personnaliser.</p>
+        ) : null}
+      </section>
+
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold">Personnaliser les droits par grade</h2>
@@ -192,6 +240,7 @@ export default async function PermissionsPage() {
               key={role.id}
               roleId={role.id}
               roleName={role.name}
+              roleCode={role.code}
               permissions={permissionCatalog}
               selectedPermissionIds={selectedPermissionIds}
               isCustomized={isCustomized}
@@ -206,7 +255,7 @@ export default async function PermissionsPage() {
           <CardDescription>Liste des autorisations disponibles dans DailyFlow.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 sm:grid-cols-2">
-          {permissionCatalog.map((permission) => (
+          {permissionCatalog.filter((permission) => permission.code !== "finance.read").map((permission) => (
             <div key={permission.id} className="rounded-lg border p-3">
               <p className="text-sm font-medium">{permission.name}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">{permission.description ?? permission.code}</p>

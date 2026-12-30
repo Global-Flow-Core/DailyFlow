@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -19,12 +19,12 @@ import {
 const REQUIRED_SLUGS = [
   "dashboard", "calendar", "sales", "products", "categories", "stock", "customers", "suppliers",
   "invoices", "quotes", "finances", "expenses", "revenues", "budgets", "locations", "members", "employees",
-  "permissions", "reports", "assistant", "notifications", "settings", "subscription", "connect", "goals",
+  "permissions", "reports", "assistant", "notifications", "settings", "subscription", "connect", "goals", "hr", "myhr", "contracts", "career", "tasks",
 ];
 
 describe("configuration des modules", () => {
   it("contient tous les modules du cahier des charges", () => {
-    expect(MODULES).toHaveLength(25);
+    expect(MODULES).toHaveLength(30);
     expect(MODULES.map((m) => m.slug).sort()).toEqual([...REQUIRED_SLUGS].sort());
   });
 
@@ -52,13 +52,19 @@ describe("configuration des modules", () => {
   });
 
   it("exclut le tableau de bord des pages « en préparation »", () => {
-    expect(PLACEHOLDER_MODULES).toHaveLength(24);
+    expect(PLACEHOLDER_MODULES).toHaveLength(29);
     expect(PLACEHOLDER_MODULES.some((m) => m.slug === "dashboard")).toBe(false);
   });
 
   it("sépare le droit de lecture du droit de gestion des permissions", () => {
     expect(moduleReadPermission("permissions")).toBe("permissions.read");
     expect(moduleReadPermission("sales")).toBe("sales.read");
+    expect(moduleReadPermission("hr")).toBe("hr.read");
+  });
+
+  it("conserve Carrière et exclut le recrutement du périmètre Business", () => {
+    expect(getModuleBySlug("career")?.label).toBe("Carrière");
+    expect(getModuleBySlug("recruitment")).toBeUndefined();
   });
 
   it("retrouve un module par son slug", () => {
@@ -69,6 +75,14 @@ describe("configuration des modules", () => {
   it("requireModule lève une erreur pour un slug inconnu", () => {
     expect(requireModule("sales").slug).toBe("sales");
     expect(() => requireModule("inconnu")).toThrow("Module inconnu");
+  });
+
+  it("protège chaque page de module par sa permission de lecture côté serveur", () => {
+    for (const m of MODULES) {
+      const page = path.join(process.cwd(), "src", "app", "(app)", m.slug, "page.tsx");
+      const source = readFileSync(page, "utf8");
+      expect(source, `route /${m.slug} sans contrôle de permission`).toContain(`requireModuleReadPermission("${m.slug}")`);
+    }
   });
 
   it("a une vraie page pour chaque module de la navigation (aucun lien mort)", () => {

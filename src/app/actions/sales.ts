@@ -34,10 +34,10 @@ function parseItems(raw: string, canAdjustPricing: boolean): SaleItemInput[] | n
         return null;
       }
       const quantity = Number(record.quantity);
-      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 999999) {
+      if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 999999) {
         return null;
       }
-      const normalizedQuantity = Math.round(quantity * 1000) / 1000;
+      const normalizedQuantity = quantity;
       const discountPercent = Number(record.discountPercent ?? 0);
       const taxPercent = Number(record.taxPercent ?? 0);
       if (normalizedQuantity <= 0 || !Number.isFinite(discountPercent) || !Number.isFinite(taxPercent)
@@ -141,23 +141,10 @@ export async function completeSale(formData: FormData) {
     redirect("/sales?error=forbidden");
   }
 
-  const { data: sale, error: saleError } = await context.supabase
-    .from("sales")
-    .select("id")
-    .eq("id", saleId)
-    .eq("organization_id", context.activeOrganization.id)
-    .eq("location_id", context.activeLocation.id)
-    .eq("status", "draft")
-    .maybeSingle();
-
-  if (saleError || !sale) {
-    redirect("/sales?error=invalid-items");
-  }
-
   const { error } = await context.supabase.rpc("complete_sale", {
     p_organization_id: context.activeOrganization.id,
     p_location_id: context.activeLocation.id,
-    p_sale_id: sale.id,
+    p_sale_id: saleId,
     p_payment_amount_minor: 0,
     p_payment_method: null,
     p_payment_reference: null,
@@ -165,6 +152,7 @@ export async function completeSale(formData: FormData) {
 
   if (error) {
     if (error.code === "42501") redirect("/sales?error=forbidden");
+    if (error.message.includes("stock_requires_reconciliation")) redirect("/sales?error=stock-reconcile");
     if (error.message.includes("insufficient_stock")) redirect("/sales?error=stock");
     if (error.message.includes("product_not_available")) redirect("/sales?error=products");
     if (error.message.includes("sale_not_draft")) redirect("/sales?error=already-completed");

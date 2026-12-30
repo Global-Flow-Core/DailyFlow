@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Boxes, History, MapPin, Package } from "lucide-react";
 
-import { recordInventoryMovement, transferInventory } from "@/app/actions/inventory";
+import { reconcileInventoryStock, recordInventoryMovement, transferInventory } from "@/app/actions/inventory";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,10 @@ type PageProps = {
 };
 
 function formatQuantity(value: number): string {
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value);
+}
+
+function formatHistoricalQuantity(value: number): string {
   return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(value);
 }
 
@@ -63,11 +67,14 @@ export default async function StockPage({ searchParams }: PageProps) {
   const errorMessages: Record<string, string> = {
     "no-location": "Sélectionnez d'abord un établissement.",
     forbidden: "Votre rôle ne permet pas d'enregistrer un mouvement de stock.",
-    invalid: "Vérifiez le produit, le type de mouvement et la quantité.",
+    invalid: "La quantité doit être un nombre entier. Pour un ajustement, indiquez un entier positif ou négatif.",
     insufficient: "Le stock disponible est insuffisant pour cette opération.",
     save: "Le mouvement n'a pas pu être enregistré. Réessayez.",
-    "transfer-invalid": "Vérifiez le produit, l’établissement de destination et la quantité du transfert.",
+    "transfer-invalid": "La quantité à transférer doit être un nombre entier positif (1, 2, 10…). Vérifiez aussi l’établissement choisi.",
     "transfer-insufficient": "Le stock disponible est insuffisant pour effectuer ce transfert.",
+    "count-invalid": "Saisissez une quantité entière positive ou zéro.",
+    "count-reserved": "La quantité comptée ne peut pas être inférieure aux articles déjà réservés.",
+    "count-required": "Cette ancienne quantité décimale doit être confirmée par un comptage physique avant cette opération.",
   };
 
   if (!context.activeLocation) {
@@ -92,7 +99,7 @@ export default async function StockPage({ searchParams }: PageProps) {
 
   const organizationId = context.activeOrganization.id;
   const locationId = context.activeLocation.id;
-  const [productsResult, levelsResult, movementsResult] = await Promise.all([
+  const [productsResult, levelsResult, movementsResult, stocktakesResult] = await Promise.all([
     context.supabase
       .from("products")
       .select("id, name, sku, unit_code, low_stock_threshold, track_inventory, is_active")
@@ -110,9 +117,16 @@ export default async function StockPage({ searchParams }: PageProps) {
       .eq("location_id", locationId)
       .order("created_at", { ascending: false })
       .limit(20),
+    context.supabase
+      .from("inventory_stocktakes")
+      .select("id, product_id, previous_quantity, counted_quantity, difference, note, created_at")
+      .eq("organization_id", organizationId)
+      .eq("location_id", locationId)
+      .order("created_at", { ascending: false })
+      .limit(10),
   ]);
 
-  if (productsResult.error || levelsResult.error || movementsResult.error) {
+  if (productsResult.error || levelsResult.error || movementsResult.error || stocktakesResult.error) {
     throw new Error("Impossible de charger les informations de stock.");
   }
 
@@ -133,20 +147,32 @@ export default async function StockPage({ searchParams }: PageProps) {
   const activeProducts = products.filter((product) => product.is_active);
   const levels = levelsResult.data ?? [];
   const movements = movementsResult.data ?? [];
-  const supplierNames = new Map((suppliersResult.data ?? []).map((supplier) => [supplier.id, supplier.name]));
+  const stocktakes = stocktakesResult.data ?? [];
   const levelByProduct = new Map(levels.map((level) => [level.product_id, level]));
+  const productsToReconcile = activeProducts.filter((product) => {
+    const level = levelByProduct.get(product.id);
+    return !Number.isSafeInteger(Number(level?.quantity_on_hand ?? 0))
+      || !Number.isSafeInteger(Number(level?.quantity_reserved ?? 0));
+  });
+  const stockToReconcileCount = productsToReconcile.length;
+  const supplierNames = new Map((suppliersResult.data ?? []).map((supplier) => [supplier.id, supplier.name]));
   const productById = new Map(allProducts.map((product) => [product.id, product]));
-  const outOfStockCount = activeProducts.filter((product) => {
+  const countableProducts = activeProducts.filter((product) => {
+    const level = levelByProduct.get(product.id);
+    return Number.isSafeInteger(Number(level?.quantity_on_hand ?? 0))
+      && Number.isSafeInteger(Number(level?.quantity_reserved ?? 0));
+  });
+  const outOfStockCount = countableProducts.filter((product) => {
     const level = levelByProduct.get(product.id);
     return Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0) <= 0;
   }).length;
-  const lowStockCount = activeProducts.filter((product) => {
+  const lowStockCount = countableProducts.filter((product) => {
     const threshold = Number(product.low_stock_threshold ?? 0);
     const level = levelByProduct.get(product.id);
     const available = Number(level?.quantity_on_hand ?? 0) - Number(level?.quantity_reserved ?? 0);
     return threshold > 0 && available > 0 && available <= threshold;
   }).length;
-  const availableProducts = activeProducts
+  const availableProducts = countableProducts
     .map((product) => ({
       id: product.id,
       name: product.name,
@@ -158,7 +184,7 @@ export default async function StockPage({ searchParams }: PageProps) {
     .sort((a, b) => b.available - a.available)
     .slice(0, 6);
   const maxAvailable = Math.max(1, ...availableProducts.map((product) => product.available));
-  const inStockCount = activeProducts.length - outOfStockCount;
+  const inStockCount = countableProducts.length - outOfStockCount;
 
   return (
     <div className="space-y-6">
@@ -177,9 +203,15 @@ export default async function StockPage({ searchParams }: PageProps) {
       />
 
       {params.success === "transferred" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le transfert a été effectué. Les deux établissements et leurs historiques de stock ont été mis à jour.</p> : null}
+      {params.success === "stock-reconciled" ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le stock a été mis à jour selon le comptage physique. L’ancienne valeur est conservée dans l’historique.</p> : null}
       {params.success === "movement-recorded" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           Le mouvement de stock a été enregistré.
+        </p>
+      ) : null}
+      {stockToReconcileCount > 0 ? (
+        <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+          <strong>{stockToReconcileCount} produit(s) à régulariser :</strong> {productsToReconcile.map((product) => product.name).join(", ")}. {canManage ? "Ne les arrondissez pas. Comptez les articles réellement présents, puis saisissez le nombre entier dans « Inventaire physique »." : "Ne les arrondissez pas. Demandez au responsable de compter les articles réellement présents."}
         </p>
       ) : null}
       {params.error ? (
@@ -188,7 +220,7 @@ export default async function StockPage({ searchParams }: PageProps) {
         </p>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Card className="border-border/70 bg-gradient-to-br from-card to-primary/[0.045] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <CardContent className="flex items-center justify-between gap-4 p-5">
             <div>
@@ -230,10 +262,22 @@ export default async function StockPage({ searchParams }: PageProps) {
             <div>
               <p className="text-sm text-muted-foreground">Produits disponibles</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{inStockCount}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Avec une quantité disponible positive</p>
+              <p className="mt-1 text-xs text-muted-foreground">Avec une quantité entière positive</p>
             </div>
             <span className="flex size-10 items-center justify-center rounded-lg bg-chart-2/10 text-chart-2">
               <Package className="size-5" aria-hidden="true" />
+            </span>
+          </CardContent>
+        </Card>
+        <Card className="border-border/70 bg-gradient-to-br from-card to-chart-3/[0.055] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <CardContent className="flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm text-muted-foreground">À régulariser</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{stockToReconcileCount}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Comptage physique nécessaire</p>
+            </div>
+            <span className="flex size-10 items-center justify-center rounded-lg bg-chart-3/10 text-chart-3">
+              <Boxes className="size-5" aria-hidden="true" />
             </span>
           </CardContent>
         </Card>
@@ -243,15 +287,15 @@ export default async function StockPage({ searchParams }: PageProps) {
         <Card className="overflow-hidden border-border/70 shadow-sm">
           <CardHeader className="border-b bg-muted/20">
             <CardTitle className="text-base">État du stock</CardTitle>
-            <CardDescription>Répartition des produits suivis dans cet établissement.</CardDescription>
+            <CardDescription>Répartition des produits dont les quantités sont déjà en nombres entiers.</CardDescription>
           </CardHeader>
           <CardContent>
-            {activeProducts.length > 0 ? (
+            {countableProducts.length > 0 ? (
               <>
-                <div className="mx-auto flex size-40 items-center justify-center rounded-full" style={{ background: `conic-gradient(var(--chart-2) 0% ${inStockCount / activeProducts.length * 100}%, var(--chart-5) ${inStockCount / activeProducts.length * 100}% 100%)` }}>
+                <div className="mx-auto flex size-40 items-center justify-center rounded-full" style={{ background: `conic-gradient(var(--chart-2) 0% ${inStockCount / countableProducts.length * 100}%, var(--chart-5) ${inStockCount / countableProducts.length * 100}% 100%)` }}>
                   <div className="flex size-24 flex-col items-center justify-center rounded-full bg-card text-center">
-                    <span className="text-2xl font-semibold tabular-nums">{activeProducts.length}</span>
-                    <span className="text-xs text-muted-foreground">Produits suivis</span>
+                    <span className="text-2xl font-semibold tabular-nums">{countableProducts.length}</span>
+                    <span className="text-xs text-muted-foreground">Quantités entières</span>
                   </div>
                 </div>
                 <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
@@ -260,7 +304,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                 </div>
               </>
             ) : (
-              <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Aucun produit avec suivi de stock.</div>
+              <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">{stockToReconcileCount > 0 ? "Les quantités existantes doivent être confirmées par un comptage physique avant d’afficher les statistiques." : "Aucun produit avec suivi de stock."}</div>
             )}
           </CardContent>
         </Card>
@@ -335,7 +379,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                 ) : null}
                 <label className="grid gap-1.5 text-sm font-medium">
                   Quantité *
-                  <Input name="quantity" type="number" step="0.001" required placeholder="Ex. 12 ou -2 pour un ajustement" />
+                  <Input name="quantity" type="number" step="1" required placeholder="Ex. 12 ou -2 pour un ajustement" />
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">
                   Note
@@ -344,6 +388,35 @@ export default async function StockPage({ searchParams }: PageProps) {
                 <div className="sm:col-span-2 xl:col-span-4">
                   <Button type="submit">Enregistrer le mouvement</Button>
                 </div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+        <Card className="overflow-hidden border-border/70 shadow-sm">
+          <CardHeader className="border-b bg-gradient-to-r from-muted/30 to-chart-3/[0.04]">
+            <CardTitle className="text-base">Inventaire physique</CardTitle>
+            <CardDescription>Comptez les articles réellement présents, puis indiquez le nombre entier. DailyFlow conserve l’ancienne quantité dans l’historique.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {activeProducts.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucun produit actif à compter.</p>
+            ) : (
+              <form action={reconcileInventoryStock} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Produit *
+                  <select name="product_id" required className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+                    {activeProducts.map((product) => <option key={product.id} value={product.id}>{product.name}{product.sku ? " · " + product.sku : ""}</option>)}
+                  </select>
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Nombre réellement présent *
+                  <Input name="counted_quantity" type="number" min="0" max="99999999" step="1" required placeholder="Ex. 25" />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Note (facultative)
+                  <Input name="note" maxLength={500} placeholder="Ex. Comptage du matin" />
+                </label>
+                <div className="flex items-end"><Button type="submit">Enregistrer le comptage</Button></div>
               </form>
             )}
           </CardContent>
@@ -376,7 +449,7 @@ export default async function StockPage({ searchParams }: PageProps) {
                   </label>
                   <label className="grid gap-1.5 text-sm font-medium">
                     Quantité à transférer *
-                    <Input name="quantity" type="number" min="0.001" step="0.001" required placeholder="Ex. 5" />
+                    <Input name="quantity" type="number" min="1" step="1" required placeholder="Ex. 5" />
                   </label>
                   <label className="grid gap-1.5 text-sm font-medium">
                     Note
@@ -427,8 +500,11 @@ export default async function StockPage({ searchParams }: PageProps) {
                 <tbody className="divide-y">
                   {products.map((product) => {
                     const level = levelByProduct.get(product.id);
-                    const onHand = Number(level?.quantity_on_hand ?? 0);
-                    const reserved = Number(level?.quantity_reserved ?? 0);
+                    const rawOnHand = Number(level?.quantity_on_hand ?? 0);
+                    const rawReserved = Number(level?.quantity_reserved ?? 0);
+                    const hasWholeCounts = Number.isSafeInteger(rawOnHand) && Number.isSafeInteger(rawReserved);
+                    const onHand = hasWholeCounts ? rawOnHand : 0;
+                    const reserved = hasWholeCounts ? rawReserved : 0;
                     const available = onHand - reserved;
                     return (
                       <tr key={product.id} className="transition-colors hover:bg-accent/40">
@@ -438,12 +514,12 @@ export default async function StockPage({ searchParams }: PageProps) {
                             {product.sku || "Sans SKU"} · {product.unit_code}
                           </p>
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums">{formatQuantity(onHand)}</td>
-                        <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatQuantity(reserved)}</td>
-                        <td className="px-4 py-3 text-right font-medium tabular-nums">{formatQuantity(available)}</td>
+                        <td className="px-4 py-3 text-right tabular-nums">{hasWholeCounts ? formatQuantity(onHand) : "À régulariser"}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{hasWholeCounts ? formatQuantity(reserved) : "—"}</td>
+                        <td className="px-4 py-3 text-right font-medium tabular-nums">{hasWholeCounts ? formatQuantity(available) : "—"}</td>
                         <td className="px-4 py-3">
-                          <Badge variant={!product.is_active ? "secondary" : available <= 0 ? "secondary" : Number(product.low_stock_threshold ?? 0) > 0 && available <= Number(product.low_stock_threshold) ? "warning" : "success"}>
-                            {!product.is_active ? "Archivé" : available <= 0 ? "Rupture" : Number(product.low_stock_threshold ?? 0) > 0 && available <= Number(product.low_stock_threshold) ? "Stock faible" : "En stock"}
+                          <Badge variant={!product.is_active ? "secondary" : !hasWholeCounts ? "warning" : available <= 0 ? "secondary" : Number(product.low_stock_threshold ?? 0) > 0 && available <= Number(product.low_stock_threshold) ? "warning" : "success"}>
+                            {!product.is_active ? "Archivé" : !hasWholeCounts ? "À régulariser" : available <= 0 ? "Rupture" : Number(product.low_stock_threshold ?? 0) > 0 && available <= Number(product.low_stock_threshold) ? "Stock faible" : "En stock"}
                           </Badge>
                         </td>
                       </tr>
@@ -456,6 +532,40 @@ export default async function StockPage({ searchParams }: PageProps) {
         </CardContent>
       </Card>
 
+      {stocktakes.length > 0 ? (
+        <Card className="overflow-hidden border-border/70 shadow-sm">
+          <CardHeader className="border-b bg-muted/20">
+            <CardTitle className="text-base">Historique des inventaires physiques</CardTitle>
+            <CardDescription>Les derniers comptages enregistrés, avec conservation de l’ancienne quantité.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="df-table-scroll overflow-x-auto rounded-xl border border-border/70" role="region" aria-label="Historique des inventaires physiques" tabIndex={0}>
+              <table className="w-full min-w-[680px] text-left text-sm">
+                <thead className="bg-muted/70 text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-medium">Date</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Produit</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Ancienne valeur</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Quantité comptée</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Note</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {stocktakes.map((stocktake) => (
+                    <tr key={stocktake.id}>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(stocktake.created_at))}</td>
+                      <td className="px-4 py-3 font-medium">{productById.get(stocktake.product_id)?.name ?? "Produit"}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatHistoricalQuantity(Number(stocktake.previous_quantity))}</td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatQuantity(Number(stocktake.counted_quantity))}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{stocktake.note || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
       <Card className="overflow-hidden border-border/70 shadow-sm">
         <CardHeader className="border-b bg-muted/20">
           <div className="flex items-center gap-2">
@@ -495,7 +605,9 @@ export default async function StockPage({ searchParams }: PageProps) {
                         <td className="px-4 py-3 font-medium">{product?.name ?? "Produit"}</td>
                         <td className="px-4 py-3"><Badge variant="outline">{movementLabel(movement.movement_type)}</Badge></td>
                         <td className="px-4 py-3 text-right font-medium tabular-nums">
-                          {delta > 0 ? "+" : ""}{formatQuantity(delta)}
+                          {Number.isSafeInteger(delta)
+                            ? <>{delta > 0 ? "+" : ""}{formatQuantity(delta)}</>
+                            : <span className="text-amber-700" title={"Ancienne valeur enregistrée : " + formatHistoricalQuantity(delta)}>À régulariser</span>}
                         </td>
                         <td className="max-w-xs px-4 py-3 text-muted-foreground">{[movement.note, movement.supplier_id ? `Fournisseur : ${supplierNames.get(movement.supplier_id) ?? "inconnu"}` : null].filter(Boolean).join(" · ") || "—"}</td>
                       </tr>

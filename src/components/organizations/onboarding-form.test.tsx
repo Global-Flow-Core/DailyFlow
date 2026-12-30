@@ -70,7 +70,7 @@ describe("OrganizationOnboardingForm", () => {
           p_city: "Abidjan",
         }),
       );
-      expect(replaceMock).toHaveBeenCalledWith("/dashboard");
+      expect(replaceMock).toHaveBeenCalledWith("/workspace");
       expect(refreshMock).toHaveBeenCalled();
     });
   });

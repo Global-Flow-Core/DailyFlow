@@ -19,7 +19,7 @@ const cookieOptions = {
 export async function selectActiveLocation(formData: FormData) {
   const locationId = String(formData.get("locationId") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(locationId)) {
-    redirect("/dashboard?location=invalid");
+    redirect("/workspace");
   }
 
   const cookieStore = await cookies();
@@ -45,14 +45,14 @@ export async function selectActiveLocation(formData: FormData) {
   // La liste est filtrée par RLS : seuls les établissements accessibles au membre sont proposés.
   const accessibleLocations = await getUserLocations(supabase, activeOrganization.id);
   if (!accessibleLocations.some((location) => location.id === locationId)) {
-    redirect("/dashboard?location=forbidden");
+    redirect("/workspace");
   }
   const organizationId = activeOrganization.id;
 
   cookieStore.set("dailyflow_active_organization", organizationId, cookieOptions);
   cookieStore.set("dailyflow_active_location", locationId, cookieOptions);
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  redirect("/workspace");
 }
 
 export async function createLocation(formData: FormData) {

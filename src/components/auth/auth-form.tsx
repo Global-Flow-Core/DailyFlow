@@ -16,7 +16,7 @@ type IdentifierMethod = "email" | "phone";
 const content: Record<AuthMode, { title: string; description: string; submit: string }> = {
   login: {
     title: "Bon retour parmi nous",
-    description: "Connectez-vous pour retrouver l&apos;espace de votre entreprise.",
+    description: "Connectez-vous pour retrouver l'espace de votre entreprise.",
     submit: "Se connecter",
   },
   signup: {
@@ -42,10 +42,10 @@ function readableError(message: string) {
   if (normalized.includes("email not confirmed")) return "Confirmez votre adresse e-mail avant de vous connecter.";
   if (normalized.includes("user already registered")) return "Un compte existe déjà avec cette adresse ou ce numéro.";
   if (normalized.includes("phone") && (normalized.includes("disabled") || normalized.includes("not enabled"))) {
-    return "La connexion par téléphone n&apos;est pas encore activée sur DailyFlow.";
+    return "La connexion par téléphone n'est pas encore activée sur DailyFlow.";
   }
   if (normalized.includes("sms") || normalized.includes("phone provider")) {
-    return "L'envoi des SMS n&apos;est pas encore configuré. Réessayez plus tard ou utilisez votre e-mail.";
+    return "L'envoi des SMS n'est pas encore configuré. Réessayez plus tard ou utilisez votre e-mail.";
   }
   if (normalized.includes("token") || normalized.includes("otp")) return "Le code est incorrect ou expiré. Demandez un nouveau code.";
   if (normalized.includes("password")) return "Le mot de passe ne respecte pas les conditions demandées.";

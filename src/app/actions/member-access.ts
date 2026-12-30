@@ -71,6 +71,39 @@ export async function assignMemberLocation(formData: FormData) {
   redirect("/members?success=assignment");
 }
 
+export async function removeMemberLocationAssignment(formData: FormData) {
+  const memberId = String(formData.get("memberId") ?? "").trim();
+  const locationId = String(formData.get("locationId") ?? "").trim();
+  if (!UUID_PATTERN.test(memberId) || !UUID_PATTERN.test(locationId)) {
+    redirect("/members?error=invalid");
+  }
+
+  const context = await getActiveBusinessContext();
+  const organizationId = context.activeOrganization.id;
+  const role = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
+  if (role !== "owner" && role !== "admin") {
+    redirect("/members?error=forbidden");
+  }
+
+  const { error } = await context.supabase.rpc("remove_member_location_assignment", {
+    p_organization_id: organizationId,
+    p_member_id: memberId,
+    p_location_id: locationId,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/members?error=forbidden");
+    if (error.code === "22023") redirect("/members?error=last-location");
+    if (error.code === "P0002") redirect("/members?error=invalid");
+    redirect("/members?error=save");
+  }
+
+  revalidatePath("/members");
+  revalidatePath("/dashboard");
+  revalidatePath("/members/activity");
+  redirect("/members?success=location-removed");
+}
+
 
 
 export type InvitationActionResult =
@@ -84,12 +117,14 @@ export async function createEmployeeInvitation(
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const phone = String(formData.get("phone") ?? "").trim();
   const roleId = String(formData.get("roleId") ?? "").trim();
+  const customRoleId = String(formData.get("customRoleId") ?? "").trim() || null;
   const locationIds = formData.getAll("locationIds").map((value) => String(value));
   if (
     ((email.length > 0) === (phone.length > 0)) ||
     (email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
     (phone.length > 0 && !/^\+[1-9]\d{7,14}$/.test(phone)) ||
     !UUID_PATTERN.test(roleId) ||
+    (customRoleId !== null && !UUID_PATTERN.test(customRoleId)) ||
     locationIds.length < 1 ||
     locationIds.length > 20 ||
     locationIds.some((id) => !UUID_PATTERN.test(id)) ||
@@ -101,7 +136,7 @@ export async function createEmployeeInvitation(
   const context = await getActiveBusinessContext();
   const organizationId = context.activeOrganization.id;
   const role = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
-  if (role !== "owner" && role !== "admin") {
+  if ((role !== "owner" && role !== "admin") || (customRoleId !== null && role !== "owner")) {
     return { ok: false, error: "forbidden" };
   }
 
@@ -112,6 +147,7 @@ export async function createEmployeeInvitation(
     p_email: email || null,
     p_phone: phone || null,
     p_role_id: roleId,
+    p_custom_role_id: customRoleId,
     p_token_hash: tokenHash,
     p_location_ids: locationIds,
     p_expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
@@ -233,4 +269,32 @@ export async function promoteOrganizationMember(formData: FormData) {
   revalidatePath("/dashboard");
   revalidatePath("/members/activity");
   redirect("/members?success=promoted");
+}
+
+export async function assignMemberCustomGrade(formData: FormData) {
+  const memberId = String(formData.get("memberId") ?? "").trim();
+  const customRoleId = String(formData.get("customRoleId") ?? "").trim() || null;
+  if (!UUID_PATTERN.test(memberId) || (customRoleId !== null && !UUID_PATTERN.test(customRoleId))) {
+    redirect("/members?error=invalid");
+  }
+
+  const context = await getActiveBusinessContext();
+  const organizationId = context.activeOrganization.id;
+  const role = await getUserOrganizationRole(context.supabase, organizationId, context.user.id);
+  if (role !== "owner") redirect("/members?error=forbidden");
+
+  const { error } = await context.supabase.rpc("assign_organization_custom_role", {
+    p_organization_id: organizationId,
+    p_member_id: memberId,
+    p_custom_role_id: customRoleId,
+  });
+  if (error) {
+    if (error.code === "42501") redirect("/members?error=forbidden");
+    if (error.code === "22023" || error.code === "P0002") redirect("/members?error=invalid");
+    redirect("/members?error=save");
+  }
+  revalidatePath("/members");
+  revalidatePath("/permissions");
+  revalidatePath("/dashboard");
+  redirect("/members?success=custom-grade");
 }

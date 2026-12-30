@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Activity, LockKeyhole, MapPin, Users } from "lucide-react";
 
-import { assignMemberLocation, promoteOrganizationMember, revokeEmployeeInvitation, terminateOrganizationMember } from "@/app/actions/member-access";
+import { assignMemberCustomGrade, assignMemberLocation, promoteOrganizationMember, removeMemberLocationAssignment, revokeEmployeeInvitation, terminateOrganizationMember } from "@/app/actions/member-access";
 import { InvitationForm } from "@/components/members/invitation-form";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +42,8 @@ const errors: Record<string, string> = {
   save: "L'opération n'a pas pu être enregistrée. Réessayez.",
   forbidden: "Votre rôle ne permet pas cette opération ou la ressource n'est pas accessible.",
   invalid: "Les informations transmises sont invalides.",
+  "last-location": "Un membre actif doit conserver au moins un établissement attribué. Attribuez-lui d'abord un autre établissement."
+
 };
 
 function memberRoleLabel(roleId: string, rolesById: Map<string, { name: string; code: string }>) {
@@ -79,10 +81,10 @@ export default async function MembersPage({ searchParams }: PageProps) {
   }
 
   const organizationId = context.activeOrganization.id;
-  const [membersResult, rolesResult, assignmentsResult, invitationsResult, activityResult] = await Promise.all([
+  const [membersResult, rolesResult, assignmentsResult, invitationsResult, activityResult, customGradesResult] = await Promise.all([
     context.supabase
       .from("organization_members")
-      .select("id, user_id, role_id, status, joined_at, created_at, departure_reason, departure_date, departure_notes, departed_at")
+      .select("id, user_id, role_id, custom_role_id, status, joined_at, created_at, departure_reason, departure_date, departed_at")
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false }),
     context.supabase.from("roles").select("id, name, code").order("name"),
@@ -96,13 +98,14 @@ export default async function MembersPage({ searchParams }: PageProps) {
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false }),
     context.supabase.from("activity_events")
-      .select("id, actor_id, summary, visibility, details, created_at, location_id")
+      .select("id, actor_id, summary, visibility, created_at, location_id")
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false })
       .limit(8),
+    context.supabase.from("organization_custom_roles").select("id,name,code,is_active").eq("organization_id", organizationId).eq("is_active", true).order("name"),
   ]);
 
-  if (membersResult.error || rolesResult.error || assignmentsResult.error || invitationsResult.error || activityResult.error) {
+  if (membersResult.error || rolesResult.error || assignmentsResult.error || invitationsResult.error || activityResult.error || customGradesResult.error) {
     throw new Error("Impossible de charger les membres et les accès de l'entreprise.");
   }
 
@@ -148,9 +151,17 @@ export default async function MembersPage({ searchParams }: PageProps) {
       {params.success === "promoted" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le nouveau grade a été attribué. Les permissions de ce grade sont désormais appliquées.</p>
       ) : null}
+      {params.success === "custom-grade" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">Le grade de l’employé a été mis à jour.</p>
+      ) : null}
       {params.success === "assignment" ? (
         <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           L&apos;établissement a été attribué au membre.
+        </p>
+      ) : null}
+      {params.success === "location-removed" ? (
+        <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+          L&apos;accès du membre à cet établissement a été retiré.
         </p>
       ) : null}
       {params.error ? (
@@ -186,7 +197,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
         </Card>
       </div>
 
-      <InvitationForm roles={rolesResult.data ?? []} locations={context.locations} canAssignAdmin={role === "owner"} />
+      <InvitationForm roles={rolesResult.data ?? []} locations={context.locations} canAssignAdmin={role === "owner"} customGrades={customGradesResult.data ?? []} />
 
       <Card>
         <CardHeader>
@@ -210,11 +221,31 @@ export default async function MembersPage({ searchParams }: PageProps) {
                   <div className="min-w-0 space-y-1">
                     <p className="text-sm font-medium">Membre · {member.user_id.slice(0, 8)}…</p>
                     <p className="text-xs text-muted-foreground">{memberRole?.name ?? "Rôle non identifié"} · {memberRole?.code ?? "—"}</p>
+                    {member.custom_role_id ? <p className="text-xs font-medium text-primary">Grade personnalisé : {(customGradesResult.data ?? []).find((grade) => grade.id === member.custom_role_id)?.name ?? "Grade archivé"}</p> : null}
                     {member.status === "terminated" ? <p className="text-xs text-muted-foreground">Départ : {member.departure_date ? new Date(member.departure_date + "T00:00:00").toLocaleDateString("fr-FR") : "—"} · Motif : {departureReasonLabels[member.departure_reason ?? ""] ?? member.departure_reason ?? "—"}</p> : null}
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                       <MapPin className="size-3.5" />
                       <span>{assignedLocations.length ? assignedLocations.join(", ") : "Aucun établissement attribué"}</span>
                     </div>
+                    {assignedIds.size > 1 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {Array.from(assignedIds).map((assignedLocationId) => {
+                          const assignedLocation = locationsById.get(assignedLocationId);
+                          if (!assignedLocation) return null;
+                          return (
+                            <form key={assignedLocationId} action={removeMemberLocationAssignment}>
+                              <input type="hidden" name="memberId" value={member.id} />
+                              <input type="hidden" name="locationId" value={assignedLocationId} />
+                              <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">
+                                Retirer l&apos;accès · {assignedLocation.name}
+                              </Button>
+                            </form>
+                          );
+                        })}
+                      </div>
+                    ) : assignedIds.size === 1 ? (
+                      <p className="text-xs text-muted-foreground">Au moins un établissement doit rester attribué à un membre actif.</p>
+                    ) : null}
                   </div>
                   <Badge variant={member.status === "active" ? "success" : member.status === "suspended" ? "destructive" : "secondary"}>
                     {memberStatusLabels[member.status] ?? member.status}
@@ -240,6 +271,21 @@ export default async function MembersPage({ searchParams }: PageProps) {
                         </label>
                         <div className="sm:col-span-2"><Button type="submit" size="sm">Confirmer le nouveau grade</Button></div>
                       </form>
+                      {role === "owner" && memberRole?.code === "employee" ? (
+                        <form action={assignMemberCustomGrade} className="mt-3 grid gap-2 border-t pt-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                          <input type="hidden" name="memberId" value={member.id} />
+                          <label className="grid gap-1 text-xs font-medium">Grade personnalisé
+                            <select name="customRoleId" defaultValue={member.custom_role_id ?? ""} className="h-9 rounded-md border border-input bg-card px-2 text-sm">
+                              <option value="">Grade standard de l’employé</option>
+                              {(customGradesResult.data ?? []).map((grade) => (
+                                <option key={grade.id} value={grade.id}>{grade.name}</option>
+                              ))}
+                            </select>
+                            <span className="text-xs font-normal text-muted-foreground">Choisissez un grade ou rétablissez les permissions standards.</span>
+                          </label>
+                          <Button type="submit" size="sm" variant="outline">Enregistrer le grade</Button>
+                        </form>
+                      ) : null}
                     </details>
                     {availableLocations.length > 0 ? (
                       <form action={assignMemberLocation} className="flex flex-col gap-2 sm:flex-row sm:items-end">

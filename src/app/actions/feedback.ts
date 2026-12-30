@@ -9,7 +9,6 @@ import { redirect } from "next/navigation";
 
 import { getUserPermissionCodes } from "@/lib/permissions";
 import { getActiveBusinessContext } from "@/lib/supabase/active-context";
-import { createClient } from "@/lib/supabase/server";
 
 function field(formData: FormData, key: string, max: number): string {
   const value = formData.get(key);
@@ -213,8 +212,17 @@ export async function submitCustomerFeedback(formData: FormData) {
     redirect(`/feedback/${organizationId}?error=rate_limit`);
   }
 
-  const supabase = await createClient();
-  const { data: feedbackId, error } = await supabase.rpc("submit_customer_feedback", {
+  // Public submissions must pass through the server-side rate limiter above.
+  // Use the service-role client only after that check; the RPC is not exposed to anon/authenticated.
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) {
+    redirect(`/feedback/${organizationId}?error=submit`);
+  }
+  const admin = createSupabaseClient(supabaseUrl, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data: feedbackId, error } = await admin.rpc("submit_customer_feedback", {
     p_organization_id: organizationId,
     p_location_id: locationId || null,
     p_customer_name: name,
@@ -229,7 +237,7 @@ export async function submitCustomerFeedback(formData: FormData) {
     redirect(`/feedback/${organizationId}?error=submit`);
   }
 
-  const { data: publicForm } = await supabase.rpc("get_public_feedback_form", {
+  const { data: publicForm } = await admin.rpc("get_public_feedback_form", {
     p_organization_id: organizationId,
   });
   const locations = Array.isArray(publicForm?.locations) ? publicForm.locations : [];

@@ -40,18 +40,18 @@ export async function recordInventoryMovement(formData: FormData) {
   }
 
   const enteredQuantity = Number(quantityRaw);
-  if (!Number.isFinite(enteredQuantity) || Math.abs(enteredQuantity) > 99_999_999_999) {
+  if (!Number.isSafeInteger(enteredQuantity) || Math.abs(enteredQuantity) > 99_999_999_999) {
     redirect("/stock?error=invalid");
   }
 
   let quantityDelta: number;
   if (movementType === "adjustment") {
-    quantityDelta = Math.round(enteredQuantity * 1000) / 1000;
+    quantityDelta = enteredQuantity;
   } else {
     if (enteredQuantity <= 0) {
       redirect("/stock?error=invalid");
     }
-    quantityDelta = Math.round(enteredQuantity * 1000) / 1000;
+    quantityDelta = enteredQuantity;
   }
 
   if (quantityDelta === 0 || (movementType === "purchase" && !supplierId)) {
@@ -82,6 +82,9 @@ export async function recordInventoryMovement(formData: FormData) {
     if (error.code === "42501") {
       redirect("/stock?error=forbidden");
     }
+    if (error.message.includes("stock_requires_reconciliation")) {
+      redirect("/stock?error=count-required");
+    }
     if (error.message.includes("insufficient_stock")) {
       redirect("/stock?error=insufficient");
     }
@@ -105,8 +108,7 @@ export async function transferInventory(formData: FormData) {
   const quantity = Number(rawQuantity);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(destinationLocationId)
       || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)
-      || !Number.isFinite(quantity) || quantity <= 0 || quantity > 99999999
-      || Math.abs(quantity * 1000 - Math.round(quantity * 1000)) > 0.000001
+      || !Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 99999999
       || note.length > 500) {
     redirect("/stock?error=transfer-invalid");
   }
@@ -136,6 +138,7 @@ export async function transferInventory(formData: FormData) {
 
   if (error) {
     if (error.code === "42501") redirect("/stock?error=forbidden");
+    if (error.message.includes("stock_requires_reconciliation")) redirect("/stock?error=count-required");
     if (error.code === "P0001" || error.message.includes("insufficient_stock")) redirect("/stock?error=transfer-insufficient");
     redirect("/stock?error=transfer-invalid");
   }
@@ -144,4 +147,47 @@ export async function transferInventory(formData: FormData) {
   revalidatePath("/products");
   revalidatePath("/dashboard");
   redirect("/stock?success=transferred");
+}
+
+export async function reconcileInventoryStock(formData: FormData) {
+  const productId = readText(formData, "product_id");
+  const rawQuantity = readText(formData, "counted_quantity");
+  const note = readText(formData, "note");
+  const quantity = Number(rawQuantity);
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)
+      || !Number.isSafeInteger(quantity) || quantity < 0 || quantity > 99999999
+      || note.length > 500) {
+    redirect("/stock?error=count-invalid");
+  }
+
+  const context = await getActiveBusinessContext();
+  if (!context.activeLocation) redirect("/stock?error=no-location");
+
+  const permissions = await getUserPermissionCodes(
+    context.supabase,
+    context.activeOrganization.id,
+    context.user.id,
+  );
+  if (!permissions.has("stock.manage")) redirect("/stock?error=forbidden");
+
+  const { error } = await context.supabase.rpc("reconcile_inventory_stock", {
+    p_organization_id: context.activeOrganization.id,
+    p_location_id: context.activeLocation.id,
+    p_product_id: productId,
+    p_counted_quantity: quantity,
+    p_note: note || null,
+  });
+
+  if (error) {
+    if (error.code === "42501") redirect("/stock?error=forbidden");
+    if (error.message.includes("count_below_reserved_stock")) redirect("/stock?error=count-reserved");
+    if (error.code === "22023" || error.message.includes("product_not_available")) redirect("/stock?error=count-invalid");
+    redirect("/stock?error=save");
+  }
+
+  revalidatePath("/stock");
+  revalidatePath("/products");
+  revalidatePath("/dashboard");
+  redirect("/stock?success=stock-reconciled");
 }

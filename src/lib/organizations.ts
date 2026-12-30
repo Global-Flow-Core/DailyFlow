@@ -14,6 +14,7 @@ export type LocationSummary = {
   name: string;
   code: string;
   is_primary: boolean;
+  timezone?: string;
 };
 
 export async function getUserOrganizations(
@@ -68,7 +69,7 @@ export async function getUserLocations(
 ): Promise<LocationSummary[]> {
   const { data, error } = await supabase
     .from("locations")
-    .select("id, name, code, is_primary")
+    .select("id, name, code, is_primary, timezone")
     .eq("organization_id", organizationId)
     .eq("is_active", true)
     .order("is_primary", { ascending: false })

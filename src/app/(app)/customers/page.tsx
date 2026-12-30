@@ -58,7 +58,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
     <div className="space-y-6">
       <PageHeader
         title="Clients"
-        description="Centralisez les contacts de vos clients dans toute l&apos;entreprise."
+        description="Centralisez les contacts de vos clients dans toute l'entreprise."
         badge={<Badge variant="info">Données réelles</Badge>}
         actions={
           <Link

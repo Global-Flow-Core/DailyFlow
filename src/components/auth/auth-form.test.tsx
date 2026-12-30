@@ -3,12 +3,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { AuthForm } from "./auth-form";
 
-const { createClientMock, replaceMock, refreshMock, signInMock } = vi.hoisted(
+const { createClientMock, replaceMock, refreshMock, signInMock, signInWithOtpMock } = vi.hoisted(
   () => ({
     createClientMock: vi.fn(),
     replaceMock: vi.fn(),
     refreshMock: vi.fn(),
     signInMock: vi.fn(),
+    signInWithOtpMock: vi.fn(),
   }),
 );
 
@@ -24,9 +25,10 @@ describe("AuthForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     createClientMock.mockReturnValue({
-      auth: { signInWithPassword: signInMock },
+      auth: { signInWithPassword: signInMock, signInWithOtp: signInWithOtpMock },
     });
     signInMock.mockResolvedValue({ error: null });
+    signInWithOtpMock.mockResolvedValue({ error: null });
   });
 
   it("affiche les champs de connexion", () => {
@@ -74,4 +76,24 @@ describe("AuthForm", () => {
       expect(refreshMock).toHaveBeenCalled();
     });
   });
+  it("affiche un message lisible lorsque le fournisseur SMS n'est pas configuré", async () => {
+    signInWithOtpMock.mockResolvedValue({
+      error: new Error("SMS provider is not configured"),
+    });
+    render(<AuthForm mode="login" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Téléphone" }));
+    fireEvent.change(screen.getByLabelText("Numéro de téléphone"), {
+      target: { value: "+2250700000000" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Recevoir un code SMS" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "L'envoi des SMS n'est pas encore configuré",
+      );
+      expect(screen.getByRole("alert")).not.toHaveTextContent("&apos;");
+    });
+  });
+
 });

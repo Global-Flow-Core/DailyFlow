@@ -108,7 +108,7 @@ export default async function FeedbackSettingsPage({
       ) : null}
       {params.error ? (
         <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {params.error === "forbidden" ? "Vous ne disposez pas des droits nécessaires." : params.error === "email" ? "L&apos;adresse e-mail est invalide." : "Une erreur est survenue. Vérifiez les informations puis réessayez."}
+          {params.error === "forbidden" ? "Vous ne disposez pas des droits nécessaires." : params.error === "email" ? "L'adresse e-mail est invalide." : "Une erreur est survenue. Vérifiez les informations puis réessayez."}
         </p>
       ) : null}
 
