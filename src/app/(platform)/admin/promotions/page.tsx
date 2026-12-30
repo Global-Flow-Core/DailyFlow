@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 import { createPlatformSubscriptionPromotion } from "@/app/actions/platform-promotions";
 import { PageHeader } from "@/components/page-header";
@@ -39,6 +40,7 @@ function dateLabel(value: string | null): string {
 }
 
 export default async function PlatformPromotionsPage({ searchParams }: PageProps) {
+  await connection();
   const supabase = await createClient();
   const [{ data: { user } }, params] = await Promise.all([
     supabase.auth.getUser(),
