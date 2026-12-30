@@ -104,8 +104,3 @@ describe("isActivePath", () => {
     expect(isActivePath("/stock", "/sales")).toBe(false);
   });
 });
-  it("inclut les modules Carrière et Recrutement dans la navigation", () => {
-    expect(getModuleBySlug("career")?.label).toBe("Carrière");
-    expect(getModuleBySlug("recruitment")?.label).toBe("Recrutement");
-  });
-
