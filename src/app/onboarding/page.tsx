@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { connection } from "next/server";
 
 import { OrganizationOnboardingForm } from "@/components/organizations/onboarding-form";
 import { Brand } from "@/components/brand";
@@ -10,6 +11,8 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Créer votre entreprise" };
 
 async function OnboardingContent() {
+  // Wait for a real request before initializing the authenticated Supabase client.
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },
